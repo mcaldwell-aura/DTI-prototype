@@ -49,6 +49,9 @@
   .action:disabled { border-color: var(--color-line); background: var(--color-line); color: var(--color-slate); }
   .gate-message { color: var(--color-slate); font-size: 13px; line-height: 1.4; text-align: right; }
   .gate-message.failed { color: var(--color-red); }
+  .device-warning { display: flex; align-items: flex-start; gap: var(--space-8); margin-top: var(--space-24); padding: var(--space-10); border: 1px solid var(--color-amber-border); border-radius: 8px; background: var(--color-amber-light); color: var(--color-amber-dark); font-size: 13px; line-height: 1.4; }
+  .device-warning[hidden] { display: none; }
+  .device-warning svg { flex: 0 0 20px; }
   .device-readiness { padding: var(--space-20); border: 1px solid var(--color-line); border-radius: 14px; background: var(--color-white); }
   .readiness-header { display: flex; align-items: center; justify-content: space-between; gap: var(--space-8); }
   .readiness-header h2 { font-size: 17px; }
@@ -138,6 +141,10 @@
         <li class="device-row" id="gps"><span class="device-dot" aria-hidden="true"></span><span class="device-name">GPS</span><span class="device-detail"></span></li>
         <li class="device-row" id="network"><span class="device-dot" aria-hidden="true"></span><span class="device-name">Network Connection</span><span class="device-detail"></span></li>
       </ul>
+      <div id="device-warning" class="device-warning" role="status" aria-live="polite" hidden>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l9 16H3z"></path><path d="M12 10v4M12 17h.01"></path></svg>
+        <span><span id="device-warning-issues"></span><br>Continuing without resolving these issues may affect test recording.</span>
+      </div>
       <p class="device-note">Camera and GPS status are simulated. Device readiness does not block Continue to Route.</p>
     </aside>
   </main>
@@ -316,6 +323,12 @@ class Component extends DCLogic {
       if (row.style.color !== color) row.style.color = color;
       if (detail.textContent !== text) detail.textContent = text;
     });
+    const warning = document.getElementById('device-warning');
+    const issues = devices.filter((device) => !device.ready).map((device) => document.querySelector('#' + device.id + ' .device-name').textContent);
+    const warningText = 'Device readiness issues detected: ' + issues.join(', ') + '.';
+    const warningIssues = document.getElementById('device-warning-issues');
+    if (warningIssues.textContent !== warningText) warningIssues.textContent = warningText;
+    if (warning.hidden !== (issues.length === 0)) warning.hidden = issues.length === 0;
   }
   new MutationObserver(updateReadiness).observe(document.body, { childList: true, subtree: true });
   window.addEventListener('online', updateReadiness);

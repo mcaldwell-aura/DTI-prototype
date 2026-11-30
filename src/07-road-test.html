@@ -31,7 +31,7 @@
   .exam-error { position: absolute; z-index: 30; right: 20px; bottom: 84px; max-width: 650px; padding: var(--space-16); border-radius: 10px; background: var(--color-red); color: var(--color-white); font-size: 15px; }
   .exam-load-error { position: absolute; z-index: 40; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-20); background: var(--color-white); }
   .exam-load-error button { min-height: 52px; padding: 0 var(--space-24); border: none; border-radius: 10px; background: var(--color-indigo); color: var(--color-white); font: 600 16px var(--font-sans); cursor: pointer; }
-  .recorded-header, .recorded-error { display: grid; grid-template-columns: 120px minmax(0, 1fr) 64px 140px 76px; gap: var(--space-10); padding: var(--space-10) var(--space-12); }
+  .recorded-header, .recorded-error { display: grid; grid-template-columns: 120px minmax(0, 1fr) 140px 76px; gap: var(--space-10); padding: var(--space-10) var(--space-12); }
   .recorded-header { color: var(--color-slate); font-size: 12px; font-weight: 600; text-transform: uppercase; }
   .recorded-error { align-items: center; border: 1px solid var(--color-line); border-radius: 10px; }
   .recorded-date { display: flex; flex-direction: column; gap: var(--space-4); font: 500 12px var(--font-mono); }
@@ -140,7 +140,7 @@
               </div>
               <div style="display: flex; flex-wrap: wrap; gap: var(--space-8)">
                 <sc-for list="{{g.items}}" as="it" hint-placeholder-count="6">
-                  <button sc-camel-on-click="{{it.pick}}" aria-pressed="{{it.selected}}" style="{{it.style}}">{{it.label}} <span style="font-size: 12px; white-space: nowrap">{{it.points}} points</span></button>
+                  <button sc-camel-on-click="{{it.pick}}" aria-pressed="{{it.selected}}" style="{{it.style}}">{{it.label}}</button>
                 </sc-for>
               </div>
             </div>
@@ -166,13 +166,12 @@
           <p style="margin: 0; font-size: 14px; color: var(--color-slate-dark)">{{count}} errors recorded. Locations are simulated.</p>
           <sc-if value="{{noSavedErrors}}"><p>No errors recorded.</p></sc-if>
           <div class="recorded-header">
-            <span>Saved at</span><span>Error</span><span>Points</span><span>Location</span><span>Note</span>
+            <span>Saved at</span><span>Error</span><span>Location</span><span>Note</span>
           </div>
           <sc-for list="{{saved}}" as="e" hint-placeholder-count="3">
             <div class="recorded-error">
               <span class="recorded-date"><span>{{e.date}}</span><span>{{e.savedTime}}</span></span>
               <span style="display: flex; flex-direction: column; gap: var(--space-2)"><span style="font-size: 15px; font-weight: 700">{{e.label}}</span><span style="font-size: 13px; color: var(--color-slate)">{{e.note}}</span></span>
-              <span style="font: 600 14px var(--font-mono)">{{e.points}}</span>
               <span style="font: 500 12px var(--font-mono); color: var(--color-slate-dark)">{{e.loc}}</span>
               <button type="button" class="note-button" sc-camel-on-click="{{e.editNote}}">{{e.noteBtn}}</button>
             </div>
@@ -327,7 +326,7 @@ class Component extends DCLogic {
       const recorded = recordedSafety.has(id);
       const selected = !recorded && safetySel.includes(id);
       return {
-        label, recorded, selected, status: recorded ? 'Recorded' : '1 point',
+        label, recorded, selected, status: recorded ? 'Recorded' : '',
         pick: () => {
           if (recorded) return;
           this.setState({ safetySel: selected ? safetySel.filter((x) => x !== id) : safetySel.concat([id]), toast: null, saveError: '' });
@@ -348,7 +347,7 @@ class Component extends DCLogic {
       headStyle: 'margin: 0; font-size: 14px; font-weight: 700; color: var(--color-indigo)',
       items: items.map((element) => {
         const on = sel.includes(element.id);
-        return { label: element.label, points: element.points, selected: on,
+        return { label: element.label, selected: on,
           style: chip + (on ? 'background: var(--color-indigo); color: var(--color-white); border: 2px solid var(--color-indigo);' : 'background: var(--color-white); color: var(--color-charcoal); border: 1px solid var(--color-line-dark);'),
           pick: () => toggle(element.id) };
       })
@@ -356,7 +355,6 @@ class Component extends DCLogic {
     const list = saved.slice().reverse().map((e) => ({
       date: roadTest.formatDate(e.savedAt), savedTime: roadTest.formatTime(e.savedAt),
       label: (e.source === 'safety' ? 'Basic Safety · ' : '') + e.label, note: e.note || 'No note', loc: e.loc,
-      points: e.points === null ? 'Not captured' : e.points,
       noteBtn: e.note ? 'Edit note' : 'Add note',
       editNote: () => this.setState({ modal: 'note', editErrorId: e.id, editingNote: e.note, toast: null })
     }));
