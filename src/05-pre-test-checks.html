@@ -9,6 +9,14 @@
 <script src="shared/test-actions.js"></script>
 <script src="shared/test-header.js"></script>
 <script src="shared/motion-alert.js"></script>
+<script id="device-readiness-data">
+  window.DTIPreTestReadiness = () => [
+    { id: 'camera-connection', ready: window.DTIRouteSession.cameraConnected, success: 'Connected', failure: 'Not found' },
+    { id: 'camera-signal', ready: window.DTIRouteSession.cameraConnected, success: 'Good', failure: 'Unavailable' },
+    { id: 'gps', ready: true, success: 'Good', failure: 'Poor' },
+    { id: 'network', ready: window.DTIConnection.connected(), success: 'Connected', failure: 'Not connected' }
+  ];
+</script>
 <link rel="stylesheet" href="shared/styles.css">
 <style>
   html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #e5e7eb; }
@@ -78,8 +86,8 @@
 <x-dc>
 <div class="pre-test-screen">
   <header class="screen-header">
-    <button type="button" id="session-back-header" class="back-icon" aria-label="Save and go back to session information" sc-camel-on-click="{{goBack}}">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--color-charcoal)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg>
+    <button type="button" id="session-back-header" class="pre-road-back" aria-label="Back to session information" sc-camel-on-click="{{goBack}}">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg>
     </button>
     <div class="test-context" data-test-context></div>
   </header>
@@ -129,7 +137,6 @@
         <button type="button" id="session-back-footer" class="test-action-trigger" data-test-action="cancel">Cancel</button>
         <button type="button" class="test-action-trigger" data-test-action="pause" style="margin-right: auto">Pause</button>
         <sc-if value="{{showFailed}}"><span class="gate-message failed" role="status">One or more items are marked Fail.</span></sc-if>
-        <sc-if value="{{showIncomplete}}"><span class="gate-message">Answer every checklist item and verify vehicle documents to continue.</span></sc-if>
         <button type="button" id="continue-to-route" class="{{continueClass}}" disabled="{{cannotContinue}}" sc-camel-on-click="{{continueToRoute}}">Continue to Route</button>
       </footer>
     </section>
@@ -143,9 +150,9 @@
       </ul>
       <div id="device-warning" class="device-warning" role="status" aria-live="polite" hidden>
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l9 16H3z"></path><path d="M12 10v4M12 17h.01"></path></svg>
-        <span><span id="device-warning-issues"></span><br>Continuing without resolving these issues may affect test recording.</span>
+        <span><span id="device-warning-issues"></span><br>Resolve these issues before continuing.</span>
       </div>
-      <p class="device-note">Camera and GPS status are simulated. Device readiness does not block Continue to Route.</p>
+      <p class="device-note">Camera and GPS status are simulated. Network status is reported by the browser.</p>
     </aside>
   </main>
   <sc-if value="{{showRequirementsDialog}}">
@@ -165,6 +172,15 @@
 </x-dc>
 <script type="text/x-dc" data-dc-script="" data-props="{&quot;$preview&quot;:{&quot;width&quot;:1280,&quot;height&quot;:800}}">
 class Component extends DCLogic {
+  componentDidMount() {
+    this.updateReadiness = () => this.forceUpdate();
+    window.addEventListener('online', this.updateReadiness);
+    window.addEventListener('offline', this.updateReadiness);
+  }
+  componentWillUnmount() {
+    window.removeEventListener('online', this.updateReadiness);
+    window.removeEventListener('offline', this.updateReadiness);
+  }
   renderVals() {
     const session = window.DTIRouteSession;
     const preTestKey = session.checksKey;
@@ -242,7 +258,9 @@ class Component extends DCLogic {
     });
     const showFailed = checklists.some((section) => section.items.some(([id]) => status[id] === 'fail'));
     const checklistsAnswered = checklists.every((section) => section.items.every(([id]) => status[id] === 'pass' || status[id] === 'fail'));
-    const canContinue = checklistsAnswered && documents.every((document) => document.checked);
+    const checksComplete = checklistsAnswered && documents.every((document) => document.checked);
+    const devicesReady = window.DTIPreTestReadiness().every((device) => device.ready);
+    const canContinue = checksComplete && devicesReady;
     const saveFields = () => ({ status, registration: !!state.registration, insurance: !!state.insurance });
     const persistFields = (fields) => window.sessionStorage.setItem(preTestKey, JSON.stringify({ ...fields, savedAt: Date.now() }));
     const saveAndNavigate = (destination) => {
@@ -270,10 +288,9 @@ class Component extends DCLogic {
       })),
       canContinue, cannotContinue: !canContinue, showFailed,
       continueClass: canContinue ? 'action primary' : 'action',
-      showIncomplete: !canContinue,
       goBack: () => saveAndNavigate('04-session-information.html'),
       continueToRoute: () => {
-        if (!canContinue) return;
+        if (!checksComplete || !window.DTIPreTestReadiness().every((device) => device.ready)) return;
         if (showFailed) this.setState({ showRequirementsDialog: true, errorMessage: '' });
         else saveAndNavigate('06-select-route.html');
       },
@@ -299,13 +316,7 @@ class Component extends DCLogic {
 <script id="device-readiness-script">
 (() => {
   function updateReadiness() {
-    const devices = [
-      { id: 'camera-connection', ready: true, success: 'Connected', failure: 'Not found' },
-      { id: 'camera-signal', ready: true, success: 'Good', failure: 'Poor' },
-      { id: 'gps', ready: true, success: 'Good', failure: 'Poor' },
-      { id: 'network', ready: window.DTIConnection.connected(), success: 'Connected', failure: 'Not connected' }
-    ];
-    renderReadiness(devices);
+    renderReadiness(window.DTIPreTestReadiness());
   }
   function renderReadiness(devices) {
     const readyCount = devices.filter((device) => device.ready).length;

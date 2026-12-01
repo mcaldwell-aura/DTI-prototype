@@ -15,7 +15,6 @@
   body > x-dc, body > #dc-root { display: block; position: absolute; width: 1280px; height: 800px; transform-origin: top left; }
   .route-screen { display: flex; position: relative; width: 1280px; height: 800px; flex-direction: column; font-family: var(--font-sans); color: var(--color-charcoal); background: var(--color-background); }
   .route-header { display: flex; height: 64px; flex: 0 0 64px; align-items: center; gap: var(--space-16); padding: 0 var(--space-24); border-bottom: 1px solid var(--color-line); background: var(--color-white); }
-  .back-button { display: flex; width: 44px; height: 44px; align-items: center; justify-content: center; border: 1px solid var(--color-line); border-radius: 10px; background: var(--color-white); color: var(--color-charcoal); cursor: pointer; }
   .route-body { display: grid; min-height: 0; flex: 1; grid-template-columns: 360px minmax(0, 1fr); gap: var(--space-20); padding: var(--space-24); }
   .route-list { min-height: 0; overflow-y: auto; }
   h1 { margin: 0 0 var(--space-8); font-size: 26px; }
@@ -32,12 +31,7 @@
   .route-footer { display: flex; height: 88px; flex: 0 0 88px; align-items: center; justify-content: flex-end; gap: var(--space-16); padding: 0 var(--space-24); border-top: 1px solid var(--color-line); background: var(--color-white); }
   .action { display: flex; min-width: 160px; min-height: 52px; box-sizing: border-box; align-items: center; justify-content: center; padding: 0 var(--space-24); border: 1px solid var(--color-line-dark); border-radius: 10px; background: var(--color-white); color: var(--color-charcoal); font: 700 16px var(--font-sans); cursor: pointer; }
   .primary { border-color: var(--color-indigo); background: var(--color-indigo); color: var(--color-white); }
-  .modal-overlay { position: absolute; z-index: 20; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(20,24,29,0.55); }
-  .route-dialog { position: relative; width: 580px; box-sizing: border-box; padding: var(--space-32); border-radius: 14px; background: var(--color-white); box-shadow: 0 12px 40px rgba(20,24,29,0.18); }
-  .route-dialog h2 { margin: 0 var(--space-32) var(--space-16) 0; font-size: 24px; }
-  .route-dialog p { margin: 0 0 var(--space-24); font-size: 17px; line-height: 1.5; }
-  .close-dialog { position: absolute; top: 12px; right: 12px; width: 44px; height: 44px; border: 0; border-radius: 8px; background: var(--color-white); color: var(--color-slate); font: 24px var(--font-sans); cursor: pointer; }
-  .dialog-actions { display: flex; justify-content: flex-end; gap: var(--space-12); }
+  .action:disabled { border-color: var(--color-line); background: var(--color-line); color: var(--color-slate-dark); cursor: not-allowed; }
   .route-error { position: absolute; z-index: 30; right: 24px; bottom: 104px; max-width: 650px; padding: var(--space-16); border-radius: 10px; background: var(--color-red); color: var(--color-white); font-size: 15px; }
 </style>
 </head>
@@ -45,7 +39,7 @@
 <x-dc>
 <div class="route-screen">
   <header class="route-header">
-    <button type="button" class="back-button" aria-label="Back to pre-test checks" sc-camel-on-click="{{goBack}}">
+    <button type="button" class="pre-road-back" aria-label="Back to pre-test checks" sc-camel-on-click="{{goBack}}">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg>
     </button>
     <div class="test-context" data-test-context></div>
@@ -60,8 +54,8 @@
           <span class="route-details">Estimated duration: {{route.minutes}} min · {{route.miles}} mi</span>
         </button>
       </sc-for>
-      <sc-if value="{{noRoutes}}"><p class="empty-routes">No eligible routes are available for this test type and site. You may start the road test without an assigned route if authorized to do so.</p></sc-if>
-      <sc-if value="{{routeUnavailable}}"><p class="route-note" role="status">The previously selected route is no longer eligible. Choose another route or continue without one.</p></sc-if>
+      <sc-if value="{{noRoutes}}"><p class="empty-routes">No eligible routes are available for this test type and site. A route is required to continue.</p></sc-if>
+      <sc-if value="{{routeUnavailable}}"><p class="route-note" role="status">The previously selected route is no longer eligible. Choose another route to continue.</p></sc-if>
       <p class="route-note">You can change your route before starting the road test.</p>
     </section>
     <section class="map-section" aria-labelledby="map-title">
@@ -75,21 +69,8 @@
   <footer class="route-footer">
     <button type="button" class="test-action-trigger" data-test-action="cancel">Cancel</button>
     <button type="button" class="test-action-trigger" data-test-action="pause" style="margin-right: auto">Pause</button>
-    <button type="button" class="action primary" id="verify-camera" sc-camel-on-click="{{verifyCamera}}">Verify Camera</button>
+    <button type="button" class="action primary" id="verify-camera" disabled="{{cannotContinue}}" sc-camel-on-click="{{verifyCamera}}">Verify Camera</button>
   </footer>
-  <sc-if value="{{showNoRouteDialog}}">
-    <div class="modal-overlay">
-      <section class="route-dialog" role="dialog" aria-modal="true" aria-labelledby="no-route-title" aria-describedby="no-route-description">
-        <button type="button" class="close-dialog" aria-label="Close continue without route dialog" sc-camel-on-click="{{closeDialog}}">×</button>
-        <h2 id="no-route-title">Continue Without a Route?</h2>
-        <p id="no-route-description">No route has been selected. Are you sure you want to continue without an assigned route?</p>
-        <div class="dialog-actions">
-          <button type="button" class="action" sc-camel-on-click="{{closeDialog}}">Cancel</button>
-          <button type="button" class="action primary" sc-camel-on-click="{{continueWithoutRoute}}">Continue Without Route</button>
-        </div>
-      </section>
-    </div>
-  </sc-if>
   <sc-if value="{{showError}}"><div class="route-error" role="alert">{{errorMessage}}</div></sc-if>
 </div>
 </x-dc>
@@ -117,8 +98,6 @@ class Component extends DCLogic {
       }
       window.location.assign(session.url(destination));
     };
-    const nextPage = session.cameraConnected ? '06-camera-verification.html' : '07-road-test.html';
-    const closeDialog = () => this.setState({ showNoRouteDialog: false });
     const errorMessage = state.errorMessage || (state.selectedId === undefined ? this.loadError : '');
     window.DTITestActions.configure({
       screen: 'Route', saveFields: () => ({ routeId: selected ? selected.id : null }),
@@ -137,39 +116,13 @@ class Component extends DCLogic {
       selectedName: selected ? selected.name : '',
       mapTitle: selected ? selected.name : 'Test site',
       trueValue: true, falseValue: false,
-      showNoRouteDialog: !!state.showNoRouteDialog,
-      verifyCamera: () => selected ? saveAndNavigate(selected.id, nextPage) : this.setState({ showNoRouteDialog: true }),
-      closeDialog,
-      continueWithoutRoute: () => saveAndNavigate(null, nextPage),
+      cannotContinue: !selected,
+      verifyCamera: () => { if (selected) saveAndNavigate(selected.id, '06-camera-verification.html'); },
       goBack: () => saveAndNavigate(selected ? selected.id : null, '05-pre-test-checks.html'),
       showError: !!errorMessage, errorMessage
     };
   }
 }
-</script>
-<script id="route-dialog-focus">
-(() => {
-  let activeDialog = null;
-  document.addEventListener('keydown', (event) => {
-    const dialog = document.querySelector('.route-dialog');
-    if (!dialog) return;
-    const buttons = Array.from(dialog.querySelectorAll('button'));
-    if (event.key === 'Escape') buttons[0].click();
-    if (event.key === 'Tab') {
-      const target = event.shiftKey ? buttons[buttons.length - 1] : buttons[0];
-      if (!dialog.contains(document.activeElement) || (!event.shiftKey && document.activeElement === buttons[buttons.length - 1]) || (event.shiftKey && document.activeElement === buttons[0])) {
-        event.preventDefault();
-        target.focus();
-      }
-    }
-  });
-  new MutationObserver(() => {
-    const dialog = document.querySelector('.route-dialog');
-    if (dialog && dialog !== activeDialog) dialog.querySelector('button').focus();
-    if (!dialog && activeDialog) document.getElementById('verify-camera')?.focus();
-    activeDialog = dialog;
-  }).observe(document.body, { childList: true, subtree: true });
-})();
 </script>
 <script id="screen-fit-script">
 (() => {

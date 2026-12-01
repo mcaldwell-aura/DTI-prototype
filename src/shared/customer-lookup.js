@@ -35,11 +35,41 @@
       const key = storage.key(i);
       if (!key?.startsWith(instancePrefix)) continue;
       const record = JSON.parse(storage.getItem(key));
-      if (record?.customerId !== customerId || record.testType !== testType) continue;
+      if (customerId !== undefined && (record?.customerId !== customerId || record.testType !== testType)) continue;
       const update = record.verificationQuery && JSON.parse(storage.getItem(statusKey(record.verificationQuery)));
       tests.push({ ...record, ...update });
     }
     return tests;
+  }
+  const pad = (value) => String(value).padStart(2, '0');
+  function formatTime(time, withSeconds = false) {
+    const date = new Date(time);
+    const hours = date.getHours();
+    return pad(hours % 12 || 12) + ':' + pad(date.getMinutes()) +
+      (withSeconds ? ':' + pad(date.getSeconds()) : '') + ' ' + (hours >= 12 ? 'PM' : 'AM');
+  }
+  function formatTimestamp(time) {
+    const date = new Date(time);
+    return pad(date.getMonth() + 1) + '/' + pad(date.getDate()) + '/' + date.getFullYear() + ' ' + formatTime(time, true);
+  }
+  function listPaused(siteId, today = new Date()) {
+    return savedTests().filter((test) => {
+      if (test.status !== 'Paused') return false;
+      if (!test.verificationQuery) throw new Error('Paused test has no verification context.');
+      const query = new URLSearchParams(test.verificationQuery);
+      if (window.DTIRouteSession.siteFor(query) !== siteId) return false;
+      if (!Number.isFinite(test.createdAt) || !Number.isFinite(test.pausedAt)) throw new Error('Paused test has invalid timestamps.');
+      return dateKey(new Date(test.createdAt)) === dateKey(today) && dateKey(new Date(test.pausedAt)) === dateKey(today);
+    }).map((test) => {
+      const query = new URLSearchParams(test.verificationQuery);
+      const customer = [query.get('firstName'), query.get('middleName'), query.get('lastName'), query.get('suffix')].filter(Boolean).join(' ');
+      if (!customer || !test.testId || !test.testType) throw new Error('Paused test has incomplete details.');
+      return {
+        ...test, customer,
+        testLabel: { nc: 'Non-commercial road test', commercial: 'Commercial road test' }[test.testType] || test.testType,
+        startedTime: formatTime(test.createdAt), pausedTime: formatTime(test.pausedAt)
+      };
+    });
   }
   function create(customer, testType, query, scenario) {
     if (scenario === 'creation-error') throw new Error('Simulated test creation failure.');
@@ -55,15 +85,16 @@
     const update = { status: 'In Progress', resumedTimestamp };
     const statusKeyForQuery = statusKey(new URLSearchParams(verificationQuery));
     const existingStatus = JSON.parse(window.sessionStorage.getItem(statusKeyForQuery) || 'null');
-    window.sessionStorage.setItem(statusKeyForQuery, JSON.stringify({ ...(existingStatus || {}), ...update }));
-    if (test.verificationQuery) {
-      const key = statusKey(test.verificationQuery);
-      const saved = JSON.parse(window.sessionStorage.getItem(key));
-      window.sessionStorage.setItem(key, JSON.stringify({ ...saved, ...update }));
-    }
+    const previousKey = test.verificationQuery ? statusKey(test.verificationQuery) : null;
+    const previousStatus = previousKey && previousKey !== statusKeyForQuery
+      ? JSON.parse(window.sessionStorage.getItem(previousKey) || 'null') : null;
     const instanceKey = instancePrefix + test.testId;
     const savedInstance = JSON.parse(window.sessionStorage.getItem(instanceKey) || 'null');
-    window.sessionStorage.setItem(instanceKey, JSON.stringify({ ...(savedInstance || test), ...update, verificationQuery }));
+    window.sessionStorage.setItem(instanceKey, JSON.stringify({ ...(savedInstance || test), createdAt: savedInstance?.createdAt ?? test.createdAt ?? test.startedAt, ...update, verificationQuery }));
+    if (previousKey && previousKey !== statusKeyForQuery) {
+      window.sessionStorage.setItem(previousKey, JSON.stringify({ ...(previousStatus || {}), ...update }));
+    }
+    window.sessionStorage.setItem(statusKeyForQuery, JSON.stringify({ ...(existingStatus || {}), ...update }));
   }
   function search({ method, identifier, dob, testType, scenario }, today = new Date()) {
     if (!scenarios.includes(scenario) || !['dl', 'ssn'].includes(method)) throw new Error('Invalid demo lookup request.');
@@ -80,8 +111,10 @@
       startedAt: status === 'Paused' ? new Date(today.getFullYear(), today.getMonth(), today.getDate(), 9, 12, 30).getTime() : null,
       completedDate: ['Fail', 'Pass'].includes(status) ? dateKey(scenario === 'failed-earlier' ? yesterday : today) : null
     }] : [];
-    const saved = savedTests(customer.customerId, testType);
+    const saved = scenario === 'paused'
+      ? savedTests(customer.customerId, testType).filter((test) => test.status === 'Paused')
+      : [];
     return { customer: { ...customer, customerImage }, tests: [...saved, ...tests.filter((test) => !saved.some((record) => record.testId === test.testId))] };
   }
-  window.DTICustomerLookup = { search, blockers, pausedTest, validDob, create, resume };
+  window.DTICustomerLookup = { search, blockers, pausedTest, validDob, create, resume, listPaused, formatTime, formatTimestamp };
 })();

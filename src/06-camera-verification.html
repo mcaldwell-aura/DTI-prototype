@@ -13,7 +13,6 @@
   #screen-root { position: absolute; width: 1280px; height: 800px; transform-origin: top left; font-family: var(--font-sans); color: var(--color-charcoal); }
   .camera-screen { display: flex; width: 1280px; height: 800px; flex-direction: column; background: var(--color-background); }
   .camera-header { display: flex; height: 64px; flex: 0 0 64px; align-items: center; gap: var(--space-16); padding: 0 var(--space-24); border-bottom: 1px solid var(--color-line); background: var(--color-white); }
-  .back-icon { display: flex; width: 44px; height: 44px; align-items: center; justify-content: center; border: 1px solid var(--color-line); border-radius: 10px; color: var(--color-charcoal); }
   .header-title { font-size: 17px; font-weight: 700; }
   .site-name { margin-left: auto; font-size: 14px; color: var(--color-slate); }
   .camera-body { display: grid; min-height: 0; flex: 1; grid-template-columns: 440px minmax(0, 1fr); gap: var(--space-24); padding: var(--space-24); }
@@ -42,12 +41,9 @@
   .action { display: flex; min-width: 130px; min-height: 52px; box-sizing: border-box; align-items: center; justify-content: center; padding: 0 var(--space-24); border: 1px solid var(--color-line-dark); border-radius: 10px; background: var(--color-white); color: var(--color-charcoal); font: 700 16px var(--font-sans); text-decoration: none; cursor: pointer; }
   .primary { border-color: var(--color-indigo); background: var(--color-indigo); color: var(--color-white); }
   .primary:hover { color: var(--color-white); background: var(--color-indigo-dark); }
+  .primary:disabled { border-color: var(--color-line); background: var(--color-line); color: var(--color-slate-dark); cursor: not-allowed; }
   #recheck { min-width: auto; min-height: 44px; font-size: 14px; }
-  .warning-overlay { position: absolute; z-index: 20; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(20,24,29,0.55); }
-  .warning-dialog { width: 620px; box-sizing: border-box; padding: var(--space-32); border-radius: 14px; background: var(--color-white); box-shadow: 0 12px 40px rgba(20,24,29,0.18); }
-  .warning-dialog h2 { color: var(--color-amber-dark); font-size: 24px; }
-  .warning-dialog p { margin: var(--space-16) 0 var(--space-24); font-size: 17px; line-height: 1.5; }
-  .warning-actions { display: flex; justify-content: flex-end; gap: var(--space-12); }
+  .camera-message { color: var(--color-red); font-size: 14px; }
   [hidden] { display: none !important; }
 </style>
 </head>
@@ -55,7 +51,7 @@
 <div id="screen-root">
   <div class="camera-screen" id="camera-content">
     <header class="camera-header">
-      <a class="back-icon route-back" href="06-select-route.html" aria-label="Back to route selection"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg></a>
+      <a class="pre-road-back route-back" href="06-select-route.html" aria-label="Back to route selection"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg></a>
       <span class="header-title">Camera Verification</span>
       <span class="site-name" id="site-name"></span>
     </header>
@@ -101,73 +97,69 @@
     </main>
     <footer class="camera-footer">
       <button type="button" class="test-action-trigger" data-test-action="cancel" style="margin-right: auto">Cancel</button>
-      <a class="action route-back" href="06-select-route.html">Back</a>
-      <button type="button" class="action primary" id="camera-next">Next</button>
+      <span class="camera-message" id="camera-error" role="alert" hidden></span>
+      <span id="camera-gate">All camera checks must pass to continue.</span>
+      <button type="button" class="action primary" id="camera-next" disabled>Next</button>
     </footer>
-  </div>
-  <div class="warning-overlay" id="camera-warning" hidden>
-    <section class="warning-dialog" role="alertdialog" aria-modal="true" aria-labelledby="warning-title" aria-describedby="warning-message">
-      <h2 id="warning-title">Some camera checks haven't passed</h2>
-      <p id="warning-message">The camera may not fully capture the road and driver. Adjust the camera to resolve the failed checks, or continue if you're ready to begin.</p>
-      <div class="warning-actions">
-        <button type="button" class="action" id="warning-back">Back</button>
-        <button type="button" class="action primary" id="continue-anyway">Continue Anyway</button>
-      </div>
-    </section>
   </div>
 </div>
 <script>
 (() => {
   const session = window.DTIRouteSession;
-  if (!session.cameraConnected) {
-    window.location.replace(session.url('07-road-test.html'));
-    return;
-  }
   document.getElementById('site-name').textContent = session.context.siteName;
-  document.querySelectorAll('.route-back').forEach((link) => { link.href = session.url('06-select-route.html'); });
-  // Camera Verification only shows device status; there are no examiner-entered fields to save.
-  window.DTITestActions.configure({ screen: 'Camera Verification' });
-  const content = document.getElementById('camera-content');
-  const warning = document.getElementById('camera-warning');
+  const actions = window.DTITestActions;
+  const screen = 'Camera Verification';
   const next = document.getElementById('camera-next');
-  const warningBack = document.getElementById('warning-back');
-  const continueAnyway = document.getElementById('continue-anyway');
+  const gate = document.getElementById('camera-gate');
+  const errorMessage = document.getElementById('camera-error');
   const checks = Array.from(document.querySelectorAll('.check'));
   const position = document.getElementById('camera-position');
   let timers = [];
+  const saveFields = () => ({ position: position.value });
+  const persistFields = (fields) => actions.saveFields(screen, fields);
+  actions.configure({ screen, saveFields, persistFields });
+  try {
+    const saved = actions.readFields(screen);
+    if (saved && ['aligned', 'obstructed'].includes(saved.position)) position.value = saved.position;
+  } catch (error) {
+    errorMessage.textContent = 'Unable to restore the saved camera position. Check it again.';
+    errorMessage.hidden = false;
+  }
+  function saveAndNavigate(destination) {
+    try {
+      persistFields(saveFields());
+    } catch (error) {
+      errorMessage.textContent = 'Unable to save the camera position. Please try again.';
+      errorMessage.hidden = false;
+      return;
+    }
+    window.location.assign(session.url(destination));
+  }
+  const back = document.querySelector('.route-back');
+  back.href = session.url('06-select-route.html');
+  back.addEventListener('click', (event) => {
+    event.preventDefault();
+    saveAndNavigate('06-select-route.html');
+  });
   function setStatus(check, status) {
     check.dataset.status = status;
     check.querySelector('.check-status').textContent = status.charAt(0).toUpperCase() + status.slice(1);
     check.querySelector('.check-icon').textContent = status === 'passed' ? '\u2713' : status === 'failed' ? '\u00d7' : '\u26a0';
+    next.disabled = !checks.every((item) => item.dataset.status === 'passed');
+    gate.hidden = !next.disabled;
   }
   function evaluateCamera() {
     timers.forEach(clearTimeout);
     checks.forEach((check) => setStatus(check, 'pending'));
+    if (!session.cameraConnected) {
+      gate.textContent = 'Camera is not connected. Connect it before continuing.';
+      return;
+    }
     const results = position.value === 'aligned' ? ['passed', 'passed', 'passed'] : ['passed', 'failed', 'failed'];
     timers = checks.map((check, index) => setTimeout(() => setStatus(check, results[index]), 400 * (index + 1)));
   }
-  function closeWarning() {
-    warning.hidden = true;
-    content.inert = false;
-    next.focus();
-  }
   next.addEventListener('click', () => {
-    if (checks.every((check) => check.dataset.status === 'passed')) {
-      window.location.assign(session.url('07-road-test.html'));
-      return;
-    }
-    warning.hidden = false;
-    content.inert = true;
-    warningBack.focus();
-  });
-  warningBack.addEventListener('click', closeWarning);
-  continueAnyway.addEventListener('click', () => window.location.assign(session.url('07-road-test.html')));
-  warning.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape') closeWarning();
-    if (event.key === 'Tab' && ((!event.shiftKey && document.activeElement === continueAnyway) || (event.shiftKey && document.activeElement === warningBack))) {
-      event.preventDefault();
-      (event.shiftKey ? continueAnyway : warningBack).focus();
-    }
+    if (!next.disabled && checks.every((check) => check.dataset.status === 'passed')) saveAndNavigate('07-road-test.html');
   });
   position.addEventListener('change', evaluateCamera);
   document.getElementById('recheck').addEventListener('click', evaluateCamera);

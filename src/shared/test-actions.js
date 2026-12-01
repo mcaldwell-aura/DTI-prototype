@@ -45,7 +45,7 @@
     } catch (error) {
       return action.failure;
     }
-    window.location.assign(action.home);
+    window.location.assign(session.siteUrl(action.home));
     return null;
   }
 

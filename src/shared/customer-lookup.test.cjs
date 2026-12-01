@@ -7,6 +7,7 @@ const { randomUUID } = require('node:crypto');
 
 function harness(search = '', storage = new Map()) {
   const navigations = [];
+  let failingKey = null;
   class Logic {
     constructor() { this.state = {}; }
     setState(patch) { this.state = { ...this.state, ...patch }; }
@@ -18,7 +19,10 @@ function harness(search = '', storage = new Map()) {
       get length() { return storage.size; },
       key: (i) => [...storage.keys()][i],
       getItem: (key) => storage.get(key) ?? null,
-      setItem: (key, value) => storage.set(key, value)
+      setItem: (key, value) => {
+        if (key === failingKey) throw new Error('Mock storage write failure');
+        storage.set(key, value);
+      }
     }
   };
   const context = vm.createContext({ window, URLSearchParams, Date, DCLogic: Logic });
@@ -31,7 +35,7 @@ function harness(search = '', storage = new Map()) {
     const Component = vm.runInContext('(function () {' + code + '; return Component; })()', context);
     return new Component();
   };
-  return { component: load('03-start-walk-in-test.html'), load, window, lookup: window.DTICustomerLookup, navigations, storage };
+  return { component: load('03-start-walk-in-test.html'), load, window, lookup: window.DTICustomerLookup, navigations, storage, failWritesFor: (key) => { failingKey = key; } };
 }
 const change = (component, action, value) => component.renderVals()[action]({ currentTarget: { value } });
 const type = (component, action, value) => {
@@ -44,6 +48,16 @@ function fill(component) {
   change(component, 'updateDl', 'D12345678');
   change(component, 'updateDob', '03/14/2007');
 }
+
+test('returning from customer verification prefills the lookup fields', () => {
+  const h = harness('?returnToTest=1&testId=existing&testType=nc&dlId=D12345678&dob=2007-03-14');
+  const view = h.component.renderVals();
+  assert.equal(view.type, 'nc');
+  assert.equal(view.dlValue, 'D12345678');
+  assert.equal(view.dobValue, '03/14/2007');
+  assert.equal(h.storage.size, 0);
+  assert.equal(h.navigations.length, 0);
+});
 
 test('eligible lookup finds the customer without navigating until Create test is selected', () => {
   const h = harness('?testId=demo-test&siteId=east-demo&appointmentDate=2026-11-16&cameraConnected=false');
@@ -314,7 +328,7 @@ test('creation failure shows the red toast without saving or navigating', () => 
   assert.equal(navigations.length, 0);
 });
 
-test('a locally created and paused test is found across sites and restores verification under its original context', () => {
+test('eligible lookup starts a new test despite existing and paused instances, while paused lookup restores the saved test', () => {
   const walkIn = harness('?siteId=west-phoenix&appointmentDate=2026-11-16');
   fill(walkIn.component);
   walkIn.component.renderVals().searchMax();
@@ -323,8 +337,11 @@ test('a locally created and paused test is found across sites and restores verif
   const duplicate = harness('?siteId=east-demo', walkIn.storage);
   fill(duplicate.component);
   duplicate.component.renderVals().searchMax();
-  assert.equal(duplicate.component.renderVals().createDisabled, true);
-  assert.equal(duplicate.component.renderVals().eligibilityMessages.length, 1);
+  assert.equal(duplicate.component.renderVals().createDisabled, false);
+  assert.equal(duplicate.component.renderVals().eligibilityMessages.length, 0);
+  duplicate.component.renderVals().createTest();
+  const secondQuery = duplicate.navigations[0].split('?')[1];
+  assert.notEqual(new URLSearchParams(secondQuery).get('testId'), new URLSearchParams(query).get('testId'));
   const verification = harness('?' + query, walkIn.storage);
   const page = verification.load('04-verify-customer.html');
   page.renderVals().toggleVerification();
@@ -334,6 +351,10 @@ test('a locally created and paused test is found across sites and restores verif
   const otherSite = harness('?siteId=east-demo', walkIn.storage);
   fill(otherSite.component);
   otherSite.component.renderVals().searchMax();
+  assert.equal(otherSite.component.renderVals().createDisabled, false);
+  assert.equal(otherSite.component.renderVals().showResume, false);
+  change(otherSite.component, 'changeScenario', 'paused');
+  otherSite.component.renderVals().searchMax();
   assert.equal(otherSite.component.renderVals().showResume, true);
   otherSite.component.renderVals().resumeTest();
   assert.equal(otherSite.navigations[0].split('?')[1], query);
@@ -342,4 +363,141 @@ test('a locally created and paused test is found across sites and restores verif
   assert.equal(saved.status, 'In Progress');
   assert.match(saved.resumedTimestamp, /^\d{2}\/\d{2}\/\d{4} \d{2}:\d{2}:\d{2} (AM|PM)$/);
   assert.equal(resumed.load('04-verify-customer.html').renderVals().canContinue, true);
+});
+
+test('lookup scenarios are not overridden by unrelated saved test statuses', () => {
+  const h = harness();
+  const customer = h.lookup.search({ method: 'dl', identifier: 'D12345678', dob: '03/14/2007', testType: 'nc', scenario: 'eligible' }).customer;
+  for (const status of ['New', 'In Progress', 'Paused', 'Fail', 'Pass']) {
+    h.storage.set('dtiTestInstance:' + status, JSON.stringify({
+      testId: status, customerId: customer.customerId, testType: 'nc', status,
+      completedDate: new Date().toISOString().slice(0, 10)
+    }));
+  }
+  for (const scenario of ['eligible', 'failed-earlier', 'creation-error']) {
+    change(h.component, 'changeScenario', scenario);
+    fill(h.component);
+    h.component.renderVals().searchMax();
+    assert.equal(h.component.renderVals().createDisabled, false, scenario);
+    assert.equal(h.component.renderVals().showResume, false, scenario);
+  }
+  change(h.component, 'changeScenario', 'paused');
+  h.component.renderVals().searchMax();
+  assert.equal(h.component.renderVals().showResume, true);
+  assert.equal(h.component.renderVals().eligibilityMessages.length, 0);
+  for (const scenario of ['new', 'in-progress', 'failed-today', 'passed-today']) {
+    change(h.component, 'changeScenario', scenario);
+    h.component.renderVals().searchMax();
+    assert.equal(h.component.renderVals().createDisabled, true, scenario);
+    assert.equal(h.component.renderVals().showResume, false, scenario);
+    assert.equal(h.component.renderVals().eligibilityMessages.length, 1, scenario);
+  }
+  assert.equal(h.storage.size, 5);
+});
+
+test('paused list includes only tests created and paused today at the current location', () => {
+  const h = harness();
+  const today = new Date(2026, 10, 16, 15, 30, 45);
+  const created = new Date(2026, 10, 16, 9, 2).getTime();
+  const paused = new Date(2026, 10, 16, 15, 4).getTime();
+  const yesterday = new Date(2026, 10, 15, 12).getTime();
+  function add(id, site, status, createdAt, pausedAt) {
+    const query = new URLSearchParams({ testId: id, customerId: id, firstName: 'Jordan', lastName: 'Reyes', testType: 'nc', siteId: site }).toString();
+    h.storage.set('dtiTestInstance:' + id, JSON.stringify({ testId: id, customerId: id, testType: 'nc', status, createdAt, verificationQuery: query }));
+    h.storage.set('dtiTestStatus:' + h.window.DTIRouteSession.scopeFor(new URLSearchParams(query)), JSON.stringify({ status, pausedAt }));
+  }
+  add('matching', 'west-phoenix', 'Paused', created, paused);
+  add('other-location', 'east-demo', 'Paused', created, paused);
+  add('older-creation', 'west-phoenix', 'Paused', yesterday, paused);
+  add('older-pause', 'west-phoenix', 'Paused', created, yesterday);
+  add('resumed', 'west-phoenix', 'In Progress', created, paused);
+  const tests = h.lookup.listPaused('west-phoenix', today);
+  assert.equal(tests.length, 1);
+  assert.equal(tests[0].testId, 'matching');
+  assert.equal(tests[0].customer, 'Jordan Reyes');
+  assert.equal(tests[0].testLabel, 'Non-commercial road test');
+  assert.equal(tests[0].startedTime, '09:02 AM');
+  assert.equal(tests[0].pausedTime, '03:04 PM');
+  assert.equal(h.lookup.formatTimestamp(today.getTime()), '11/16/2026 03:30:45 PM');
+});
+
+test('paused list resumes the saved instance and restores pre-road fields', () => {
+  const start = harness('?siteId=east-demo');
+  fill(start.component);
+  start.component.renderVals().searchMax();
+  start.component.renderVals().createTest();
+  const query = start.navigations.pop().split('?')[1];
+  const verify = harness('?' + query, start.storage);
+  const customer = verify.load('04-verify-customer.html');
+  customer.renderVals().toggleVerification();
+  customer.renderVals().takePicture();
+  customer.renderVals();
+  assert.equal(verify.window.DTITestActions.pauseTest('Taking a break'), null);
+  assert.match(verify.navigations.pop(), /^02-start-a-test\.html\?paused=examiner&siteId=east-demo$/);
+  const list = harness('?siteId=east-demo', start.storage);
+  const screen = list.load('02a-on-hold.html');
+  const view = screen.renderVals();
+  assert.equal(view.tests.filter((test) => test.resumable).length, 1);
+  assert.equal(view.tests[0].customer, 'Jordan Avery Reyes');
+  view.tests[0].resume();
+  assert.equal(list.navigations.pop(), '04-verify-customer.html?' + query);
+  const resumed = harness('?' + query, start.storage);
+  const record = JSON.parse(resumed.storage.get(resumed.window.DTIRouteSession.statusKey));
+  assert.equal(record.status, 'In Progress');
+  assert.match(record.resumedTimestamp, /^\d{2}\/\d{2}\/\d{4} \d{2}:\d{2}:\d{2} (AM|PM)$/);
+  assert.equal(resumed.load('04-verify-customer.html').renderVals().canContinue, true);
+  assert.equal(list.lookup.listPaused('east-demo').length, 0);
+});
+
+test('paused list reports load errors and refuses stale resume actions', () => {
+  const h = harness();
+  h.storage.set('dtiTestInstance:invalid', '{');
+  const failed = h.load('02a-on-hold.html').renderVals();
+  assert.equal(failed.showError, true);
+  assert.equal(failed.showTests, false);
+  h.storage.delete('dtiTestInstance:invalid');
+  fill(h.component);
+  h.component.renderVals().searchMax();
+  h.component.renderVals().createTest();
+  const query = h.navigations.pop().split('?')[1];
+  const verify = harness('?' + query, h.storage);
+  verify.load('04-verify-customer.html').renderVals();
+  verify.window.DTITestActions.pauseTest('Break');
+  const screen = h.load('02a-on-hold.html');
+  const row = screen.renderVals().tests[0];
+  h.storage.delete('dtiTestInstance:' + row.testId);
+  row.resume();
+  assert.equal(h.navigations.length, 0);
+  assert.match(screen.renderVals().errorMessage, /no longer available/);
+});
+
+test('a failed resume remains available to retry', () => {
+  const h = harness();
+  fill(h.component);
+  h.component.renderVals().searchMax();
+  h.component.renderVals().createTest();
+  const query = h.navigations.pop().split('?')[1];
+  const verify = harness('?' + query, h.storage);
+  verify.load('04-verify-customer.html').renderVals();
+  verify.window.DTITestActions.pauseTest('Break');
+  const screen = h.load('02a-on-hold.html');
+  h.failWritesFor(verify.window.DTIRouteSession.statusKey);
+  screen.renderVals().tests[0].resume();
+  assert.equal(h.navigations.length, 0);
+  assert.match(screen.renderVals().errorMessage, /Unable to resume/);
+  assert.equal(h.lookup.listPaused('west-phoenix').length, 1);
+  h.failWritesFor(null);
+  screen.renderVals().tests[0].resume();
+  assert.match(h.navigations.pop(), /^04-verify-customer\.html\?/);
+  assert.equal(h.lookup.listPaused('west-phoenix').length, 0);
+});
+
+test('paused list displays sample rows without saving or offering to resume them', () => {
+  const h = harness();
+  const view = h.load('02a-on-hold.html').renderVals();
+  assert.equal(view.showTests, true);
+  assert.equal(view.tests.length, 2);
+  assert.ok(view.tests.every((row) => row.isSample && !row.resumable && !row.resume));
+  assert.ok(view.tests.every((row) => /^Sample - DEMO-/.test(row.detail)));
+  assert.equal(h.storage.size, 0);
 });

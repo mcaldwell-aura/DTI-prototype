@@ -1,8 +1,10 @@
 <!DOCTYPE html>
 <html lang="en"><head>
 <meta charset="utf-8">
-<title>DTI Examiner - On Hold tests</title>
+<title>DTI Examiner - Paused tests</title>
 <script src="shared/runtime.js"></script>
+<script src="shared/route-session.js"></script>
+<script src="shared/customer-lookup.js"></script>
 <link rel="stylesheet" href="shared/styles.css">
 </head>
 <body>
@@ -16,7 +18,7 @@
       <div style="font-weight: 700; font-size: 16px">DTI Examiner</div>
     </div>
     <div style="height: 24px; width: 1px; background: var(--color-line)"></div>
-    <div style="font-size: 14px; color: var(--color-slate)">West Phoenix MVD [placeholder] · Tue, Oct 20</div>
+    <div style="font-size: 14px; color: var(--color-slate)">{{siteName}} [placeholder]</div>
     <div style="flex: 1"></div>
     <div style="display: flex; align-items: center; gap: var(--space-8); height: 32px; padding: 0 var(--space-12); border-radius: 16px; background: var(--color-green-light); color: var(--color-green); font-size: 13px; font-weight: 600">
       <svg width="14" height="14" sc-camel-view-box="0 0 24 24" fill="none" stroke="var(--color-green)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"></path></svg>
@@ -29,37 +31,103 @@
   </header>
   <main class="on-hold-main">
     <div class="on-hold-heading">
-      <a class="on-hold-back" href="02-start-a-test.html" aria-label="Back to Start a test">
+      <a class="on-hold-back" href="{{homeUrl}}" aria-label="Back to home">
         <svg width="20" height="20" sc-camel-view-box="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 5l-7 7 7 7"></path></svg>
       </a>
       <div>
-        <h1 id="on-hold-title">On Hold tests</h1>
-        <p>Tests on hold on this tablet. Sample data for prototype review.</p>
+        <h1 id="on-hold-title">Today's paused tests</h1>
+        <p>Prototype: saved tests and display-only sample rows.</p>
       </div>
     </div>
-    <table class="on-hold-table" aria-labelledby="on-hold-title">
-      <thead><tr><th scope="col">Customer</th><th scope="col">Test</th><th scope="col">Status</th><th scope="col">On hold since</th></tr></thead>
-      <tbody>
-        <tr>
-          <td><div class="on-hold-customer">Avery Morgan</div><div class="on-hold-detail">DTI-1050</div></td>
-          <td>Non-commercial road test<div class="on-hold-detail">Started 9:10 AM</div></td>
-          <td><span class="on-hold-status">On Hold</span></td>
-          <td>9:24 AM</td>
-        </tr>
-        <tr>
-          <td><div class="on-hold-customer">Casey Ellis</div><div class="on-hold-detail">DTI-1051</div></td>
-          <td>Non-commercial road test<div class="on-hold-detail">Started 8:35 AM</div></td>
-          <td><span class="on-hold-status">On Hold</span></td>
-          <td>8:48 AM</td>
-        </tr>
-      </tbody>
-    </table>
+    <sc-if value="{{showError}}"><p class="paused-error" role="alert">{{errorMessage}}</p></sc-if>
+    <sc-if value="{{showTests}}">
+      <sc-raw-table class="on-hold-table" aria-labelledby="on-hold-title">
+        <sc-raw-thead><sc-raw-tr><sc-raw-th scope="col">Customer</sc-raw-th><sc-raw-th scope="col">Test</sc-raw-th><sc-raw-th scope="col">Started at</sc-raw-th><sc-raw-th scope="col">Paused at</sc-raw-th><sc-raw-th scope="col">Action</sc-raw-th></sc-raw-tr></sc-raw-thead>
+        <sc-raw-tbody>
+          <sc-for list="{{tests}}" as="test">
+            <sc-raw-tr>
+              <sc-raw-td><div class="on-hold-customer">{{test.customer}}</div><div class="on-hold-detail">{{test.detail}}</div></sc-raw-td>
+              <sc-raw-td>{{test.testLabel}}</sc-raw-td>
+              <sc-raw-td>{{test.startedTime}}</sc-raw-td>
+              <sc-raw-td>{{test.pausedTime}}</sc-raw-td>
+              <sc-raw-td>
+                <sc-if value="{{test.resumable}}"><button type="button" class="paused-resume" aria-label="{{test.resumeLabel}}" sc-camel-on-click="{{test.resume}}">Resume test</button></sc-if>
+                <sc-if value="{{test.isSample}}"><span>Sample only</span></sc-if>
+              </sc-raw-td>
+            </sc-raw-tr>
+          </sc-for>
+        </sc-raw-tbody>
+      </sc-raw-table>
+    </sc-if>
   </main>
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script="" data-props="{&quot;$preview&quot;:{&quot;width&quot;:1280,&quot;height&quot;:800}}">
 class Component extends DCLogic {
-  renderVals() { return {}; }
+  loadTests() {
+    try {
+      this.tests = window.DTICustomerLookup.listPaused(window.DTIRouteSession.context.siteId);
+      this.loadError = '';
+    } catch (error) {
+      this.tests = [];
+      this.loadError = 'Unable to load paused tests. Please try again.';
+    }
+  }
+  componentDidMount() {
+    this.onPageShow = (event) => {
+      if (!event.persisted) return;
+      this.loadTests();
+      this.resuming = false;
+      this.setState({ errorMessage: '' });
+    };
+    window.addEventListener('pageshow', this.onPageShow);
+  }
+  componentWillUnmount() {
+    window.removeEventListener('pageshow', this.onPageShow);
+  }
+  renderVals() {
+    if (!this.tests) this.loadTests();
+    const state = this.state || {};
+    const lookup = window.DTICustomerLookup;
+    const session = window.DTIRouteSession;
+    const errorMessage = state.errorMessage || this.loadError;
+    if (!this.sampleTests) {
+      const now = Date.now();
+      const today = new Date(now);
+      today.setHours(0, 0, 0, 0);
+      const sampleTime = (minutesAgo) => lookup.formatTime(Math.max(today.getTime(), now - minutesAgo * 60000));
+      this.sampleTests = [
+        { customer: 'Avery Morgan', detail: 'Sample - DEMO-1050', testLabel: 'Non-commercial road test', startedTime: sampleTime(45), pausedTime: sampleTime(30), isSample: true },
+        { customer: 'Casey Ellis', detail: 'Sample - DEMO-1051', testLabel: 'Non-commercial road test', startedTime: sampleTime(80), pausedTime: sampleTime(65), isSample: true }
+      ];
+    }
+    return {
+      siteName: session.context.siteName,
+      homeUrl: session.siteUrl('02-start-a-test.html'),
+      showError: !!errorMessage, errorMessage,
+      showTests: !this.loadError,
+      tests: this.tests.map((test) => ({
+        ...test, detail: test.testId, resumable: true, resumeLabel: 'Resume test for ' + test.customer,
+        resume: () => {
+          if (this.resuming) return;
+          try {
+            const current = lookup.listPaused(session.context.siteId).find((item) => item.testId === test.testId);
+            if (!current) {
+              this.loadTests();
+              this.setState({ errorMessage: 'This test is no longer available to resume.' });
+              return;
+            }
+            lookup.resume(current, lookup.formatTimestamp(Date.now()), current.verificationQuery);
+            this.resuming = true;
+            window.location.assign('04-verify-customer.html?' + current.verificationQuery);
+          } catch (error) {
+            this.resuming = false;
+            this.setState({ errorMessage: 'Unable to resume the test. Please try again.' });
+          }
+        }
+      })).concat(this.sampleTests)
+    };
+  }
 }
 </script>
 <style id="screen-fit-style">html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #e5e7eb; }

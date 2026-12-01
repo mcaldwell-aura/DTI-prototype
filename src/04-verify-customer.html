@@ -14,6 +14,9 @@
 <x-dc>
 <div style="width: 1280px; height: 800px; position: relative; display: flex; flex-direction: column; font-family: var(--font-sans); color: var(--color-charcoal); background: var(--color-background); overflow: hidden">
   <header style="display: flex; height: 64px; flex: 0 0 64px; align-items: center; gap: var(--space-16); padding: 0 var(--space-24); border-bottom: 1px solid var(--color-line); background: var(--color-white)">
+    <button type="button" class="pre-road-back" aria-label="Back to customer lookup" sc-camel-on-click="{{goBack}}">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg>
+    </button>
     <div class="test-context" data-test-context></div>
   </header>
   <main style="flex: 1; min-height: 0; display: flex; padding: var(--space-24)">
@@ -199,6 +202,17 @@ class Component extends DCLogic {
           event.preventDefault();
           this.setState({ saveError: true });
         }
+      },
+      goBack: () => {
+        try {
+          persistFields(saveFields());
+        } catch (error) {
+          this.setState({ saveError: true });
+          return;
+        }
+        const query = new URLSearchParams(window.location.search);
+        query.set('returnToTest', '1');
+        window.location.assign('03-start-walk-in-test.html?' + query);
       },
       toggleVerification: () => this.setState({ verified: !verified }),
       togglePhotoMenu: () => this.setState({ showPhotoMenu: !showPhotoMenu }),

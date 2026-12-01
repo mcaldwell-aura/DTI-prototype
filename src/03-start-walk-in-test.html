@@ -84,16 +84,16 @@
           <svg width="18" height="18" sc-camel-view-box="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>
         </a>
       </section>
-      <section class="test-home-card" aria-label="Tests on hold">
+      <section class="test-home-card" aria-label="Paused Tests">
         <span class="test-home-icon" aria-hidden="true">
           <svg width="28" height="28" sc-camel-view-box="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"></circle><path d="M9 8v8M15 8v8"></path></svg>
         </span>
         <div class="test-home-copy">
-          <h2>Tests on hold</h2>
-          <p>View tests currently on hold on this tablet.</p>
+          <h2>View paused tests</h2>
+          <p>View and resume today's paused tests at this testing location.</p>
         </div>
         <a class="test-home-action" href="02a-on-hold.html">
-          View On Hold
+          View paused tests
           <svg width="18" height="18" sc-camel-view-box="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>
         </a>
       </section>
@@ -114,8 +114,8 @@
         <fieldset style="margin: 0; padding: 0; border: none; display: flex; flex-direction: column; gap: var(--space-10)">
           <legend class="lookup-heading">1 - Test Type</legend>
           <label for="test-type" style="font-size: var(--space-13); font-weight: 600; color: var(--color-slate-dark)">Choose a test type</label>
-          <select id="test-type" name="testType" required sc-camel-on-change="{{changeType}}" style="height: 48px; padding: 0 var(--space-14); border: 1px solid var(--color-line-dark); border-radius: 10px; background: var(--color-white); font: 600 15px var(--font-sans); color: var(--color-charcoal)">
-            <option value="" disabled selected>Choose a test type</option>
+          <select id="test-type" name="testType" required value="{{type}}" sc-camel-on-change="{{changeType}}" style="height: 48px; padding: 0 var(--space-14); border: 1px solid var(--color-line-dark); border-radius: 10px; background: var(--color-white); font: 600 15px var(--font-sans); color: var(--color-charcoal)">
+            <option value="" disabled>Choose a test type</option>
             <option value="nc">Non-commercial road test</option>
             <option value="mc" disabled style="color: var(--color-gray-dark)">Motorcycle — Not available in Release 1</option>
             <option value="cdl" disabled style="color: var(--color-gray-dark)">Commercial — Not available in Release 1</option>
@@ -135,7 +135,7 @@
             <option value="connection-error">Connection error</option>
             <option value="creation-error">Test creation error</option>
           </select>
-          <p class="lookup-help">Lookup, creation, and resuming are simulated. No backend is connected.</p>
+          <p class="lookup-help">Lookup, creation, and resuming are simulated. Eligible starts a new test; select Paused to resume a saved test. No backend is connected.</p>
         </div>
       </div>
       <div class="lookup-column lookup-customer">
@@ -218,11 +218,14 @@
 class Component extends DCLogic {
   renderVals() {
     const st = this.state || {};
-    const type = st.type || '';
+    const returnParams = new URLSearchParams(window.location.search);
+    const fromVerification = returnParams.get('returnToTest') === '1';
+    const type = st.type ?? (fromVerification ? returnParams.get('testType') || '' : '');
     const method = st.method || 'dl';
-    const dlValue = st.dlValue || '';
+    const dlValue = st.dlValue ?? (fromVerification ? returnParams.get('dlId') || '' : '');
     const ssnValue = st.ssnValue || '';
-    const dobValue = st.dobValue || '';
+    const returnedDob = fromVerification ? returnParams.get('dob') || '' : '';
+    const dobValue = st.dobValue ?? returnedDob.replace(/^(\d{4})-(\d{2})-(\d{2})$/, '$2/$3/$1');
     const scenario = st.scenario || 'eligible';
     const eligibilityMessages = st.eligibilityMessages || [];
     const resetFeedback = { showNoRecord: false, showTypeError: false, toastMessage: '', eligibilityMessages: [], matchedCustomer: null, pausedTest: null, resumeError: false };
@@ -238,12 +241,6 @@ class Component extends DCLogic {
     const showResume = !!matchedCustomer && !!pausedTest && eligibilityMessages.length === 0;
     const createDisabled = typeMissing || !matchedCustomer || showResume || eligibilityMessages.length > 0;
     const searchDisabled = !hasLookupInput;
-    const pad = (value) => String(value).padStart(2, '0');
-    const formatDateTime = (time, withSeconds) => {
-      const date = new Date(time);
-      const hours = date.getHours();
-      return pad(date.getMonth() + 1) + '/' + pad(date.getDate()) + '/' + date.getFullYear() + ' ' + (withSeconds ? pad(hours % 12 || 12) : hours % 12 || 12) + ':' + pad(date.getMinutes()) + (withSeconds ? ':' + pad(date.getSeconds()) : '') + ' ' + (hours >= 12 ? 'PM' : 'AM');
-    };
     const matchedName = (customer) => customer ? [
       customer.firstName,
       customer.middleName && customer.middleName.charAt(0).toUpperCase() + '.',
@@ -276,6 +273,7 @@ class Component extends DCLogic {
       if (event.currentTarget.value !== value) event.currentTarget.value = value;
     };
     return {
+      type,
       isDl: method === 'dl', isSsn: method === 'ssn',
       showNoRecord: !!st.showNoRecord, showTypeError: !!st.showTypeError,
       toastMessage: st.toastMessage, showToast: !!st.toastMessage,
@@ -361,7 +359,7 @@ class Component extends DCLogic {
       pausedMessage: pausedTest ? 'Customer found: ' + matchedName(matchedCustomer) + '. A paused ' + testTypeLabel + ' exists for this customer. Resume to continue.' : '',
       resumeTest: () => {
         if (!showResume || this.openingTest) return;
-        const resumedTimestamp = formatDateTime(Date.now(), true);
+        const resumedTimestamp = lookup.formatTimestamp(Date.now());
         const query = pausedTest.verificationQuery || verificationParams(matchedCustomer, { testId: pausedTest.testId }).toString();
         try {
           lookup.resume(pausedTest, resumedTimestamp, query);

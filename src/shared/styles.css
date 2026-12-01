@@ -62,6 +62,24 @@ body { margin: 0; }
 a { color: var(--color-indigo); }
 a:hover { color: var(--color-indigo-dark); }
 
+.pre-road-back {
+  display: flex;
+  width: 44px;
+  height: 44px;
+  flex: 0 0 44px;
+  box-sizing: border-box;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 1px solid var(--color-line);
+  border-radius: 10px;
+  background: var(--color-white);
+  color: var(--color-charcoal);
+  cursor: pointer;
+  text-decoration: none;
+}
+.pre-road-back:focus-visible { outline: 3px solid var(--color-indigo-light); outline-offset: var(--space-2); }
+
 ::-webkit-scrollbar { width: var(--space-16); height: var(--space-16); }
 ::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: var(--color-off-white); }
 ::-webkit-scrollbar-thumb { border-radius: var(--space-8); background: var(--color-gray-dark); }
@@ -134,6 +152,10 @@ a:hover { color: var(--color-indigo-dark); }
 .on-hold-customer { font-size: 16px; font-weight: 600; }
 .on-hold-detail { margin-top: var(--space-4); font-size: 13px; color: var(--color-slate); }
 .on-hold-status { display: inline-flex; align-items: center; height: 28px; padding: 0 var(--space-10); border-radius: 14px; background: var(--color-amber-light); color: var(--color-amber); font-size: 13px; font-weight: 600; }
+.paused-resume { min-height: 48px; padding: 0 var(--space-20); border: 1px solid var(--color-indigo); border-radius: 10px; background: var(--color-indigo); color: var(--color-white); font: 700 15px var(--font-sans); cursor: pointer; white-space: nowrap; }
+.paused-resume:hover { background: var(--color-indigo-dark); }
+.paused-resume:focus-visible { outline: 3px solid var(--color-indigo-light); outline-offset: var(--space-2); }
+.paused-error { color: var(--color-red); font-size: 15px; }
 
 /* Shared pre-exam header context (shared/test-header.js): customer, test type, and tablet connection. */
 .test-context { display: flex; flex: 1; min-width: 0; align-items: center; gap: var(--space-16); }

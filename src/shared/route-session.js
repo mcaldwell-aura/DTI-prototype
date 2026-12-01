@@ -1,9 +1,13 @@
 (() => {
   const params = new URLSearchParams(window.location.search);
-  const siteId = params.get('siteId') || params.get('location') || 'west-phoenix';
+  const siteFor = (query) => {
+    const site = query.get('siteId') || query.get('location') || 'west-phoenix';
+    return site === 'West Phoenix MVD' ? 'west-phoenix' : site;
+  };
+  const siteId = siteFor(params);
   const context = {
     testType: params.get('testType') || 'nc',
-    siteId: siteId === 'West Phoenix MVD' ? 'west-phoenix' : siteId,
+    siteId,
     siteName: params.get('location') || (siteId === 'west-phoenix' ? 'West Phoenix MVD' : siteId)
   };
   const routes = [
@@ -16,11 +20,10 @@
   ];
   const eligibleRoutes = routes.filter((route) => route.enabled && route.testType === context.testType && route.siteId === context.siteId);
   const scopeFor = (query) => {
-    const site = query.get('siteId') || query.get('location') || 'west-phoenix';
     return JSON.stringify([
       query.get('testId') || 'DTI-1042',
       query.get('customerId') || query.get('dlId') || [query.get('firstName'), query.get('middleName'), query.get('lastName'), query.get('dob')],
-      query.get('testType') || 'nc', site === 'West Phoenix MVD' ? 'west-phoenix' : site, query.get('appointmentDate')
+      query.get('testType') || 'nc', siteFor(query), query.get('appointmentDate')
     ]);
   };
   const testScope = scopeFor(params);
@@ -30,15 +33,21 @@
   window.DTIRouteSession = {
     context,
     eligibleRoutes,
-    scopeFor,
+    scopeFor, siteFor,
     instanceKey: params.has('testId') ? 'dtiTestInstance:' + params.get('testId') : null,
     statusKey: 'dtiTestStatus:' + testScope,
     checksKey, fieldsKey,
-    clearPreExam: () => [checksKey, fieldsKey('Customer Information'), fieldsKey('Acknowledge')].forEach((key) => window.sessionStorage.removeItem(key)),
+    clearPreExam: () => [checksKey, fieldsKey('Customer Information'), fieldsKey('Acknowledge'), fieldsKey('Camera Verification')].forEach((key) => window.sessionStorage.removeItem(key)),
     roadTestStorageKey: 'dtiRoadTest:' + testScope,
     clear: () => window.sessionStorage.removeItem(storageKey),
     cameraConnected: params.get('cameraConnected') !== 'false',
     url: (screen) => screen + window.location.search,
+    siteUrl: (screen) => {
+      const siteParams = new URLSearchParams();
+      for (const key of ['siteId', 'location']) if (params.has(key)) siteParams.set(key, params.get(key));
+      const query = siteParams.toString();
+      return screen + (query ? (screen.includes('?') ? '&' : '?') + query : '');
+    },
     load: () => {
       const raw = window.sessionStorage.getItem(storageKey);
       if (raw === null) return null;

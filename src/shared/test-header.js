@@ -1,8 +1,6 @@
 (() => {
   const params = new URLSearchParams(window.location.search);
-  // Opening the files directly or from a local dev server counts as "running locally", which is not connected.
-  const runningLocally = () => window.location.protocol === 'file:' || ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname);
-  const connected = () => navigator.onLine && !runningLocally();
+  const connected = () => navigator.onLine;
   window.DTIConnection = { connected };
 
   const first = (params.get('firstName') || '').trim();

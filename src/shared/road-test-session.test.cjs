@@ -16,6 +16,7 @@ function harness(search = '?testId=rubric-test', storage = new Map()) {
   const navigations = [];
   const window = {
     location: { search, assign: (url) => navigations.push(url) },
+    DTIConnection: { connected: () => true },
     crypto: { randomUUID },
     sessionStorage: {
       getItem: (key) => storage.get(key) ?? null,
@@ -33,6 +34,8 @@ function harness(search = '?testId=rubric-test', storage = new Map()) {
   for (const file of ['route-session.js', 'road-test-session.js', 'test-actions.js', 'motion-alert.js']) {
     vm.runInContext(readFileSync(join(__dirname, file), 'utf8'), context);
   }
+  const preTestHtml = readFileSync(join(__dirname, '..', '05-pre-test-checks.html'), 'utf8');
+  vm.runInContext(preTestHtml.match(/<script id="device-readiness-data">([\s\S]*?)<\/script>/)[1], context);
   const component = (file) => {
     const html = readFileSync(join(__dirname, '..', file), 'utf8');
     const code = html.match(/<script type="text\/x-dc"[^>]*>([\s\S]*?)<\/script>/)[1];
@@ -194,6 +197,96 @@ test('Continue to Route enables once every item is answered, goes straight to Ro
   c.renderVals().continueToRoute();
   assert.equal(c.renderVals().showRequirementsDialog, false);
   assert.match(h.navigations.pop(), /^06-select-route\.html/);
+});
+
+test('pre-test readiness blocks continuation while offline and resumes when the network returns', () => {
+  const h = harness();
+  const checks = h.component('05-pre-test-checks.html');
+  answerPreTest(checks);
+  const readyView = checks.renderVals();
+  assert.equal(readyView.cannotContinue, false);
+  h.window.DTIConnection.connected = () => false;
+  assert.equal(checks.renderVals().cannotContinue, true);
+  readyView.continueToRoute();
+  assert.equal(h.navigations.length, 0);
+  h.window.DTIConnection.connected = () => true;
+  assert.equal(checks.renderVals().cannotContinue, false);
+  checks.renderVals().continueToRoute();
+  assert.match(h.navigations.pop(), /^06-select-route\.html/);
+});
+
+test('pre-test readiness blocks a disconnected camera', () => {
+  const h = harness('?testId=no-camera&cameraConnected=false');
+  const checks = h.component('05-pre-test-checks.html');
+  answerPreTest(checks);
+  assert.equal(checks.renderVals().cannotContinue, true);
+  checks.renderVals().continueToRoute();
+  assert.equal(h.navigations.length, 0);
+});
+
+test('network status reflects the browser when the prototype runs locally', () => {
+  const navigator = { onLine: true };
+  const window = { location: { search: '', protocol: 'file:', hostname: '' } };
+  const document = { body: null, addEventListener() {} };
+  const context = vm.createContext({ window, document, navigator, URLSearchParams });
+  vm.runInContext(readFileSync(join(__dirname, 'test-header.js'), 'utf8'), context);
+  assert.equal(window.DTIConnection.connected(), true);
+  navigator.onLine = false;
+  assert.equal(window.DTIConnection.connected(), false);
+});
+
+test('route requires an eligible selection and saves changes when going back', () => {
+  const h = harness();
+  let route = h.component('06-select-route.html');
+  assert.equal(route.renderVals().cannotContinue, true);
+  route.renderVals().verifyCamera();
+  assert.equal(h.navigations.length, 0);
+  route.renderVals().routes[0].select();
+  route.renderVals().goBack();
+  assert.match(h.navigations.pop(), /^05-pre-test-checks\.html/);
+  route = h.component('06-select-route.html');
+  assert.equal(route.renderVals().selectedName, 'West Loop A');
+  route.renderVals().routes[1].select();
+  h.failWrites(true);
+  route.renderVals().goBack();
+  assert.equal(h.navigations.length, 0);
+  assert.equal(route.renderVals().showError, true);
+  h.failWrites(false);
+  route.renderVals().goBack();
+  assert.equal(h.session.load().routeId, 'west-loop-b');
+  assert.equal(h.component('06-select-route.html').renderVals().selectedName, 'West Loop B');
+});
+
+test('a disconnected camera does not bypass camera verification after route selection', () => {
+  const h = harness('?testId=no-camera&cameraConnected=false');
+  const route = h.component('06-select-route.html');
+  route.renderVals().routes[0].select();
+  route.renderVals().verifyCamera();
+  assert.match(h.navigations.pop(), /^06-camera-verification\.html\?/);
+});
+
+test('customer verification saves incomplete and changed fields on back without crossing test instances', () => {
+  const h = harness('?testId=verify-test&firstName=Jordan&lastName=Reyes');
+  let customer = h.component('04-verify-customer.html');
+  customer.renderVals().toggleVerification();
+  h.failWrites(true);
+  customer.renderVals().goBack();
+  assert.equal(h.navigations.length, 0);
+  assert.equal(customer.renderVals().showSaveError, true);
+  h.failWrites(false);
+  customer.renderVals().goBack();
+  assert.match(h.navigations.pop(), /^03-start-walk-in-test\.html\?.*returnToTest=1/);
+  customer = h.component('04-verify-customer.html');
+  assert.equal(customer.renderVals().verified, true);
+  assert.equal(customer.renderVals().cannotContinue, true);
+  customer.renderVals().toggleVerification();
+  customer.renderVals().takePicture();
+  customer.renderVals().goBack();
+  customer = h.component('04-verify-customer.html');
+  assert.equal(customer.renderVals().verified, false);
+  assert.equal(customer.renderVals().hasPhoto, true);
+  const other = harness('?testId=other-test&firstName=Jordan&lastName=Reyes', h.storage);
+  assert.equal(other.component('04-verify-customer.html').renderVals().hasPhoto, false);
 });
 
 test('pausing Pre-test Checks saves incomplete checks and document selections for the return visit', () => {
