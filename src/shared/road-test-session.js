@@ -57,7 +57,8 @@
   const uuid = () => window.crypto.randomUUID();
   const elapsed = (startedAt, timestamp) => {
     const seconds = startedAt === null ? 0 : Math.max(0, Math.floor((timestamp - startedAt) / 1000));
-    return String(Math.floor(seconds / 60)).padStart(2, '0') + ':' + String(seconds % 60).padStart(2, '0');
+    const hours = Math.floor(seconds / 3600);
+    return (hours ? String(hours).padStart(2, '0') + ':' : '') + String(Math.floor(seconds / 60) % 60).padStart(2, '0') + ':' + String(seconds % 60).padStart(2, '0');
   };
   const stamp = () => ({ savedAt: Date.now(), location: { latitude: 33.4884, longitude: -112.1494, simulated: true }, loc: '33.4884, -112.1494' });
   const assertActive = (record) => {
@@ -128,6 +129,21 @@
       id: uuid(), testKey: identity.testKey, batchId, source: element.source || 'road', elementId: element.id,
       label: element.label, points: element.points, note, ...captured, time: elapsed(record.startedAt, captured.savedAt)
     }));
+  }
+  function makeReviewLine(record, element, note, occurredAt) {
+    validate(record);
+    if (record.endedAt === null || record.submission) throw new Error('Errors can only be added during review.');
+    if (!Number.isFinite(occurredAt) || occurredAt < record.startedAt || occurredAt > record.endedAt) throw new Error('Enter a time within the road test.');
+    const captured = stamp();
+    return {
+      id: uuid(), testKey: identity.testKey, batchId: uuid(), source: element.source || 'road', elementId: element.id,
+      label: element.label, points: element.points, note, ...captured, savedAt: occurredAt, time: elapsed(record.startedAt, occurredAt)
+    };
+  }
+  function confirmReviewStopFailure(record) {
+    validate(record);
+    if (record.endedAt === null || record.submission || !stopConfirmationRequired(record)) throw new Error('Automatic failure cannot be confirmed.');
+    return { ...record, events: record.events.concat({ id: uuid(), testKey: identity.testKey, type: 'automatic-failure', reason: stopFailureReason, ...stamp() }) };
   }
   function end(record, reason = null) {
     assertActive(record);
@@ -209,7 +225,10 @@
   function submit(record) {
     validate(record);
     if (record.endedAt === null) throw new Error('End the road test before submitting it.');
-    discard();
+    if (record.submission) throw new Error('The test has already been submitted.');
+    const outcome = record.events.some((event) => event.type === 'automatic-failure') ? 'fail' : 'pass';
+    const payload = { ...record.handoff.payload, errors: record.saved, events: record.events, totalErrorPoints: totalPoints(record.saved) };
+    return write({ ...record, submission: { mode: 'mock', status: 'saved-locally', submittedAt: Date.now(), payload, outcome } });
   }
   function discard() {
     session.clear();
@@ -222,7 +241,7 @@
   }
   window.DTIRoadTest = {
     rubric, elements, safetyLabels, identity, manualFailureReasons, stopFailureReason,
-    create, read, write, makeLines, end, assertActive, stopConfirmationRequired, elapsed,
+    create, read, write, makeLines, makeReviewLine, confirmReviewStopFailure, end, assertActive, stopConfirmationRequired, elapsed,
     calculateResult, prepareReview, reviewData, submit, discard,
     formatDate: (timestamp) => timestamp === null ? 'Not captured' : new Date(timestamp).toLocaleDateString('en-US', { month: '2-digit', day: '2-digit', year: 'numeric' }),
     formatTime: (timestamp) => timestamp === null ? 'Not captured' : new Date(timestamp).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true })

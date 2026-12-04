@@ -7,6 +7,8 @@
 <script src="shared/runtime.js"></script>
 <script src="shared/route-session.js"></script>
 <script src="shared/road-test-session.js"></script>
+<script src="shared/pre-test-checks.js"></script>
+<script src="shared/test-header.js"></script>
 <link rel="stylesheet" href="shared/styles.css">
 <style>
   html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: var(--color-background); }
@@ -27,17 +29,18 @@
   .review-outcome { margin-bottom: var(--space-16); font-size: 25px; font-weight: 700; }
   .review-stats { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-12); margin: 0; font-size: 14px; }
   .review-stats dt { color: var(--color-slate); }
-  .review-stats dd { margin: 0; font: 600 13px var(--font-mono); }
+  .review-stats dd { min-width: 0; margin: 0; overflow-wrap: anywhere; font: 600 13px var(--font-mono); }
   .review-note { margin-top: var(--space-16); padding: var(--space-12); border-radius: 12px; background: var(--color-indigo-pale); color: var(--color-indigo-dark); font-size: 12px; line-height: 1.5; }
   .evidence { display: flex; min-height: 0; flex: 1; flex-direction: column; }
   .error-list { min-height: 0; overflow-y: auto; }
   .evidence-header { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-12); margin-bottom: var(--space-12); }
   .evidence-header h2 { margin: 0; }
-  .evidence-count { font-size: 14px; font-weight: 600; color: var(--color-slate-dark); white-space: nowrap; }
+  .evidence-count { font-size: 14px; font-weight: 600; color: var(--color-red); white-space: nowrap; }
   .evidence-entry { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; align-items: start; gap: var(--space-12); padding: var(--space-14) 0; border-top: 1px solid var(--color-line); }
   .evidence-label { font-size: 14px; line-height: 1.5; }
   .evidence-metadata, .entry-time { margin-top: var(--space-6); color: var(--color-slate); font-size: 12px; line-height: 1.5; }
-  .entry-time { white-space: nowrap; font-family: var(--font-mono); }
+  .entry-time { margin-top: 0; white-space: nowrap; font-family: var(--font-mono); }
+  .evidence-entry-actions { display: flex; align-items: center; gap: var(--space-12); }
   .demo-submit { width: 100%; min-height: 52px; margin-top: var(--space-16); border: 0; border-radius: 12px; background: var(--color-indigo); color: var(--color-white); font: 700 15px var(--font-sans); cursor: pointer; }
   .demo-submit:hover { background: var(--color-indigo-dark); color: var(--color-white); }
   .demo-submit:disabled { background: var(--color-off-white-alt); color: var(--color-slate); cursor: default; }
@@ -69,6 +72,8 @@
   .review-message { padding: var(--space-32); font-size: 17px; }
   .details-button { min-width: 100px; min-height: 44px; padding: var(--space-8) var(--space-12); border: 1px solid var(--color-line-dark); border-radius: 8px; background: var(--color-white); color: var(--color-indigo); font: 600 13px var(--font-sans); cursor: pointer; }
   .details-button:hover { background: var(--color-indigo-pale); }
+  .details-button.primary-details-button { border-color: var(--color-indigo); background: var(--color-indigo); color: var(--color-white); }
+  .details-button.primary-details-button:hover { background: var(--color-indigo-dark); }
   .error-details-overlay { position: absolute; z-index: 50; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(20,24,29,0.6); }
   .error-details-dialog { display: flex; width: 760px; max-height: 720px; flex-direction: column; border-radius: 18px; background: var(--color-white); overflow: hidden; }
   .error-details-header, .error-details-footer { display: flex; flex-shrink: 0; align-items: center; justify-content: space-between; gap: var(--space-16); padding: var(--space-16) var(--space-24); }
@@ -84,23 +89,52 @@
   .error-details-note { margin: 0; padding: var(--space-16); border-radius: 10px; background: var(--color-off-white); font-size: 15px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
   .error-details-body .review-note { margin-top: var(--space-24); }
   .error-details-footer { justify-content: flex-end; border-top: 1px solid var(--color-line); }
+  .result-heading { display: flex; flex: 1; align-items: center; gap: var(--space-16); }
+  .result-close { display: grid; width: 44px; height: 44px; place-items: center; border: 1px solid var(--color-line); border-radius: 10px; background: var(--color-white); color: var(--color-charcoal); font-size: 24px; cursor: pointer; }
+  .result-name { flex: 1; min-width: 0; }
+  .result-name strong, .result-heading h1 { font-size: 17px; }
+  .result-name strong { display: block; }
+  .result-name > span { display: block; margin-top: var(--space-4); color: var(--color-slate); font-size: 13px; }
+  .result-label { display: flex; align-items: center; gap: var(--space-8); }
+  .result-heading .result-label h1 { margin: 0; }
+  .result-header-outcome { font-size: 16px; font-weight: 700; }
+  .result-connection { flex: 0 0 auto; margin-left: var(--space-16); }
+  .result-connection .test-context-customer { display: none; }
+  .checks-summary { min-height: 0; overflow-y: auto; }
+  .checks-section + .checks-section { border-top: 1px solid var(--color-line); margin-top: var(--space-20); padding-top: var(--space-20); }
+  .checks-section h3 { margin: 0 0 var(--space-12); font-size: 16px; }
+  .checks-row { display: flex; justify-content: space-between; gap: var(--space-16); padding: var(--space-8) 0; font-size: 14px; }
+  .checks-value { flex-shrink: 0; color: var(--color-slate-dark); font-weight: 700; }
+  .checks-value.is-pass { color: var(--color-green); }
+  .checks-value.is-fail { color: var(--color-red); }
+  .evidence-actions { display: flex; gap: var(--space-8); align-items: center; }
+  .edit-fields { display: grid; gap: var(--space-12); }
+  .edit-fields select, .edit-fields textarea, .edit-fields input { box-sizing: border-box; width: 100%; min-height: 48px; padding: var(--space-12); border: 1px solid var(--color-line-dark); border-radius: 8px; background: var(--color-white); color: var(--color-charcoal); font: 14px var(--font-sans); }
+  .edit-fields textarea { min-height: 90px; }
 </style>
 </head>
 <body>
 <x-dc>
 <div class="review-screen">
   <header class="review-header">
-    <div><h1>Review road test</h1><p>{{summary}}</p></div>
-    <span class="review-status">{{statusLabel}}</span>
+    <sc-if value="{{isReview}}"><div><h1>Review road test</h1><p>{{summary}}</p></div><span class="review-status">{{statusLabel}}</span></sc-if>
+    <sc-if value="{{isResult}}">
+      <div class="result-heading">
+        <button type="button" class="result-close" aria-label="Close result and return home" sc-camel-on-click="{{closeResult}}">&times;</button>
+        <div class="result-name"><strong>{{customerName}}</strong><span>{{testTypeLabel}}</span></div>
+        <div class="result-label"><h1>Result:</h1><span class="result-header-outcome" style="{{outcomeStyle}}">{{outcome}}</span></div>
+        <div class="test-context result-connection" data-test-context></div>
+      </div>
+    </sc-if>
   </header>
-  <sc-if value="{{showMessage}}"><main class="review-message" role="status"><p>No ended road test is available for this test instance.</p><a href="{{roadTestUrl}}">Return to road test</a></main></sc-if>
+  <sc-if value="{{showMessage}}"><main class="review-message" role="status"><p>{{missingMessage}}</p><a href="{{roadTestUrl}}">Return to road test</a></main></sc-if>
   <sc-if value="{{showLoadError}}"><main class="review-message" role="alert">Unable to load the saved road test. Reload to try again.</main></sc-if>
   <sc-if value="{{hasEnded}}">
     <main class="review-body">
       <aside class="review-column review-sidebar" aria-label="Test summary and submission">
         <div class="summary-scroll"><div class="review-card">
           <h2>Test summary</h2>
-          <div class="review-outcome" id="review-outcome" style="{{outcomeStyle}}">{{outcome}}</div>
+          <sc-if value="{{isResult}}"><div class="review-outcome" id="review-outcome" style="{{outcomeStyle}}">{{outcome}}</div></sc-if>
           <dl class="review-stats">
             <dt>Errors</dt><dd id="review-error-count">{{errorCount}}</dd>
             <dt>Error points</dt><dd id="review-points">{{points}}</dd>
@@ -109,23 +143,36 @@
             <dt>Start time</dt><dd>{{startTime}}</dd>
             <dt>End time</dt><dd id="review-end-time">{{endTime}}</dd>
             <dt>Duration</dt><dd>{{duration}}</dd>
-            <dt>Portal score</dt><dd>Pending</dd>
+            <sc-if value="{{hasCancelReason}}"><dt>Cancel reason</dt><dd>{{cancelReason}}</dd></sc-if>
           </dl>
-          <sc-if value="{{hasFailure}}"><p><strong>Automatic failure:</strong> {{failureReason}}</p></sc-if>
-          <div class="review-note">Normal result pending: scoring rule not decided. Portal score is not connected.</div>
+          <sc-if value="{{isResult}}"><div class="review-note">Prototype only. {{simulationNote}}</div></sc-if>
+          <sc-if value="{{isReview}}"><div class="review-note">Review and update errors before submitting. No result has been returned.</div></sc-if>
         </div></div>
+        <sc-if value="{{isReview}}">
         <div class="review-card submission-card">
           <h2>Submit to DTI</h2>
           <strong id="handoff-status" role="status" aria-live="polite">{{handoffStatus}}</strong>
-          <p class="demo-caption">Demo only. Submit clears this run and returns to Start a test so you can try again. No results are kept or uploaded to DTI or MAX.</p>
+          <p class="demo-caption">Demo only. Submission and result are simulated; no data is uploaded.</p>
           <button type="button" class="demo-submit" disabled="{{cannotSubmit}}" sc-camel-on-click="{{submitTest}}">{{submitLabel}}</button>
         </div>
+        </sc-if>
         <sc-if value="{{showSaveError}}"><div class="save-error" role="alert">{{saveError}}<br><button type="button" class="retry-save" sc-camel-on-click="{{retrySave}}">Try again</button></div></sc-if>
       </aside>
+      <sc-if value="{{isCanceled}}">
+        <section class="review-card checks-summary" aria-labelledby="checks-summary-title">
+          <h2 id="checks-summary-title">Pre-test Checks Summary</h2>
+          <sc-for list="{{checkSections}}" as="section">
+            <section class="checks-section"><h3>{{section.label}}</h3>
+              <sc-for list="{{section.items}}" as="item"><div class="checks-row"><span>{{item.label}}</span><span class="{{item.valueClass}}">{{item.value}}</span></div></sc-for>
+            </section>
+          </sc-for>
+        </section>
+      </sc-if>
+      <sc-if value="{{hasRoadResult}}">
       <div class="review-column">
         <section class="review-card timeline-card" aria-label="Test Timeline">
           <div class="timeline-heading">
-            <h2>Road Test Duration - {{duration}}</h2>
+            <h2>Test Timeline · {{duration}}</h2>
             <div class="timeline-legend" aria-label="Timeline legend">
               <span class="legend-item"><span class="point-icon" aria-hidden="true">1</span>Evaluation Point</span>
               <span class="legend-item"><span class="point-icon skipped" aria-hidden="true">2</span>Skipped</span>
@@ -147,7 +194,7 @@
           <sc-if value="{{hasUnplotted}}"><p class="timeline-caption">{{unplottedCount}} entries have missing or out-of-range timestamps and cannot be placed on the timeline.</p></sc-if>
         </section>
         <section class="review-card evidence" aria-labelledby="evidence-title">
-          <div class="evidence-header"><h2 id="evidence-title">Test Errors</h2><span class="evidence-count" id="test-errors-count">{{errorCountLabel}}</span></div>
+          <div class="evidence-header"><h2 id="evidence-title">Test Errors</h2><div class="evidence-actions"><span class="evidence-count" id="test-errors-count">{{errorCountLabel}}</span><sc-if value="{{isReview}}"><button type="button" id="add-review-error" class="details-button primary-details-button" aria-haspopup="dialog" sc-camel-on-click="{{addError}}">Add Error</button></sc-if></div></div>
           <div class="error-list">
             <sc-if value="{{noRows}}"><p>No errors recorded.</p></sc-if>
             <sc-for list="{{rows}}" as="entry">
@@ -157,13 +204,33 @@
                   <div class="evidence-label"><strong>{{entry.label}}</strong></div>
                   <div class="evidence-metadata">{{entry.locationLabel}}</div>
                 </div>
-                <time class="entry-time">{{entry.timestamp}}</time>
+                <div class="evidence-entry-actions"><time class="entry-time">{{entry.timestamp}}</time><sc-if value="{{isReview}}"><button type="button" id="{{entry.editId}}" class="details-button" aria-label="{{entry.editLabel}}" aria-haspopup="dialog" sc-camel-on-click="{{entry.edit}}">Edit</button></sc-if></div>
               </div>
             </sc-for>
           </div>
         </section>
       </div>
+      </sc-if>
     </main>
+  </sc-if>
+  <sc-if value="{{showEditor}}">
+    <div class="error-details-overlay">
+      <section class="error-details-dialog" role="dialog" aria-modal="true" aria-labelledby="edit-error-title">
+        <header class="error-details-header"><h2 id="edit-error-title">{{editorTitle}}</h2></header>
+        <div class="error-details-body edit-fields">
+          <label for="review-error-type">Error</label>
+          <select id="review-error-type" value="{{editorElement}}" sc-camel-on-change="{{changeEditorElement}}">
+            <sc-for list="{{editorOptions}}" as="option"><option value="{{option.id}}" selected="{{option.selected}}">{{option.label}}</option></sc-for>
+          </select>
+          <label for="review-error-note">Note (optional)</label>
+          <textarea id="review-error-note" value="{{editorNote}}" sc-camel-on-change="{{changeEditorNote}}"></textarea>
+          <sc-if value="{{addingError}}"><label for="review-error-time">Time on test clock (mm:ss or hh:mm:ss)</label><input id="review-error-time" type="text" inputmode="numeric" placeholder="00:00" value="{{editorTime}}" sc-camel-on-change="{{changeEditorTime}}"></sc-if>
+          <sc-if value="{{showEditorError}}"><div class="save-error" role="alert">{{editorError}}</div></sc-if>
+          <sc-if value="{{confirmStopFailure}}"><div class="review-note" role="alert">Two full-stop failures require an automatic failure. Confirm to save this error and record the failure.</div></sc-if>
+        </div>
+        <footer class="error-details-footer"><button type="button" class="details-button" sc-camel-on-click="{{closeEditor}}">Cancel</button><button type="button" class="{{editorSaveClass}}" sc-camel-on-click="{{saveEditor}}">{{editorSaveLabel}}</button></footer>
+      </section>
+    </div>
   </sc-if>
   <sc-if value="{{showErrorDetails}}">
     <div class="error-details-overlay">
@@ -195,12 +262,32 @@ class Component extends DCLogic {
   initializeReview() {
     this.initialized = true;
     try {
-      this.exam = window.DTIRoadTest.read();
+      const params = new URLSearchParams(window.location.search);
+      this.isResult = params.get('result') === '1';
+      this.preview = this.isResult && ['pass', 'fail', 'canceled'].includes(params.get('preview')) ? params.get('preview') : null;
+      this.exam = this.preview ? null : window.DTIRoadTest.read();
+      this.cancel = this.preview ? null : JSON.parse(window.sessionStorage.getItem(window.DTIRouteSession.statusKey) || 'null');
+      if (this.preview === 'canceled') {
+        this.exam = null;
+        this.cancel = { status: 'Canceled', canceledAt: Date.now(), cancelReason: 'Vehicle inspection not passed',
+          checks: { registration: true, insurance: true, status: { 'understanding-stop': 'pass', tires: 'fail' } } };
+      } else if (this.preview) {
+        const model = window.DTIRoadTest;
+        const active = { ...model.create(), startedAt: Date.now() - 15 * 60 * 1000 };
+        active.saved = model.makeLines(active, [model.elements.find((element) => element.id === 'brakes')], 'Simulated example');
+        const ended = model.prepareReview(model.end(active, this.preview === 'fail' ? model.manualFailureReasons[0] : null));
+        this.exam = { ...ended, submission: { outcome: this.preview } };
+      }
+      if (this.isResult && this.exam?.submission) this.cancel = null;
+      if (!this.isResult && this.exam?.submission) {
+        window.location.assign(window.DTIRouteSession.url('08-review-and-submit.html') + (window.location.search ? '&' : '?') + 'result=1');
+        return;
+      }
     } catch (error) {
       this.loadError = true;
       return;
     }
-    if (this.exam && this.exam.endedAt !== null) {
+    if (!this.isResult && this.exam && this.exam.endedAt !== null && !this.exam.submission) {
       if (this.exam.evaluationPoints === undefined || this.exam.result === undefined) this.saveReview();
       else this.reviewReady = true;
     }
@@ -212,7 +299,7 @@ class Component extends DCLogic {
       this.saveError = '';
     } catch (error) {
       this.reviewReady = false;
-      this.saveError = 'Unable to save the review and result locally. Try again before submitting.';
+      this.saveError = 'Unable to save the review locally. Try again before submitting.';
     }
   }
   submitTest() {
@@ -220,12 +307,12 @@ class Component extends DCLogic {
     try {
       if (!this.reviewReady) throw new Error('Review has not been saved.');
       const current = window.DTIRoadTest.read();
-      window.DTIRoadTest.submit(current);
+      this.exam = window.DTIRoadTest.submit(current);
       this.finished = true;
       this.saveError = '';
-      window.location.assign(window.DTIRouteSession.url('02-start-a-test.html'));
+      window.location.assign(window.DTIRouteSession.url('08-review-and-submit.html') + (window.location.search ? '&' : '?') + 'result=1');
     } catch (error) {
-      this.saveError = 'Unable to clear this demo run. Nothing was sent. Try again.';
+      this.saveError = 'Unable to submit this demo run. Nothing was sent. Try again.';
     }
     this.setState({});
   }
@@ -234,10 +321,50 @@ class Component extends DCLogic {
     const model = window.DTIRoadTest;
     const session = window.DTIRouteSession;
     const record = this.exam;
-    if (this.loadError) return { showLoadError: true, summary: '', statusLabel: 'Unable to load' };
-    if (!record || record.endedAt === null) return { showMessage: true, summary: '', statusLabel: 'Review unavailable', roadTestUrl: session.url('07-road-test.html') };
+    const isResult = !!this.isResult;
+    const isCanceled = isResult && this.cancel?.status === 'Canceled' && !record?.submission;
+    const identity = record || model.identity;
+    const closeResult = () => {
+      try {
+        if (!this.preview) {
+          model.discard();
+          session.clearPreExam();
+          window.sessionStorage.removeItem(session.statusKey);
+        }
+        window.location.assign(session.siteUrl('02-start-a-test.html'));
+      } catch (error) {
+        this.setState({ closeError: 'Unable to close this result. Try again.' });
+      }
+    };
+    const common = {
+      isResult, isReview: !isResult, customerName: identity.customerName, testTypeLabel: identity.testTypeLabel,
+      closeResult, showSaveError: !!this.state?.closeError, saveError: this.state?.closeError || '',
+      retrySave: closeResult
+    };
+    if (this.loadError) return { ...common, showLoadError: true, summary: '', statusLabel: 'Unable to load' };
+    if (isCanceled) {
+      const checks = this.cancel.checks || {};
+      const checkSections = [
+        { label: 'Vehicle Information', items: window.DTIPreTestChecks.documents.map(([id, label]) => ({ label, value: checks[id] === true ? 'True' : checks[id] === false ? 'False' : 'Not checked', valueClass: 'checks-value' + (checks[id] === true ? ' is-pass' : checks[id] === false ? ' is-fail' : '') })) },
+        ...window.DTIPreTestChecks.checklists.map((section) => ({
+          label: section.label, items: section.items.map(([id, label]) => {
+            const value = checks.status?.[id];
+            return { label, value: value === 'pass' ? 'Pass' : value === 'fail' ? 'Fail' : value === 'na' ? 'N/A' : 'Not checked', valueClass: 'checks-value' + (value === 'pass' ? ' is-pass' : value === 'fail' ? ' is-fail' : '') };
+          })
+        }))
+      ];
+      return {
+        ...common, hasEnded: true, isCanceled: true, outcome: 'CANCELED', outcomeStyle: 'color: var(--color-red)',
+        errorCount: '-', points: '-', failureCount: '-', testDate: model.formatDate(this.cancel.canceledAt),
+        startTime: '-', endTime: model.formatTime(this.cancel.canceledAt), duration: '-',
+        hasCancelReason: !!this.cancel.cancelReason, cancelReason: this.cancel.cancelReason,
+        simulationNote: this.preview ? 'Sample cancellation; no data was saved or uploaded.' : 'Cancellation was saved locally; no data was uploaded.', checkSections
+      };
+    }
+    if (!record || record.endedAt === null || (isResult && !record.submission)) return { ...common, showMessage: true, missingMessage: isResult ? 'No submitted result is available for this test instance.' : 'No ended road test is available for this test instance.', summary: '', statusLabel: 'Review unavailable', roadTestUrl: session.url('07-road-test.html') };
     const route = session.eligibleRoutes.find((item) => item.id === record.routeId);
     const failures = record.events.filter((event) => event.type === 'automatic-failure');
+    const submittedOutcome = record.submission?.outcome || (failures.length ? 'fail' : 'pass');
     const data = model.reviewData(record);
     const selectedError = record.saved.find((error) => error.id === this.state?.selectedErrorId);
     const errorDetails = selectedError ? {
@@ -256,8 +383,46 @@ class Component extends DCLogic {
     const iconClass = (entry) => 'point-icon' + (entry.kind === 'skipped' ? ' skipped' : '');
     // The list shows examiner-recorded errors only; simulated evaluation points stay on the timeline.
     const rows = data.rows.filter((entry) => entry.kind === 'error').map((entry) => ({
-      ...entry, timestamp: model.formatTime(entry.savedAt)
+      ...entry, timestamp: model.formatTime(entry.savedAt),
+      editId: 'edit-error-' + entry.id, editLabel: 'Edit error: ' + entry.label,
+      edit: () => this.setState({ editorId: entry.id, editorElement: entry.elementId, editorNote: entry.note, editorError: '' })
     }));
+    const editorOptions = model.elements.map((element) => ({ ...element, source: 'road' })).concat(model.safetyLabels.map((label, index) => ({ id: 'safety-' + index, label: 'Basic Safety · ' + label, points: 1, source: 'safety' })));
+    const showEditor = !isResult && !!this.state?.editorId;
+    const editorElement = this.state?.editorElement || editorOptions[0].id;
+    const saveEditor = () => {
+      try {
+        const current = model.read();
+        if (!current || current.submission) throw new Error('This test is no longer available for review.');
+        const element = editorOptions.find((option) => option.id === editorElement);
+        if (!element) throw new Error('Select an error.');
+        const note = this.state?.editorNote || '';
+        let saved;
+        if (this.state.editorId === 'new') {
+          const match = /^(\d{1,2}:)?([0-5]?\d):([0-5]\d)$/.exec((this.state.editorTime || '').trim());
+          if (!match) throw new Error('Enter a valid time on the test clock.');
+          const seconds = (match[1] ? Number(match[1].slice(0, -1)) * 3600 : 0) + Number(match[2]) * 60 + Number(match[3]);
+          saved = current.saved.concat(model.makeReviewLine(current, { ...element, label: element.source === 'safety' ? model.safetyLabels[Number(element.id.slice(7))] : element.label }, note, current.startedAt + seconds * 1000));
+        } else {
+          if (!current.saved.some((error) => error.id === this.state.editorId)) throw new Error('This error is no longer available.');
+          saved = current.saved.map((error) => error.id === this.state.editorId ? { ...error, source: element.source, elementId: element.id, label: element.source === 'safety' ? model.safetyLabels[Number(element.id.slice(7))] : element.label, points: element.points, note } : error);
+        }
+        const duplicateSafety = saved.some((error, index) => error.source === 'safety' && saved.findIndex((other) => other.source === 'safety' && other.elementId === error.elementId) !== index);
+        if (duplicateSafety) throw new Error('This Basic Safety error is already recorded.');
+        let updated = { ...current, saved };
+        if (model.stopConfirmationRequired(updated)) {
+          if (!this.state.confirmStopFailure) {
+            this.setState({ confirmStopFailure: true, editorError: '' });
+            return;
+          }
+          updated = model.confirmReviewStopFailure(updated);
+        }
+        this.exam = model.write(updated);
+        this.setState({ editorId: null, editorError: '', confirmStopFailure: false });
+      } catch (error) {
+        this.setState({ editorError: error.message || 'Unable to save this error. Try again.' });
+      }
+    };
     const markers = data.markers.map((entry) => ({
       ...entry, ...detailsAction(entry), isError: entry.kind === 'error', isEvaluation: entry.kind !== 'error', iconClass: iconClass(entry),
       style: 'left:' + entry.position + '%;top:' + entry.top + 'px',
@@ -265,29 +430,44 @@ class Component extends DCLogic {
       description: (entry.kind === 'error' ? 'Error' : 'Simulated evaluation point ' + entry.number + ' (' + entry.kind + ')') + ': ' + entry.label + ' at ' + entry.elapsed
     }));
     return {
-      hasEnded: true,
+      ...common, hasEnded: true, hasRoadResult: true,
       summary: record.customerName + ' · ' + record.testTypeLabel + ' · ' + (route ? route.name : 'No assigned route'),
       statusLabel: 'Test ended · prototype review',
-      outcome: failures.length ? 'Automatic fail' : 'Result pending',
-      outcomeStyle: 'color: ' + (failures.length ? 'var(--color-red)' : 'var(--color-indigo)'),
+      outcome: isResult ? submittedOutcome.toUpperCase() : (failures.length ? 'Automatic fail' : 'Result pending'),
+      outcomeStyle: 'color: ' + (isResult ? (submittedOutcome === 'pass' ? 'var(--color-green)' : 'var(--color-red)') : failures.length ? 'var(--color-red)' : 'var(--color-indigo)'),
+      simulationNote: 'The result is simulated, not calculated by the portal.',
       errorCount: record.saved.length, failureCount: failures.length, hasFailure: failures.length > 0, failureReason: failures.map((event) => event.reason).join('; '),
       errorCountLabel: record.saved.length + (record.saved.length === 1 ? ' error' : ' errors'),
       points: record.totalErrorPoints === null ? 'Not captured' : record.totalErrorPoints,
       testDate: model.formatDate(record.startedAt), startTime: model.formatTime(record.startedAt), endTime: model.formatTime(record.endedAt),
       duration: model.elapsed(record.startedAt, record.endedAt), rows, noRows: rows.length === 0, markers,
       showErrorDetails: !!selectedError, errorDetails,
+      showEditor, editorTitle: this.state?.editorId === 'new' ? 'Add Error' : 'Edit Error',
+      addingError: this.state?.editorId === 'new', editorTime: this.state?.editorTime || '',
+      editorElement, editorNote: this.state?.editorNote || '',
+      editorOptions: editorOptions.map((option) => ({ ...option, selected: option.id === editorElement })),
+      showEditorError: !!this.state?.editorError, editorError: this.state?.editorError || '',
+      confirmStopFailure: !!this.state?.confirmStopFailure, editorSaveLabel: this.state?.confirmStopFailure ? 'Confirm automatic failure' : 'Save error',
+      editorSaveClass: 'details-button' + (this.state?.editorId === 'new' ? ' primary-details-button' : ''),
+      addError: () => this.setState({ editorId: 'new', editorElement: editorOptions[0].id, editorNote: '', editorTime: '', editorError: '', confirmStopFailure: false }),
+      closeEditor: () => this.setState({ editorId: null, editorError: '', confirmStopFailure: false }),
+      changeEditorElement: (event) => this.setState({ editorElement: event.currentTarget.value, confirmStopFailure: false }),
+      changeEditorNote: (event) => this.setState({ editorNote: event.currentTarget.value }),
+      changeEditorTime: (event) => this.setState({ editorTime: event.currentTarget.value }),
+      saveEditor,
       closeErrorDetails: () => this.setState({ selectedErrorId: null }),
       canvasStyle: 'min-width:' + data.width + 'px;height:' + data.height + 'px',
       lineStyle: 'top:' + data.lineY + 'px',
       ticks: data.ticks.map((tick, index) => ({ ...tick, style: 'left:' + tick.position + '%;top:' + (data.tickTop + index % 2 * 18) + 'px' })),
       hasUnplotted: data.unplottedCount > 0, unplottedCount: data.unplottedCount,
       cannotSubmit: !this.reviewReady || !!this.finished,
-      submitLabel: this.finished ? 'Returning to start...' : 'Submit to DTI (demo)',
-      handoffStatus: this.reviewReady ? 'Demo only · results cleared on submit' : 'Review not saved',
+      submitLabel: this.finished ? 'Opening result...' : 'Submit and end test',
+      handoffStatus: this.reviewReady ? 'Ready to submit' : 'Review not saved',
       submitTest: () => this.submitTest(),
-      showSaveError: !!this.saveError, saveError: this.saveError || '',
+      showSaveError: !!(this.saveError || this.state?.closeError), saveError: this.state?.closeError || this.saveError || '',
       retrySave: () => {
-        if (this.reviewReady) this.submitTest();
+        if (isResult) closeResult();
+        else if (this.reviewReady) this.submitTest();
         else { this.saveReview(); this.setState({}); }
       }
     };
@@ -310,10 +490,11 @@ class Component extends DCLogic {
     if (!dialog) return;
     if (event.key === 'Escape') {
       event.preventDefault();
-      dialog.querySelector('.error-details-close').click();
+      const close = dialog.querySelector('.error-details-close') || dialog.querySelector('.error-details-footer button');
+      close.click();
     }
     if (event.key === 'Tab') {
-      const buttons = dialog.querySelectorAll('button');
+      const buttons = dialog.querySelectorAll('button, select, textarea, input');
       const first = buttons[0], last = buttons[buttons.length - 1];
       if (!dialog.contains(document.activeElement) || (!event.shiftKey && document.activeElement === last) || (event.shiftKey && document.activeElement === first)) {
         event.preventDefault();

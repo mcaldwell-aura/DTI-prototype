@@ -6,7 +6,6 @@
     cancel: {
       title: 'Cancel test?', label: 'Please describe why the test is being canceled.', confirm: 'Cancel test',
       record: (screen, reason) => ({ status: 'Canceled', cancelScreen: screen, cancelReason: reason, canceledAt: Date.now() }),
-      // A canceled test is over, so its working data is cleared.
       clearWorkingData: true, home: '02-start-a-test.html?canceled=examiner',
       failure: 'An error occurred while canceling the test, please try again.'
     },
@@ -36,7 +35,10 @@
     try {
       const savedFields = saveFields();
       if (type === 'pause' && persistFields) persistFields(savedFields);
-      window.sessionStorage.setItem(statusKey, JSON.stringify({ ...action.record(screen, reason), savedFields }));
+      const checks = type === 'cancel'
+        ? (screen === 'Pre-test Checks' ? savedFields : JSON.parse(window.sessionStorage.getItem(session.checksKey) || 'null'))
+        : undefined;
+      window.sessionStorage.setItem(statusKey, JSON.stringify({ ...action.record(screen, reason), savedFields, checks }));
       if (action.clearWorkingData) {
         session.clearPreExam();
         window.sessionStorage.removeItem(session.roadTestStorageKey);
@@ -45,7 +47,9 @@
     } catch (error) {
       return action.failure;
     }
-    window.location.assign(session.siteUrl(action.home));
+    window.location.assign(type === 'cancel'
+      ? session.url('08-review-and-submit.html') + (window.location.search ? '&' : '?') + 'result=1'
+      : session.siteUrl(action.home));
     return null;
   }
 

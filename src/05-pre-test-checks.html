@@ -7,6 +7,7 @@
 <script src="shared/runtime.js"></script>
 <script src="shared/route-session.js"></script>
 <script src="shared/test-actions.js"></script>
+<script src="shared/pre-test-checks.js"></script>
 <script src="shared/test-header.js"></script>
 <script src="shared/motion-alert.js"></script>
 <script id="device-readiness-data">
@@ -200,32 +201,7 @@ class Component extends DCLogic {
       }
     }
     const state = Object.assign({}, this.saved, this.state || {});
-    const checklists = [
-      { id: 'understanding', label: 'Basic Understanding', items: [
-        ['understanding-stop', 'Stop'],
-        ['understanding-slow-down', 'Slow Down'],
-        ['understanding-straight', 'Drive Straight Ahead'],
-        ['understanding-lanes', 'Change Lanes left / right'],
-        ['understanding-turn', 'Turn left / right at the next street'],
-        ['understanding-corner', 'Corner Stop sign or traffic light'],
-        ['understanding-speedometer', 'Does your speedometer work?'],
-        ['understanding-seat-belt', 'Does your seat belt work?']
-      ] },
-      { id: 'inspection', label: 'Vehicle Inspection', items: [
-        ['tires', 'Tire condition check'],
-        ['inspection-speedometer', 'Speedometer'],
-        ['mirrors', 'Two operational mirrors'],
-        ['horn', 'Working horn'],
-        ['brake', 'All brake lights working'],
-        ['inspection-interior', 'Vehicle interior clear'],
-        ['inspection-windows', 'Driver/passenger windows operational'],
-        ['signals', 'Front/back turn signals'],
-        ['inspection-windshield', 'No obstruction on windshield'],
-        ['belts', 'Seat belts work'],
-        ['inspection-doors', 'Driver/passenger door operational'],
-        ['inspection-fuel-battery', 'Low fuel / battery']
-      ] }
-    ];
+    const checklists = window.DTIPreTestChecks.checklists;
     const selectedId = state.selectedSection || 'vehicle';
     const selected = checklists.find((section) => section.id === selectedId);
     const status = state.status || {};
@@ -240,12 +216,9 @@ class Component extends DCLogic {
         select: () => this.setState({ selectedSection: section.id })
       };
     });
-    const documents = [
-      { id: 'registration', label: 'Applicant provided a valid registration proof for the present vehicle.' },
-      { id: 'insurance', label: 'Applicant provided a valid insurance proof for the present vehicle.' }
-    ].map((document) => ({
-      label: document.label, checked: !!state[document.id],
-      toggle: () => this.setState({ [document.id]: !state[document.id] })
+    const documents = window.DTIPreTestChecks.documents.map(([id, label]) => ({
+      label, checked: !!state[id],
+      toggle: () => this.setState({ [id]: !state[id] })
     }));
     sections.unshift({
       label: 'Vehicle Information',
@@ -298,7 +271,7 @@ class Component extends DCLogic {
       closeDialog: () => this.setState({ showRequirementsDialog: false }),
       cancelTest: () => {
         try {
-          window.sessionStorage.setItem(session.statusKey, JSON.stringify({ status: 'Canceled', reason: 'Pre-test requirements not met', canceledAt: Date.now() }));
+          window.sessionStorage.setItem(session.statusKey, JSON.stringify({ status: 'Canceled', cancelReason: 'Pre-test requirements not met', canceledAt: Date.now(), checks: saveFields() }));
           session.clearPreExam();
           window.sessionStorage.removeItem(session.roadTestStorageKey);
           session.clear();
@@ -306,7 +279,7 @@ class Component extends DCLogic {
           this.setState({ errorMessage: 'An error occurred while canceling the test, please try again.' });
           return;
         }
-        window.location.assign('02-start-a-test.html?canceled=pre-test');
+        window.location.assign(session.url('08-review-and-submit.html') + (window.location.search ? '&' : '?') + 'result=1');
       },
       showError: !!errorMessage, errorMessage
     };
