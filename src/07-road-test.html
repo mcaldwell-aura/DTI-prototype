@@ -96,7 +96,7 @@
         </sc-if>
       </div>
       <sc-if value="{{hasLegacyErrors}}"><p class="exam-notice" role="status">Earlier prototype errors are preserved. Missing timestamps or rubric values are marked as not captured; they are not invented.</p></sc-if>
-      <sc-if value="{{stopConfirmationRequired}}"><p class="exam-notice" role="alert">Two full-stop failures are recorded. Select Automatic failure to confirm and end the test.</p></sc-if>
+      <sc-if value="{{hasAutomaticFailure}}"><p class="exam-notice" role="status">Automatic failure recorded. The road test remains active.</p></sc-if>
 
       <sc-if value="{{isSafety}}">
         <section class="safety-panel" id="safety-panel" role="tabpanel" aria-labelledby="safety-tab">
@@ -198,19 +198,19 @@
     <div style="position: absolute; inset: 0; background: rgba(20,24,29,0.6); display: flex; align-items: center; justify-content: center; z-index: 20">
       <div class="exam-dialog" role="dialog" aria-modal="true" aria-label="Record automatic failure" style="width: 560px; background: var(--color-white); border-radius: 18px; overflow: hidden; box-shadow: 0 12px 40px rgba(20,24,29,0.35)">
         <div style="padding: var(--space-20) var(--space-24) var(--space-12); display: flex; flex-direction: column; gap: var(--space-6)">
-          <h2 style="margin: 0; font-size: 21px; font-weight: 700; color: var(--color-red)">Record automatic failure</h2>
-          <span style="font-size: 14px; color: var(--color-slate-dark); line-height: 1.45">Saving ends the test immediately and records the end time, GPS location and reason.</span>
+          <h2 style="margin: 0; font-size: 21px; font-weight: 700; color: var(--color-red)">Record Automatic Failure</h2>
+          <span style="font-size: 14px; color: var(--color-slate-dark); line-height: 1.45">Select the applicable reason(s) to record an Automatic Failure. The road test will remain active.</span>
         </div>
         <fieldset style="margin: 0; padding: var(--space-6) var(--space-24) var(--space-12); border: none; display: flex; flex-direction: column; gap: var(--space-8)">
-          <legend style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Reason</legend>
+          <legend style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Reasons (select at least one)</legend>
           <sc-for list="{{failReasons}}" as="f" hint-placeholder-count="4">
-            <button sc-camel-on-click="{{f.pick}}" aria-pressed="{{f.selected}}" style="{{f.style}}"><span style="{{f.radioStyle}}"></span>{{f.label}}</button>
+            <button type="button" sc-camel-on-click="{{f.pick}}" aria-pressed="{{f.selected}}" style="{{f.style}}"><span style="{{f.checkStyle}}" aria-hidden="true">{{f.checkMark}}</span>{{f.label}}</button>
           </sc-for>
           <span style="font-size: 12px; color: var(--color-slate)">Prototype reasons. GPS and DTI handoff are simulated.</span>
         </fieldset>
         <div style="display: flex; gap: var(--space-10); justify-content: flex-end; padding: var(--space-14) var(--space-24) var(--space-20); border-top: 1px solid var(--color-light-gray)">
-          <button class="dialog-cancel" sc-camel-on-click="{{closeModal}}" style="height: 52px; padding: 0 var(--space-20); border-radius: 10px; border: 1px solid var(--color-line-dark); background: var(--color-white); font: 600 15px var(--font-sans); color: var(--color-charcoal)">Keep testing</button>
-          <button type="button" class="end-confirm failure" disabled="{{cannotSaveFailure}}" sc-camel-on-click="{{saveFailure}}">Save and end test</button>
+          <button class="dialog-cancel" sc-camel-on-click="{{closeModal}}" style="height: 52px; padding: 0 var(--space-20); border-radius: 10px; border: 1px solid var(--color-line-dark); background: var(--color-white); font: 600 15px var(--font-sans); color: var(--color-charcoal)">Cancel</button>
+          <button type="button" class="end-confirm failure" disabled="{{cannotSaveFailure}}" sc-camel-on-click="{{saveFailure}}">Record Automatic Failure</button>
         </div>
       </div>
     </div>
@@ -286,10 +286,10 @@ class Component extends DCLogic {
     this.setState({ saveError: '' });
     return true;
   }
-  finishExam(reason = null) {
+  finishExam() {
     try {
-      if (!reason && !this.checkRoute()) return;
-      const record = { ...roadTest.end(this.exam, reason), reviewAt: Date.now() };
+      if (!this.checkRoute()) return;
+      const record = { ...roadTest.end(this.exam), reviewAt: Date.now() };
       if (this.persistExam(record)) window.location.assign(window.DTIRouteSession.url('08-review-and-submit.html'));
     } catch (error) {
       this.setState({ saveError: error.message });
@@ -322,7 +322,7 @@ class Component extends DCLogic {
     const sel = st.sel || [];
     const note = st.note || '';
     const modal = st.modal || null;
-    const failSel = st.failSel || null;
+    const failSel = st.failSel || [];
     const safetySel = st.safetySel || [];
     const safetyNote = st.safetyNote || '';
     const recordedSafety = new Set(this.exam.saved.filter((error) => error.source === 'safety').map((error) => error.elementId));
@@ -368,14 +368,11 @@ class Component extends DCLogic {
     }));
     const n = sel.length;
     const tabStyle = (on) => 'height: 56px; padding: 0 var(--space-16); border: none; background: none; border-bottom: 3px solid ' + (on ? 'var(--color-indigo)' : 'transparent') + '; font: ' + (on ? 700 : 500) + ' 16px \'Public Sans\', system-ui, sans-serif; color: ' + (on ? 'var(--color-charcoal)' : 'var(--color-slate-dark)') + '; display: flex; align-items: center; gap: var(--space-8); cursor: pointer;';
-    const needsStopConfirmation = roadTest.stopConfirmationRequired(this.exam);
-    const reasons = roadTest.manualFailureReasons.concat(needsStopConfirmation ? [roadTest.stopFailureReason] : []);
-    const selectedReason = failSel || (needsStopConfirmation ? roadTest.stopFailureReason : null);
-    const radio = (on) => 'width: 20px; height: 20px; border-radius: 50%; flex-shrink: 0; box-sizing: border-box; ' + (on ? 'border: 6px solid var(--color-red);' : 'border: 2px solid #8A9098;');
-    const failReasons = reasons.map((r) => ({
-      label: r, selected: r === selectedReason, radioStyle: radio(r === selectedReason),
-      style: 'min-height: 52px; padding: 0 var(--space-14); border-radius: 10px; display: flex; align-items: center; gap: var(--space-12); font: 600 15px var(--font-sans); color: var(--color-charcoal); text-align: left; cursor: pointer; ' + (r === selectedReason ? 'background: var(--color-amber-light); border: 2px solid var(--color-red);' : 'background: var(--color-white); border: 1px solid var(--color-line-dark);'),
-      pick: () => this.setState({ failSel: r })
+    const failReasons = roadTest.manualFailureReasons.map((r) => ({
+      label: r, selected: failSel.includes(r), checkMark: failSel.includes(r) ? '✓' : '',
+      checkStyle: 'width: 20px; height: 20px; border-radius: 4px; flex-shrink: 0; box-sizing: border-box; display: grid; place-items: center; ' + (failSel.includes(r) ? 'background: var(--color-red); color: var(--color-white);' : 'border: 2px solid var(--color-line-dark);'),
+      style: 'min-height: 52px; padding: 0 var(--space-14); border-radius: 10px; display: flex; align-items: center; gap: var(--space-12); font: 600 15px var(--font-sans); color: var(--color-charcoal); text-align: left; cursor: pointer; ' + (failSel.includes(r) ? 'background: var(--color-amber-light); border: 2px solid var(--color-red);' : 'background: var(--color-white); border: 1px solid var(--color-line-dark);'),
+      pick: () => this.setState({ failSel: failSel.includes(r) ? failSel.filter((reason) => reason !== r) : failSel.concat(r), saveError: '' })
     }));
     const editingError = saved.find((error) => error.id === st.editErrorId);
     return {
@@ -395,15 +392,11 @@ class Component extends DCLogic {
       recordingNote: 'Each saved error records the time and simulated GPS location. ' + (routeSession.cameraConnected ? 'Video capture is mocked.' : 'No camera is connected.'),
       groups, saved: list, count: saved.length,
       hasLegacyErrors: saved.some((error) => error.legacy),
-      stopConfirmationRequired: needsStopConfirmation,
+      hasAutomaticFailure: this.exam.events.some((event) => event.type === 'automatic-failure'),
       hasEnded, inactive: !started || hasEnded,
       cannotReview: !started || hasEnded || n > 0 || safetyN > 0,
       reviewTest: () => {
         if (!started || hasEnded || n > 0 || safetyN > 0) return;
-        if (needsStopConfirmation) {
-          this.setState({ modal: 'fail', failSel: roadTest.stopFailureReason });
-          return;
-        }
         if (this.persistExam({ reviewAt: Date.now() })) window.location.assign(routeSession.url('08-review-and-submit.html'));
       },
       reviewUrl: routeSession.url('08-review-and-submit.html'),
@@ -458,21 +451,21 @@ class Component extends DCLogic {
         }
         const lines = roadTest.makeLines(this.exam, roadTest.elements.filter((element) => sel.includes(element.id)), note);
         if (this.persistExam({ saved: saved.concat(lines) })) {
-          const stopConfirmation = roadTest.stopConfirmationRequired(this.exam);
-          this.setState({ sel: [], note: '', toast: n + (n === 1 ? ' error saved' : ' errors saved'), modal: stopConfirmation ? 'fail' : null, failSel: stopConfirmation ? roadTest.stopFailureReason : null });
+          this.setState({ sel: [], note: '', toast: n + (n === 1 ? ' error saved' : ' errors saved') });
         }
       },
       endRouteMessage: assignedRoute ? 'The assigned route is ' + assignedRoute.name + '. Confirm you are ready to finish the test.' : 'No route is assigned. Confirm you are ready to finish the test.',
       showSaveError: !!st.saveError, saveError: st.saveError || '',
       showToast: !!st.toast, toast: st.toast || '',
       showFail: modal === 'fail', showEnd: modal === 'end', showEarlyTermination: modal === 'early',
-      failReasons, cannotSaveFailure: !selectedReason,
+      failReasons, cannotSaveFailure: failSel.length === 0,
       saveFailure: () => {
-        if (!selectedReason) {
-          this.setState({ saveError: 'Select an automatic-failure reason.' });
-          return;
+        try {
+          const updated = roadTest.recordFailure(this.exam, failSel);
+          if (this.persistExam({ events: updated.events })) this.setState({ modal: null, failSel: [], toast: 'Automatic failure recorded' });
+        } catch (error) {
+          this.setState({ saveError: error.message });
         }
-        this.finishExam(selectedReason);
       },
       endTest: () => this.finishExam(),
       hasPendingChanges: n > 0 || !!note || safetyN > 0 || !!safetyNote,
@@ -489,12 +482,11 @@ class Component extends DCLogic {
           this.setState({ modal: null, editErrorId: null, toast: 'Note saved' });
         }
       },
-      openFail: () => this.setState({ modal: 'fail', failSel: needsStopConfirmation ? roadTest.stopFailureReason : null }),
+      openFail: () => this.setState({ modal: 'fail', failSel: [], saveError: '' }),
       openEnd: () => {
-        if (needsStopConfirmation) this.setState({ modal: 'fail', failSel: roadTest.stopFailureReason });
-        else if (this.checkRoute()) this.setState({ modal: 'end', failSel: null, saveError: '' });
+        if (this.checkRoute()) this.setState({ modal: 'end', failSel: [], saveError: '' });
       },
-      closeModal: () => this.setState({ modal: null, editErrorId: null })
+      closeModal: () => this.setState({ modal: null, editErrorId: null, failSel: [], saveError: '' })
     };
   }
 }

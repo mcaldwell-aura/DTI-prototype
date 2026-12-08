@@ -70,9 +70,15 @@
   .timeline-scroll { max-height: 240px; overflow: auto; margin-top: var(--space-12); }
   .timeline-canvas { position: relative; margin: 0 var(--space-28); }
   .timeline-line { position: absolute; left: 0; right: 0; height: 3px; background: var(--color-line-dark); }
+  .review-marker { position: absolute; width: 4px; height: 48px; transform: translate(-50%, -50%); background: var(--color-indigo); pointer-events: none; }
+  .legend-review-marker { display: inline-block; width: 4px; height: 20px; background: var(--color-indigo); }
   .timeline-marker { position: absolute; z-index: 1; transform: translate(-50%, -50%); }
   .timeline-error-button { display: grid; width: 44px; height: 44px; place-items: center; padding: 0; border: 0; border-radius: 8px; background: transparent; cursor: pointer; }
   .timeline-error-button:hover { background: var(--color-amber-light); }
+  .error-count-symbol { position: relative; display: grid; min-width: 28px; min-height: 28px; place-items: center; }
+  .error-count-symbol::before { position: absolute; width: 24px; height: 24px; transform: rotate(45deg); border: 1px solid var(--color-amber); background: var(--color-yellow); content: ""; }
+  .error-count-number { position: relative; color: var(--color-charcoal); font: 700 12px var(--font-sans); }
+  .timeline-review-label { position: absolute; transform: translateX(-50%); white-space: nowrap; color: var(--color-indigo); font-size: 11px; font-weight: 700; }
   .timeline-connector { position: absolute; width: 1px; border-left: 1px dotted var(--color-gray-dark); }
   .timeline-tick { position: absolute; transform: translateX(-50%); white-space: nowrap; color: var(--color-slate); font: 11px var(--font-mono); }
   .timeline-card .timeline-caption { margin: var(--space-8) 0 0; color: var(--color-slate); font-size: 12px; }
@@ -90,6 +96,11 @@
   .error-details-heading { display: flex; align-items: center; gap: var(--space-12); }
   .error-details-close { min-width: 44px; min-height: 44px; flex-shrink: 0; border: 1px solid var(--color-line); border-radius: 10px; background: var(--color-white); color: var(--color-slate-dark); font-size: 24px; cursor: pointer; }
   .error-details-body { min-height: 0; overflow-y: auto; padding: var(--space-24); }
+  .error-group-caption { margin: 0 0 var(--space-12); color: var(--color-slate); font-size: 14px; }
+  .error-group-entry { display: flex; width: 100%; min-height: 52px; align-items: center; gap: var(--space-16); padding: var(--space-12); border: 0; border-top: 1px solid var(--color-line); background: var(--color-white); color: var(--color-charcoal); text-align: left; font: 600 14px var(--font-sans); cursor: pointer; }
+  .error-group-entry:hover { background: var(--color-indigo-pale); }
+  .error-group-entry .error-diamond { flex-shrink: 0; margin: 0 var(--space-4); }
+  .error-group-entry time { margin-left: auto; color: var(--color-slate); white-space: nowrap; font: 12px var(--font-mono); }
   .error-details-fields { display: grid; grid-template-columns: 135px minmax(0, 1fr); gap: var(--space-8) var(--space-16); margin: 0; font-size: 15px; line-height: 1.5; }
   .error-details-fields dt { color: var(--color-slate); }
   .error-details-fields dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
@@ -215,14 +226,17 @@
               <span class="legend-item"><span class="point-icon skipped" aria-hidden="true">2</span>Skipped</span>
               <span class="legend-item"><span class="error-diamond" aria-hidden="true"></span>Error</span>
               <span class="legend-item"><span class="failure-icon" aria-hidden="true">&times;</span>Automatic failure</span>
+              <sc-if value="{{hasReviewMarker}}"><span class="legend-item"><span class="legend-review-marker" aria-hidden="true"></span>Review</span></sc-if>
             </div>
           </div>
           <div class="timeline-scroll" tabindex="0" aria-label="Road test event timeline; scroll to see all markers">
             <div class="timeline-canvas" style="{{canvasStyle}}">
               <div class="timeline-line" style="{{lineStyle}}"></div>
+              <sc-if value="{{hasReviewMarker}}"><span class="review-marker" style="{{reviewMarkerStyle}}" title="{{reviewMarkerLabel}}" aria-label="{{reviewMarkerLabel}}" role="img"></span></sc-if>
               <sc-for list="{{markers}}" as="marker">
-                <div class="timeline-connector" style="{{marker.connectorStyle}}"></div>
-                <sc-if value="{{marker.isError}}"><button type="button" class="timeline-marker timeline-error-button" id="{{marker.triggerId}}" style="{{marker.style}}" title="{{marker.description}}" aria-label="{{marker.detailsLabel}}" aria-haspopup="dialog" sc-camel-on-click="{{marker.openDetails}}"><span class="error-diamond" aria-hidden="true"></span></button></sc-if>
+                <sc-if value="{{marker.showConnector}}"><div class="timeline-connector" style="{{marker.connectorStyle}}"></div></sc-if>
+                <sc-if value="{{marker.addedInReview}}"><span class="timeline-review-label" style="{{marker.reviewLabelStyle}}">Added during Review</span></sc-if>
+                <sc-if value="{{marker.isError}}"><button type="button" class="timeline-marker timeline-error-button" id="{{marker.triggerId}}" style="{{marker.style}}" title="{{marker.description}}" aria-label="{{marker.detailsLabel}}" aria-haspopup="dialog" sc-camel-on-click="{{marker.openDetails}}"><sc-if value="{{marker.showCount}}"><span class="error-count-symbol" aria-hidden="true"><span class="error-count-number">{{marker.count}}</span></span></sc-if><sc-if value="{{marker.showDiamond}}"><span class="error-diamond" aria-hidden="true"></span></sc-if></button></sc-if>
                 <sc-if value="{{marker.isFailure}}"><button type="button" class="timeline-marker timeline-error-button" id="{{marker.triggerId}}" style="{{marker.style}}" title="{{marker.description}}" aria-label="{{marker.detailsLabel}}" aria-haspopup="dialog" sc-camel-on-click="{{marker.openDetails}}"><span class="failure-icon" aria-hidden="true">&times;</span></button></sc-if>
                 <sc-if value="{{marker.isEvaluation}}"><span class="timeline-marker" style="{{marker.style}}" title="{{marker.description}}" aria-label="{{marker.description}}"><span class="{{marker.iconClass}}">{{marker.number}}</span></span></sc-if>
               </sc-for>
@@ -230,7 +244,8 @@
             </div>
           </div>
           <p class="timeline-caption">Select an error or automatic failure to view details. Evaluation points and skip reasons are simulated examples, not examiner-recorded evidence.</p>
-          <sc-if value="{{isReview}}"><p class="timeline-caption">Timeline as of Review. Later entries appear in Test Errors.</p></sc-if>
+          <sc-if value="{{hasReviewMarker}}"><p class="timeline-caption">Errors added during Review are grouped beside the Review marker; their occurrence times are unknown.</p></sc-if>
+          <sc-if value="{{hasReviewFallback}}"><p class="timeline-caption">Review time was not captured. Errors added during Review are grouped beside the test end; their occurrence times are unknown.</p></sc-if>
           <sc-if value="{{hasUnplotted}}"><p class="timeline-caption">{{unplottedCount}} entries have an unknown time or fall outside the displayed timeline.</p></sc-if>
         </section>
         <section class="review-card evidence" aria-labelledby="evidence-title">
@@ -267,9 +282,20 @@
           <label for="review-error-note">Note (optional)</label>
           <textarea id="review-error-note" value="{{editorNote}}" sc-camel-on-change="{{changeEditorNote}}"></textarea>
           <sc-if value="{{showEditorError}}"><div class="save-error" role="alert">{{editorError}}</div></sc-if>
-          <sc-if value="{{confirmStopFailure}}"><div class="review-note" role="alert">Two full-stop failures require an automatic failure. Confirm to save this error and record the failure.</div></sc-if>
         </div>
         <footer class="error-details-footer"><button type="button" class="details-button" sc-camel-on-click="{{closeEditor}}">Cancel</button><button type="button" class="{{editorSaveClass}}" sc-camel-on-click="{{saveEditor}}">{{editorSaveLabel}}</button></footer>
+      </section>
+    </div>
+  </sc-if>
+  <sc-if value="{{showErrorGroup}}">
+    <div class="error-details-overlay">
+      <section class="error-details-dialog error-group-dialog" role="dialog" aria-modal="true" aria-labelledby="error-group-title">
+        <header class="error-details-header"><h2 id="error-group-title">{{errorGroupTitle}}</h2><button type="button" class="error-details-close" aria-label="Close error list" sc-camel-on-click="{{closeErrorGroup}}">&times;</button></header>
+        <div class="error-details-body">
+          <p class="error-group-caption">{{errorGroupCaption}}</p>
+          <sc-for list="{{errorGroupEntries}}" as="entry"><button type="button" id="{{entry.triggerId}}" class="error-group-entry" aria-label="{{entry.detailsLabel}}" aria-haspopup="dialog" sc-camel-on-click="{{entry.openDetails}}"><span class="error-diamond" aria-hidden="true"></span><span>{{entry.label}}</span><time>{{entry.timestamp}}</time></button></sc-for>
+        </div>
+        <footer class="error-details-footer"><button type="button" class="details-button" sc-camel-on-click="{{closeErrorGroup}}">Close</button></footer>
       </section>
     </div>
   </sc-if>
@@ -372,7 +398,8 @@ class Component extends DCLogic {
         const active = { ...model.create(), routeId: window.DTIRouteSession.eligibleRoutes[0]?.id || null, startedAt: Date.now() - 15 * 60 * 1000 };
         active.saved = model.makeLines(active, [model.elements.find((element) => element.id === 'brakes')], 'Simulated example')
           .map((error) => ({ ...error, id: 'preview-' + this.preview + '-error' }));
-        const ended = model.prepareReview(model.end(active, this.preview === 'fail' ? model.manualFailureReasons[0] : null));
+        const previewExam = this.preview === 'fail' ? model.recordFailure(active, [model.manualFailureReasons[0]]) : active;
+        const ended = model.prepareReview(model.end(previewExam));
         this.previewNotesKey = 'dtiPreviewAnnotations:' + this.preview;
         const annotations = JSON.parse(window.sessionStorage.getItem(this.previewNotesKey) || '[]');
         this.exam = {
@@ -470,13 +497,14 @@ class Component extends DCLogic {
     const route = session.eligibleRoutes.find((item) => item.id === record.routeId);
     const failures = record.events.filter((event) => event.type === 'automatic-failure');
     const submittedOutcome = record.submission?.outcome || (failures.length ? 'fail' : 'pass');
-    const timelineEnd = isResult ? record.endedAt : Math.min(record.reviewAt ?? record.endedAt, record.endedAt ?? Infinity);
+    const timelineEnd = Math.max(isResult ? record.endedAt : (record.reviewAt ?? record.endedAt), record.reviewAt ?? 0);
     const data = model.reviewData(record, timelineEnd);
+    const selectedGroup = data.markers.find((entry) => entry.groupKey && entry.groupKey === this.state?.selectedGroupKey);
     const selectedError = data.rows.find((entry) => (entry.kind === 'error' || entry.kind === 'failure') && entry.id === this.state?.selectedErrorId);
     const selectedNotes = selectedError ? (record.annotations || []).filter((note) => note.targetId === selectedError.id) : [];
     const selectedLocation = selectedError?.location;
     const locationOnMap = !!(route && selectedLocation && selectedLocation.latitude === route.endLocation.latitude && selectedLocation.longitude === route.endLocation.longitude);
-    const hasVideoTime = !!selectedError && !selectedError.postTest && selectedError.savedAt !== null
+    const hasVideoTime = !!selectedError && !selectedError.addedInReview && !selectedError.postTest && selectedError.savedAt !== null
       && selectedError.savedAt >= record.startedAt && selectedError.savedAt <= (record.endedAt ?? Date.now());
     const detailNote = this.state?.detailNote || '';
     const errorDetails = selectedError ? {
@@ -503,7 +531,8 @@ class Component extends DCLogic {
     } : {};
     const detailsAction = (entry, origin = 'marker') => entry.kind === 'error' || entry.kind === 'failure' ? {
       triggerId: (entry.kind === 'error' ? 'error-' : 'failure-') + origin + '-' + entry.id,
-      detailsLabel: 'View ' + (entry.kind === 'error' ? 'error' : 'automatic failure') + ' details: ' + entry.label + ' at ' + entry.elapsed,
+      detailsLabel: 'View ' + (entry.kind === 'error' ? 'error' : 'automatic failure') + ' details: ' + entry.label
+        + (entry.addedInReview ? ', added in Review' : ' at ' + entry.elapsed),
       openDetails: () => this.setState({ selectedErrorId: entry.id, detailNote: '', detailError: '', showVideo: false })
     } : {};
     const iconClass = (entry) => 'point-icon' + (entry.kind === 'skipped' ? ' skipped' : '');
@@ -537,26 +566,32 @@ class Component extends DCLogic {
         }
         const duplicateSafety = saved.some((error, index) => error.source === 'safety' && saved.findIndex((other) => other.source === 'safety' && other.elementId === error.elementId) !== index);
         if (duplicateSafety) throw new Error('This Basic Safety error is already recorded.');
-        let updated = { ...current, saved };
-        if (model.stopConfirmationRequired(updated)) {
-          if (!this.state.confirmStopFailure) {
-            this.setState({ confirmStopFailure: true, editorError: '' });
-            return;
-          }
-          updated = model.confirmReviewStopFailure(updated);
-        }
-        this.exam = model.write(updated);
-        this.setState({ editorId: null, editorError: '', confirmStopFailure: false });
+        this.exam = model.write({ ...current, saved });
+        this.setState({ editorId: null, editorError: '' });
       } catch (error) {
         this.setState({ editorError: error.message || 'Unable to save this error. Try again.' });
       }
     };
-    const markers = data.markers.map((entry) => ({
-      ...entry, ...detailsAction(entry), isError: entry.kind === 'error', isFailure: entry.kind === 'failure', isEvaluation: entry.kind === 'scored' || entry.kind === 'skipped', iconClass: iconClass(entry),
-      style: 'left:' + entry.position + '%;top:' + entry.top + 'px',
-      connectorStyle: 'left:' + entry.position + '%;top:' + Math.min(data.lineY, entry.top) + 'px;height:' + Math.abs(data.lineY - entry.top) + 'px',
-      description: (entry.kind === 'error' ? 'Error' : entry.kind === 'failure' ? 'Automatic failure' : 'Simulated evaluation point ' + entry.number + ' (' + entry.kind + ')') + ': ' + entry.label + ' at ' + entry.elapsed
-    }));
+    const markers = data.markers.map((entry) => {
+      const count = entry.entries?.length || 0;
+      const grouped = count > 1;
+      const left = entry.addedInReview ? 'calc(' + entry.position + '% + 48px)' : entry.position + '%';
+      const description = grouped
+        ? count + ' errors ' + (entry.addedInReview ? 'added during Review; occurrence times unknown' : 'recorded at ' + entry.elapsed)
+        : (entry.kind === 'error' ? 'Error' : entry.kind === 'failure' ? 'Automatic failure' : 'Simulated evaluation point ' + entry.number + ' (' + entry.kind + ')') + ': ' + entry.label
+          + (entry.addedInReview ? ' (added during Review; occurrence time unknown)' : ' at ' + entry.elapsed);
+      return {
+        ...entry, ...detailsAction(entry), isError: entry.kind === 'error', isFailure: entry.kind === 'failure', isEvaluation: entry.kind === 'scored' || entry.kind === 'skipped', iconClass: iconClass(entry),
+        count, showCount: grouped || (entry.kind === 'error' && entry.addedInReview), showDiamond: !grouped && !entry.addedInReview,
+        showConnector: !entry.addedInReview, style: 'left:' + left + ';top:' + entry.top + 'px',
+        reviewLabelStyle: 'left:' + left + ';top:' + (entry.top - 30) + 'px',
+        connectorStyle: 'left:' + left + ';top:' + Math.min(data.lineY, entry.top) + 'px;height:' + Math.abs(data.lineY - entry.top) + 'px',
+        description, ...(grouped ? {
+          detailsLabel: 'View ' + description,
+          openDetails: () => this.setState({ selectedGroupKey: entry.groupKey, selectedErrorId: null })
+        } : {})
+      };
+    });
     return {
       ...common, hasEnded: true, hasRoadResult: true,
       summary: record.customerName + ' · ' + record.testTypeLabel + ' · ' + (route ? route.name : 'No assigned route'),
@@ -572,7 +607,16 @@ class Component extends DCLogic {
       hasReviewTimestamp: !!record.reviewAt, reviewTimestamp: record.reviewAt ? model.formatDate(record.reviewAt) + ' ' + model.formatTime(record.reviewAt) : '',
       duration: model.elapsed(record.startedAt, record.endedAt ?? record.reviewAt),
       timelineLabel: isResult ? 'Road Test Duration' : 'Elapsed at Review',
-      timelineDuration: model.timelineTime((timelineEnd - record.startedAt) / 1000), rows, noRows: rows.length === 0, markers,
+      timelineDuration: model.timelineTime(((isResult ? record.endedAt : (record.reviewAt ?? record.endedAt)) - record.startedAt) / 1000), rows, noRows: rows.length === 0, markers,
+      showErrorGroup: !!selectedGroup && selectedGroup.entries.length > 1,
+      errorGroupTitle: selectedGroup?.addedInReview ? 'Errors added during Review' : 'Errors recorded at ' + (selectedGroup?.elapsed || ''),
+      errorGroupCaption: selectedGroup?.addedInReview ? 'These errors were added during Review. Their occurrence times are unknown.' : 'These errors were recorded together.',
+      errorGroupEntries: (selectedGroup?.entries || []).map((entry) => ({
+        ...entry, triggerId: 'group-error-' + entry.id, timestamp: model.formatTime(entry.savedAt),
+        detailsLabel: 'View error details: ' + entry.label,
+        openDetails: () => this.setState({ selectedErrorId: entry.id, detailNote: '', detailError: '', showVideo: false })
+      })),
+      closeErrorGroup: () => this.setState({ selectedGroupKey: null }),
       showErrorDetails: !!selectedError, errorDetails,
       no: false, hasDetailRoute: !!route, detailRouteVariant: route ? route.variant : 'a',
       detailRouteName: route ? route.name : 'No assigned route', detailSiteName: session.context.siteName,
@@ -623,16 +667,20 @@ class Component extends DCLogic {
       editorElement, editorNote: this.state?.editorNote || '',
       editorOptions: editorOptions.map((option) => ({ ...option, selected: option.id === editorElement })),
       showEditorError: !!this.state?.editorError, editorError: this.state?.editorError || '',
-      confirmStopFailure: !!this.state?.confirmStopFailure, editorSaveLabel: this.state?.confirmStopFailure ? 'Confirm automatic failure' : 'Save error',
+      editorSaveLabel: 'Save error',
       editorSaveClass: 'details-button' + (this.state?.editorId === 'new' ? ' primary-details-button' : ''),
-      addError: () => this.setState({ editorId: 'new', editorElement: editorOptions[0].id, editorNote: '', editorError: '', confirmStopFailure: false }),
-      closeEditor: () => this.setState({ editorId: null, editorError: '', confirmStopFailure: false }),
-      changeEditorElement: (event) => this.setState({ editorElement: event.currentTarget.value, confirmStopFailure: false }),
+      addError: () => this.setState({ editorId: 'new', editorElement: editorOptions[0].id, editorNote: '', editorError: '' }),
+      closeEditor: () => this.setState({ editorId: null, editorError: '' }),
+      changeEditorElement: (event) => this.setState({ editorElement: event.currentTarget.value }),
       changeEditorNote: (event) => this.setState({ editorNote: event.currentTarget.value }),
       saveEditor,
       closeErrorDetails: () => this.setState({ selectedErrorId: null, detailNote: '', detailError: '', showVideo: false, videoPlaying: false }),
-      canvasStyle: 'min-width:' + data.width + 'px;height:' + data.height + 'px',
+      canvasStyle: 'min-width:' + data.width + 'px;height:' + data.height + 'px' + (data.markers.some((entry) => entry.addedInReview) ? ';margin-right:110px' : ''),
       lineStyle: 'top:' + data.lineY + 'px',
+      hasReviewMarker: record.reviewAt != null,
+      reviewMarkerStyle: 'left:' + (timelineEnd === record.startedAt ? 0 : (record.reviewAt - record.startedAt) / (timelineEnd - record.startedAt) * 100) + '%;top:' + data.lineY + 'px',
+      reviewMarkerLabel: 'Review at ' + model.timelineTime(((record.reviewAt ?? record.startedAt) - record.startedAt) / 1000),
+      hasReviewFallback: record.reviewAt == null && data.markers.some((entry) => entry.addedInReview),
       ticks: data.ticks.map((tick, index) => ({ ...tick, style: 'left:' + tick.position + '%;top:' + (data.tickTop + index % 2 * 18) + 'px' })),
       hasUnplotted: data.unplottedCount > 0, unplottedCount: data.unplottedCount,
       cannotSubmit: !this.reviewReady || !!this.finished,
@@ -655,11 +703,13 @@ class Component extends DCLogic {
   let previousFocus = null;
   let openerId = '';
   let videoOpener = null;
+  let groupOpenerId = '';
   document.addEventListener('click', (event) => {
     const opener = event.target.closest('[aria-haspopup="dialog"]');
     if (!opener) return;
     if (opener.closest('.error-details-dialog')) {
-      videoOpener = opener;
+      if (opener.closest('.error-group-dialog')) groupOpenerId = opener.id;
+      else videoOpener = opener;
       return;
     }
     previousFocus = opener;
@@ -688,10 +738,10 @@ class Component extends DCLogic {
     const dialog = dialogs[dialogs.length - 1];
     if (dialog === activeDialog) return;
     document.querySelectorAll('.review-header, .review-body').forEach((element) => { element.inert = !!dialog; });
-    if (dialogs.length > 1) dialogs[0].inert = true;
-    else if (dialog) dialog.inert = false;
+    dialogs.forEach((element) => { element.inert = element !== dialog; });
     if (dialog) {
       if (activeDialog?.classList.contains('video-dialog') && videoOpener?.isConnected) videoOpener.focus();
+      else if (activeDialog?.classList.contains('event-detail-dialog') && groupOpenerId && document.getElementById(groupOpenerId)) document.getElementById(groupOpenerId).focus();
       else dialog.querySelector('button:not(:disabled)')?.focus();
     } else {
       const opener = document.getElementById(openerId) || previousFocus;
@@ -699,6 +749,7 @@ class Component extends DCLogic {
       previousFocus = null;
       openerId = '';
       videoOpener = null;
+      groupOpenerId = '';
     }
     activeDialog = dialog;
   }).observe(document.body, { childList: true, subtree: true });
