@@ -664,7 +664,7 @@ test('review is disabled for unsaved selections and opens an active test with a 
   assert.equal(submitted.submission.outcome, 'pass');
 });
 
-test('early termination uses a half-mile straight-line threshold and blocks review and manual ending', () => {
+test('Review proceeds from a simulated distant location while manual ending retains the distance check', () => {
   const h = harness();
   h.session.save('west-loop-a');
   const route = h.session.eligibleRoutes.find((item) => item.id === 'west-loop-a');
@@ -677,10 +677,10 @@ test('early termination uses a half-mile straight-line threshold and blocks revi
   const road = h.component('07-road-test.html');
   road.renderVals().toggleLocation();
   road.renderVals().reviewTest();
-  assert.equal(road.renderVals().showEarlyTermination, true);
-  assert.equal(h.navigations.length, 0);
-  assert.equal(h.model.read().reviewAt, undefined);
-  road.renderVals().closeModal();
+  assert.equal(road.renderVals().showEarlyTermination, false);
+  assert.match(h.navigations.pop(), /^08-review-and-submit\.html/);
+  assert.ok(h.model.read().reviewAt);
+  assert.equal(h.model.read().endedAt, null);
   road.renderVals().openEnd();
   assert.equal(road.renderVals().showEarlyTermination, true);
   road.renderVals().closeModal();
@@ -696,13 +696,15 @@ test('early termination uses a half-mile straight-line threshold and blocks revi
   assert.equal(h.model.isEarlyTermination(h.model.read(), null, null), false);
 });
 
-test('missing route blocks review and manual end with an explicit error', () => {
+test('Review proceeds without a route while manual ending reports an explicit error', () => {
   const h = harness();
   const road = h.component('07-road-test.html');
   road.renderVals().reviewTest();
-  assert.match(road.renderVals().saveError, /unavailable/);
+  assert.match(h.navigations.pop(), /^08-review-and-submit\.html/);
+  assert.ok(h.model.read().reviewAt);
   road.renderVals().openEnd();
   assert.equal(road.renderVals().showEnd, false);
+  assert.match(road.renderVals().saveError, /unavailable/);
   assert.equal(h.model.read().endedAt, null);
   assert.equal(h.navigations.length, 0);
 });

@@ -422,7 +422,6 @@ class Component extends DCLogic {
           this.setState({ modal: 'fail', failSel: roadTest.stopFailureReason });
           return;
         }
-        if (!this.checkRoute()) return;
         if (this.persistExam({ reviewAt: Date.now() })) window.location.assign(routeSession.url('08-review-and-submit.html'));
       },
       reviewUrl: routeSession.url('08-review-and-submit.html'),
