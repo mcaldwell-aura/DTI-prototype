@@ -234,8 +234,7 @@
     })) : record.evaluationPoints;
     return { ...record, evaluationPoints, result: calculateResult(record) };
   }
-  function reviewData(record) {
-    const reviewEnd = record.endedAt ?? Date.now();
+  function reviewData(record, reviewEnd = record.endedAt ?? record.reviewAt ?? Date.now()) {
     const duration = reviewEnd - record.startedAt;
     const evaluations = record.evaluationPoints || [];
     const failureTime = (event) => {

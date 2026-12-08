@@ -169,6 +169,19 @@ test('Basic Safety records optional errors once each, with no pass/fail answers 
   assert.equal(record.saved[2].note, '');
 });
 
+test('saving feedback is cleared when leaving the Basic Safety tab', () => {
+  const h = harness();
+  const c = h.component('07-road-test.html');
+  c.renderVals().safetyItems[0].pick();
+  c.renderVals().saveSafety();
+  assert.equal(c.renderVals().toast, '1 error saved');
+  c.renderVals().showRecord();
+  assert.equal(c.renderVals().showToast, false);
+  c.renderVals().showSafety();
+  assert.equal(c.renderVals().showToast, false);
+  assert.equal(h.model.read().saved.length, 1);
+});
+
 function answerPreTest(c, failIndex = -1) {
   c.renderVals().documents.forEach((document) => document.checked || document.toggle());
   for (const sectionIndex of [1, 2]) {
@@ -430,9 +443,8 @@ test('the second full-stop occurrence prompts confirmation, persists on cancel, 
   assert.equal(ended.handoff.payload.events.length, 2);
   assert.equal(ended.handoff.payload.recordings.mediaFiles.length, 0);
   assert.match(h.navigations[0], /08-review-and-submit\.html\?testId=rubric-test/);
-  const timer = c.renderVals().timer;
   h.advance(61000);
-  assert.equal(c.renderVals().timer, timer);
+  assert.equal(h.model.read().endedAt, ended.endedAt);
   assert.equal(c.renderVals().inactive, true);
   assert.throws(() => h.model.end(ended), /not active/);
   assert.equal(h.component('08-review-and-submit.html').renderVals().outcome, 'Automatic fail');
@@ -457,7 +469,6 @@ test('normal ending near the route end records an official end and mock handoff,
   assert.equal(ended.handoff.payload.testKey, ended.testKey);
   assert.equal(ended.handoff.payload.routeId, 'west-loop-b');
   const restored = h.component('07-road-test.html').renderVals();
-  assert.equal(restored.timer, '01:05');
   assert.equal(restored.hasEnded, true);
   const review = h.component('08-review-and-submit.html').renderVals();
   assert.equal(review.outcome, 'Result pending');
@@ -662,6 +673,36 @@ test('review is disabled for unsaved selections and opens an active test with a 
   assert.equal(submitted.endedAt, record.startedAt + 7000);
   assert.equal(submitted.events.at(-1).type, 'test-ended');
   assert.equal(submitted.submission.outcome, 'pass');
+});
+
+test('Review freezes its timeline at the review timestamp while Result uses the completed duration', () => {
+  const h = harness();
+  const road = h.component('07-road-test.html');
+  road.renderVals();
+  h.advance(120000);
+  road.renderVals().reviewTest();
+  const review = h.component('08-review-and-submit.html');
+  let view = review.renderVals();
+  assert.equal(view.timelineLabel, 'Elapsed at Review');
+  assert.equal(view.timelineDuration, '02:00');
+  const endTick = view.ticks.at(-1).label;
+  h.advance(90000);
+  view = review.renderVals();
+  assert.equal(view.timelineDuration, '02:00');
+  assert.equal(view.ticks.at(-1).label, endTick);
+  view.addError();
+  review.renderVals().changeEditorElement({ currentTarget: { value: 'brakes' } });
+  review.renderVals().saveEditor();
+  view = review.renderVals();
+  assert.equal(view.rows.length, 1);
+  assert.equal(view.markers.some((marker) => marker.isError), false);
+  assert.equal(view.timelineDuration, '02:00');
+  view.submitTest();
+  const result = harness('?testId=rubric-test&result=1', h.storage).component('08-review-and-submit.html').renderVals();
+  assert.equal(result.timelineLabel, 'Road Test Duration');
+  assert.equal(result.timelineDuration, '03:30');
+  assert.equal(result.duration, '03:30');
+  assert.equal(result.markers.some((marker) => marker.isError), true);
 });
 
 test('Review proceeds from a simulated distant location while manual ending retains the distance check', () => {

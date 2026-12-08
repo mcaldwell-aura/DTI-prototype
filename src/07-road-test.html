@@ -7,13 +7,10 @@
 <script src="shared/road-test-session.js"></script>
   <link rel="stylesheet" href="shared/styles.css">
 <style>
-  .recording-dot { animation: recording-pulse 1.5s ease-in-out infinite; }
-  @keyframes recording-pulse { 50% { opacity: 0.4; } }
-  @media (prefers-reduced-motion: reduce) { .recording-dot { animation: none; } }
   .safety-panel { flex: 1; min-height: 0; overflow-y: auto; padding: var(--space-16) var(--space-20); }
   .safety-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-16); }
   .safety-heading h1 { margin: 0 0 var(--space-4); font-size: 21px; }
-  .safety-heading p { margin: 0; color: var(--color-slate); font-size: 14px; }
+  .safety-heading p { margin: 0; color: var(--color-indigo); font-size: 14px; font-weight: 700; }
   .safety-note { margin: var(--space-12) 0 var(--space-8); color: var(--color-slate); font-size: 13px; line-height: 1.4; }
   .safety-list { display: flex; flex-direction: column; gap: var(--space-8); }
   .safety-error { display: flex; align-items: center; justify-content: space-between; gap: var(--space-12); width: 100%; min-height: 52px; padding: var(--space-8) var(--space-16); box-sizing: border-box; border: 1px solid var(--color-line-dark); border-radius: 10px; background: var(--color-white); color: var(--color-charcoal); font: 600 15px var(--font-sans); text-align: left; cursor: pointer; }
@@ -27,8 +24,8 @@
   .safety-actions button { min-height: 52px; padding: 0 var(--space-18); border: 1px solid var(--color-line-dark); border-radius: 10px; background: var(--color-white); color: var(--color-charcoal); font: 600 15px var(--font-sans); cursor: pointer; }
   .safety-actions .save-results { border-color: var(--color-indigo); background: var(--color-indigo); color: var(--color-white); }
   .safety-actions button:disabled { border-color: var(--color-line); background: var(--color-line); color: var(--color-slate-dark); cursor: default; }
-  .location-caption { position: absolute; bottom: 56px; left: 12px; padding: var(--space-6) var(--space-10); border-radius: 8px; background: var(--color-white); color: var(--color-slate-dark); font-size: 12px; }
-  .location-caption button { min-height: 44px; margin-left: var(--space-8); padding: 0 var(--space-10); border: 1px solid var(--color-line-dark); border-radius: 8px; background: var(--color-white); color: var(--color-indigo); font: 600 12px var(--font-sans); cursor: pointer; }
+  .location-caption { display: flex; flex-shrink: 0; align-items: center; gap: var(--space-8); color: var(--color-slate-dark); font-size: 12px; }
+  .location-caption button { min-height: 44px; padding: 0 var(--space-10); border: 1px solid var(--color-line-dark); border-radius: 8px; background: var(--color-white); color: var(--color-indigo); font: 600 12px var(--font-sans); cursor: pointer; }
   .exam-error { position: absolute; z-index: 30; right: 20px; bottom: 84px; max-width: 650px; padding: var(--space-16); border-radius: 10px; background: var(--color-red); color: var(--color-white); font-size: 15px; }
   .exam-load-error { position: absolute; z-index: 40; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-20); background: var(--color-white); }
   .exam-load-error button { min-height: 52px; padding: 0 var(--space-24); border: none; border-radius: 10px; background: var(--color-indigo); color: var(--color-white); font: 600 16px var(--font-sans); cursor: pointer; }
@@ -47,6 +44,7 @@
   .note-dialog-actions button, .end-confirm { min-height: 52px; padding: 0 var(--space-20); border: 1px solid var(--color-line-dark); border-radius: 10px; background: var(--color-white); color: var(--color-charcoal); font: 600 15px var(--font-sans); cursor: pointer; }
   .note-dialog-actions .save-note { border-color: var(--color-indigo); background: var(--color-indigo); color: var(--color-white); }
   .end-confirm { border: none; background: var(--color-charcoal); color: var(--color-white); }
+  .exam-action.review-action { background: var(--color-indigo); }
   .end-confirm.failure { background: var(--color-red); }
   .end-confirm:disabled, .exam-action:disabled { opacity: 0.5; cursor: default; }
   .ended-overlay { position: absolute; z-index: 15; left: 460px; right: 0; top: 72px; bottom: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-20); background: var(--color-white); }
@@ -61,14 +59,6 @@
 </helmet>
 <div style="width: 1280px; height: 800px; position: relative; display: flex; flex-direction: column; overflow: hidden; font-family: var(--font-sans); color: var(--color-charcoal); background: var(--color-background)">
   <header style="height: 72px; flex-shrink: 0; display: flex; align-items: center; gap: var(--space-18); padding: 0 var(--space-24); background: var(--color-indigo); color: var(--color-white)">
-    <div style="display: flex; align-items: center; gap: var(--space-10)">
-      <span class="{{recordingClass}}" role="img" aria-label="{{recordingLabel}}" style="{{recDotStyle}}"></span>
-      <div>
-        <div style="font-weight: 700; font-size: 14px">{{statusLabel}}</div>
-        <div id="test-timer" role="timer" aria-label="Elapsed road test time" style="font: 600 20px var(--font-mono); line-height: 1.1">{{timer}}</div>
-      </div>
-    </div>
-    <div style="height: 40px; width: 1px; background: rgba(255,255,255,0.2)"></div>
     <dl style="margin: 0; display: grid; grid-template-columns: repeat(4, auto); column-gap: var(--space-22); row-gap: var(--space-2); font-size: 13px">
       <dt style="color: var(--color-indigo-light)">Customer</dt><dt style="color: var(--color-indigo-light)">Test type</dt><dt style="color: var(--color-indigo-light)">Route</dt><dt style="color: var(--color-indigo-light)">Start time</dt>
       <dd id="exam-customer" style="margin: 0; font-weight: 600">{{customerName}}</dd><dd id="exam-type" style="margin: 0; font-weight: 600">{{testTypeLabel}}</dd><dd style="margin: 0; font-weight: 600">{{assignedRouteName}}</dd><dd id="exam-start-time" style="margin: 0; font: 600 13px var(--font-mono)">{{startTime}}</dd>
@@ -83,7 +73,6 @@
   <main style="flex: 1; min-height: 0; display: flex">
     <section aria-label="Route map" style="width: 460px; flex-shrink: 0; position: relative; border-right: 1px solid var(--color-line)">
       <dc-import name="RouteMap" active="{{mapActive}}" show-vehicle="{{yes}}" show-device-location="{{yes}}" show-route="{{hasAssignedRoute}}" route-variant="{{assignedMapVariant}}" route-name="{{assignedRouteName}}" site-name="{{siteName}}" fit-route="{{noAssignedRoute}}" w="460" h="656" hint-size="460px,656px"></dc-import>
-      <div class="location-caption">Simulated location: {{locationLabel}} <button type="button" sc-camel-on-click="{{toggleLocation}}">{{locationAction}}</button></div>
       <sc-if value="{{showWestLoopGuidance}}">
       <div style="position: absolute; left: 12px; right: 12px; top: 12px; display: flex; align-items: center; gap: var(--space-12); padding: var(--space-10) var(--space-14); background: var(--color-white); border-radius: 12px; box-shadow: 0 2px 10px rgba(20,24,29,0.18)">
         <svg width="26" height="26" sc-camel-view-box="0 0 24 24" fill="none" stroke="var(--color-indigo)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 20V9h10"></path><path d="M13 5l4 4-4 4"></path></svg>
@@ -150,7 +139,6 @@
         <div style="flex-shrink: 0; padding: var(--space-12) var(--space-20) var(--space-14); border-top: 1px solid var(--color-line); background: #FAFAF8; display: flex; flex-direction: column; gap: var(--space-10)">
           <div style="display: flex; align-items: center; gap: var(--space-14); font-size: 13px; color: var(--color-slate-dark)">
             <span style="font-weight: 700; color: var(--color-charcoal)">{{selLabel}}</span>
-            <span>Time <span style="font: 600 13px var(--font-mono); color: var(--color-charcoal)">{{timer}}</span></span>
             <span style="flex: 1">GPS <span style="font: 600 13px var(--font-mono); color: var(--color-charcoal)">33.4884, -112.1494</span></span>
           </div>
           <div style="display: flex; gap: var(--space-10)">
@@ -185,8 +173,9 @@
   <footer style="height: 72px; flex-shrink: 0; display: flex; align-items: center; gap: var(--space-12); padding: 0 var(--space-20); background: var(--color-white); border-top: 1px solid var(--color-line)">
     <button class="exam-action" disabled="{{inactive}}" sc-camel-on-click="{{openFail}}" style="height: 52px; padding: 0 var(--space-22); border-radius: 10px; border: none; background: var(--color-red); color: var(--color-white); font: 700 15px var(--font-sans); display: flex; align-items: center; gap: var(--space-8)">
       <svg width="18" height="18" sc-camel-view-box="0 0 24 24" fill="none" stroke="var(--color-white)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l9 16H3z"></path><path d="M12 10v4M12 17h.01"></path></svg>Automatic failure</button>
+    <div class="location-caption"><span>Simulated location: {{locationLabel}}</span><button type="button" sc-camel-on-click="{{toggleLocation}}">{{locationAction}}</button></div>
     <span style="flex: 1; text-align: center; font-size: 13px; color: var(--color-slate)">{{recordingNote}}</span>
-    <button type="button" class="exam-action end-confirm" disabled="{{cannotReview}}" sc-camel-on-click="{{reviewTest}}">Review test</button>
+    <button type="button" class="exam-action end-confirm review-action" disabled="{{cannotReview}}" sc-camel-on-click="{{reviewTest}}">Review test</button>
   </footer>
 
   <sc-if value="{{notStarted}}" hint-placeholder-val="{{ false }}">
@@ -275,12 +264,6 @@
 const roadTest = window.DTIRoadTest;
 const safetyLabels = roadTest.safetyLabels;
 class Component extends DCLogic {
-  componentDidMount() {
-    this.clock = window.setInterval(() => this.forceUpdate(), 1000);
-  }
-  componentWillUnmount() {
-    window.clearInterval(this.clock);
-  }
   initializeExam() {
     this.examInitialized = true;
     try {
@@ -302,9 +285,6 @@ class Component extends DCLogic {
     }
     this.setState({ saveError: '' });
     return true;
-  }
-  elapsedTime() {
-    return roadTest.elapsed(this.exam.startedAt, this.exam.endedAt ?? Date.now());
   }
   finishExam(reason = null) {
     try {
@@ -338,7 +318,6 @@ class Component extends DCLogic {
     const assignedRoute = this.assignedRoute;
     const started = this.exam.startedAt !== null;
     const hasEnded = this.exam.endedAt !== null;
-    const timer = this.elapsedTime();
     const tab = st.tab || 'safety';
     const sel = st.sel || [];
     const note = st.note || '';
@@ -367,17 +346,20 @@ class Component extends DCLogic {
       this.setState({ sel: has ? sel.filter((x) => x !== l) : sel.concat([l]), toast: null });
     };
     const chip = 'min-height: 44px; max-width: 100%; padding: var(--space-8) var(--space-16); border-radius: 22px; font: 600 14px var(--font-sans); text-align: left; cursor: pointer; display: flex; align-items: center; gap: var(--space-8); ';
-    const groups = roadTest.rubric.map(({ name, items }) => ({
-      name,
-      dotStyle: 'width: 10px; height: 10px; border-radius: 50%; background: var(--color-indigo)',
-      headStyle: 'margin: 0; font-size: 14px; font-weight: 700; color: var(--color-indigo)',
-      items: items.map((element) => {
-        const on = sel.includes(element.id);
-        return { label: element.label, selected: on,
-          style: chip + (on ? 'background: var(--color-indigo); color: var(--color-white); border: 2px solid var(--color-indigo);' : 'background: var(--color-white); color: var(--color-charcoal); border: 1px solid var(--color-line-dark);'),
-          pick: () => toggle(element.id) };
-      })
-    }));
+    const groups = roadTest.rubric.map(({ name, items }) => {
+      const color = { 10: 'var(--color-red)', 4: 'var(--color-amber)', 2: 'var(--color-slate-dark)' }[items[0].points];
+      return {
+        name,
+        dotStyle: 'width: 10px; height: 10px; border-radius: 50%; background: ' + color,
+        headStyle: 'margin: 0; font-size: 14px; font-weight: 700; color: ' + color,
+        items: items.map((element) => {
+          const on = sel.includes(element.id);
+          return { label: element.label, selected: on,
+            style: chip + (on ? 'background: var(--color-indigo); color: var(--color-white); border: 2px solid var(--color-indigo);' : 'background: var(--color-white); color: var(--color-charcoal); border: 1px solid var(--color-line-dark);'),
+            pick: () => toggle(element.id) };
+        })
+      };
+    });
     const list = saved.slice().reverse().map((e) => ({
       date: roadTest.formatDate(e.savedAt), savedTime: roadTest.formatTime(e.savedAt),
       label: (e.source === 'safety' ? 'Basic Safety · ' : '') + e.label, note: e.note || 'No note', loc: e.loc,
@@ -434,12 +416,7 @@ class Component extends DCLogic {
         }
       },
       noSavedErrors: saved.length === 0,
-      timer,
       startTime: started ? new Date(this.exam.startedAt).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) : 'Not started',
-      statusLabel: hasEnded ? 'Road test ended' : started ? 'Road test in progress' : 'Ready to start',
-      recordingClass: started && !hasEnded ? 'recording-dot' : '',
-      recordingLabel: hasEnded ? 'Recording stopped' : started ? 'Simulated recording in progress' : 'Recording not started',
-      recDotStyle: 'width: 12px; height: 12px; border-radius: 50%; background: ' + (started && !hasEnded ? 'var(--color-coral); box-shadow: 0 0 0 4px rgba(255,107,91,0.3)' : 'var(--color-indigo-light)'),
       notStarted: !started,
       start: () => this.persistExam({ startedAt: Date.now() }),
       yes: true,
@@ -465,7 +442,7 @@ class Component extends DCLogic {
       },
       recordTabStyle: tabStyle(tab === 'record'), listTabStyle: tabStyle(tab === 'list'),
       countStyle: 'min-width: 26px; height: 26px; padding: 0 var(--space-6); box-sizing: border-box; border-radius: 13px; background: var(--color-charcoal); color: var(--color-white); display: inline-flex; align-items: center; justify-content: center; font: 600 13px \'IBM Plex Mono\', monospace',
-      showRecord: () => this.setState({ tab: 'record' }),
+      showRecord: () => this.setState({ tab: 'record', toast: null }),
       showList: () => this.setState({ tab: 'list', toast: null }),
       selLabel: n === 0 ? 'No error selected' : (n === 1 ? '1 error selected' : n + ' errors selected · saved as ' + n + ' separate line items'),
       noSel: n === 0,

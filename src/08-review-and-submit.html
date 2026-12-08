@@ -179,7 +179,7 @@
             <dt>Start time</dt><dd>{{startTime}}</dd>
             <dt>End time</dt><dd id="review-end-time">{{endTime}}</dd>
             <sc-if value="{{hasReviewTimestamp}}"><dt>Review timestamp</dt><dd>{{reviewTimestamp}}</dd></sc-if>
-            <dt>Duration</dt><dd>{{duration}}</dd>
+            <sc-if value="{{isResult}}"><dt>Duration</dt><dd>{{duration}}</dd></sc-if>
             <sc-if value="{{hasCancelReason}}"><dt class="cancel-reason-label">Cancel reason</dt><dd class="cancel-reason">{{cancelReason}}</dd></sc-if>
           </dl>
           <sc-if value="{{isResult}}"><div class="review-note">Prototype only. {{simulationNote}}</div></sc-if>
@@ -209,7 +209,7 @@
       <div class="review-column">
         <section class="review-card timeline-card" aria-label="Test Timeline">
           <div class="timeline-heading">
-            <div><strong class="timeline-duration">Road Test Duration - {{timelineDuration}}</strong><h2>Test Timeline</h2></div>
+            <div><strong class="timeline-duration">{{timelineLabel}} - {{timelineDuration}}</strong><h2>Test Timeline</h2></div>
             <div class="timeline-legend" aria-label="Timeline legend">
               <span class="legend-item"><span class="point-icon" aria-hidden="true">1</span>Evaluation Point</span>
               <span class="legend-item"><span class="point-icon skipped" aria-hidden="true">2</span>Skipped</span>
@@ -230,7 +230,8 @@
             </div>
           </div>
           <p class="timeline-caption">Select an error or automatic failure to view details. Evaluation points and skip reasons are simulated examples, not examiner-recorded evidence.</p>
-          <sc-if value="{{hasUnplotted}}"><p class="timeline-caption">{{unplottedCount}} entries do not have a known time during the road test and cannot be placed on the timeline.</p></sc-if>
+          <sc-if value="{{isReview}}"><p class="timeline-caption">Timeline as of Review. Later entries appear in Test Errors.</p></sc-if>
+          <sc-if value="{{hasUnplotted}}"><p class="timeline-caption">{{unplottedCount}} entries have an unknown time or fall outside the displayed timeline.</p></sc-if>
         </section>
         <section class="review-card evidence" aria-labelledby="evidence-title">
           <div class="evidence-header"><h2 id="evidence-title">Test Errors</h2><div class="evidence-actions"><span class="evidence-count" id="test-errors-count">{{errorCountLabel}}</span><sc-if value="{{isReview}}"><button type="button" id="add-review-error" class="details-button primary-details-button" aria-haspopup="dialog" sc-camel-on-click="{{addError}}">Add Error</button></sc-if></div></div>
@@ -335,11 +336,6 @@ class Component extends DCLogic {
   componentDidMount() {
     this.videoTimer = window.setInterval(() => {
       const now = Date.now();
-      const second = Math.floor(now / 1000);
-      if (this.exam?.endedAt === null && !this.isResult && second !== this.timelineSecond) {
-        this.timelineSecond = second;
-        this.forceUpdate();
-      }
       if (!this.state?.showVideo || !this.state.videoPlaying) return;
       const seconds = Math.min(this.state.videoEndSeconds, this.state.videoAnchorSeconds + Math.floor((now - this.state.videoAnchorAt) / 1000));
       if (seconds !== this.state.videoSeconds || seconds === this.state.videoEndSeconds) {
@@ -474,7 +470,8 @@ class Component extends DCLogic {
     const route = session.eligibleRoutes.find((item) => item.id === record.routeId);
     const failures = record.events.filter((event) => event.type === 'automatic-failure');
     const submittedOutcome = record.submission?.outcome || (failures.length ? 'fail' : 'pass');
-    const data = model.reviewData(record);
+    const timelineEnd = isResult ? record.endedAt : Math.min(record.reviewAt ?? record.endedAt, record.endedAt ?? Infinity);
+    const data = model.reviewData(record, timelineEnd);
     const selectedError = data.rows.find((entry) => (entry.kind === 'error' || entry.kind === 'failure') && entry.id === this.state?.selectedErrorId);
     const selectedNotes = selectedError ? (record.annotations || []).filter((note) => note.targetId === selectedError.id) : [];
     const selectedLocation = selectedError?.location;
@@ -573,8 +570,9 @@ class Component extends DCLogic {
       points: record.totalErrorPoints === null ? 'Not captured' : record.totalErrorPoints,
       testDate: model.formatDate(record.startedAt), startTime: model.formatTime(record.startedAt), endTime: model.formatTime(record.endedAt),
       hasReviewTimestamp: !!record.reviewAt, reviewTimestamp: record.reviewAt ? model.formatDate(record.reviewAt) + ' ' + model.formatTime(record.reviewAt) : '',
-      duration: model.elapsed(record.startedAt, record.endedAt ?? Date.now()),
-      timelineDuration: model.timelineTime(((record.endedAt ?? Date.now()) - record.startedAt) / 1000), rows, noRows: rows.length === 0, markers,
+      duration: model.elapsed(record.startedAt, record.endedAt ?? record.reviewAt),
+      timelineLabel: isResult ? 'Road Test Duration' : 'Elapsed at Review',
+      timelineDuration: model.timelineTime((timelineEnd - record.startedAt) / 1000), rows, noRows: rows.length === 0, markers,
       showErrorDetails: !!selectedError, errorDetails,
       no: false, hasDetailRoute: !!route, detailRouteVariant: route ? route.variant : 'a',
       detailRouteName: route ? route.name : 'No assigned route', detailSiteName: session.context.siteName,
