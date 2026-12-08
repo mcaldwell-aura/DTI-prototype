@@ -31,6 +31,9 @@
   .review-stats { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-12); margin: 0; font-size: 14px; }
   .review-stats dt { color: var(--color-slate); }
   .review-stats dd { min-width: 0; margin: 0; overflow-wrap: anywhere; font: 600 13px var(--font-mono); }
+  .canceled-stats dd { text-align: right; }
+  .canceled-stats .cancel-reason-label, .canceled-stats .cancel-reason { grid-column: 1 / -1; }
+  .canceled-stats .cancel-reason { margin-top: calc(-1 * var(--space-8)); text-align: left; white-space: pre-wrap; font: 600 13px/1.5 var(--font-sans); }
   .review-note { margin-top: var(--space-16); padding: var(--space-12); border-radius: 12px; background: var(--color-indigo-pale); color: var(--color-indigo-dark); font-size: 12px; line-height: 1.5; }
   .evidence { display: flex; min-height: 0; flex: 1; flex-direction: column; }
   .error-list { min-height: 0; overflow-y: auto; }
@@ -168,7 +171,7 @@
         <div class="summary-scroll"><div class="review-card">
           <h2>Test summary</h2>
           <sc-if value="{{isResult}}"><div class="review-outcome" id="review-outcome" style="{{outcomeStyle}}">{{outcome}}</div></sc-if>
-          <dl class="review-stats">
+          <dl class="{{statsClass}}">
             <dt>Errors</dt><dd id="review-error-count">{{errorCount}}</dd>
             <dt>Error points</dt><dd id="review-points">{{points}}</dd>
             <dt>Automatic failures</dt><dd>{{failureCount}}</dd>
@@ -177,7 +180,7 @@
             <dt>End time</dt><dd id="review-end-time">{{endTime}}</dd>
             <sc-if value="{{hasReviewTimestamp}}"><dt>Review timestamp</dt><dd>{{reviewTimestamp}}</dd></sc-if>
             <dt>Duration</dt><dd>{{duration}}</dd>
-            <sc-if value="{{hasCancelReason}}"><dt>Cancel reason</dt><dd>{{cancelReason}}</dd></sc-if>
+            <sc-if value="{{hasCancelReason}}"><dt class="cancel-reason-label">Cancel reason</dt><dd class="cancel-reason">{{cancelReason}}</dd></sc-if>
           </dl>
           <sc-if value="{{isResult}}"><div class="review-note">Prototype only. {{simulationNote}}</div></sc-if>
           <sc-if value="{{isReview}}"><div class="review-note">Review and update errors before submitting. No result has been returned.</div></sc-if>
@@ -443,6 +446,7 @@ class Component extends DCLogic {
     };
     const common = {
       isResult, isReview: !isResult, customerName: identity.customerName, testTypeLabel: identity.testTypeLabel,
+      statsClass: isCanceled ? 'review-stats canceled-stats' : 'review-stats',
       closeResult, showSaveError: !!this.state?.closeError, saveError: this.state?.closeError || '',
       retrySave: closeResult
     };
