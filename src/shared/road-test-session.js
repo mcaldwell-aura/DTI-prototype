@@ -44,6 +44,9 @@
   const stopFailureReason = 'Two failures to make a full stop at a sign/light';
   const manualFailureReasons = ['Dangerous action', 'Collision or striking an object', 'Examiner had to intervene', 'Disobeyed traffic signal or sign'];
   const middleName = (params.get('middleName') || (params.has('firstName') || params.has('lastName') ? '' : 'A')).trim();
+  const examinerFirst = (params.get('examinerFirstName') || '').trim() || 'Morgan';
+  const examinerLast = (params.get('examinerLastName') || '').trim() || 'Alvarez';
+  const examinerName = examinerFirst.charAt(0).toUpperCase() + '. ' + examinerLast;
   const customerName = [(params.get('firstName') || 'Jordan').trim(), middleName ? middleName.charAt(0).toUpperCase() + '.' : '', (params.get('lastName') || 'Reyes').trim()].filter(Boolean).join(' ');
   const identity = {
     testId: params.get('testId') || 'DTI-1042', testKey: session.roadTestStorageKey,
@@ -60,27 +63,45 @@
     const hours = Math.floor(seconds / 3600);
     return (hours ? String(hours).padStart(2, '0') + ':' : '') + String(Math.floor(seconds / 60) % 60).padStart(2, '0') + ':' + String(seconds % 60).padStart(2, '0');
   };
+  const timelineTime = (seconds) => {
+    const whole = Math.max(0, Math.floor(seconds));
+    return String(Math.floor(whole / 60)).padStart(2, '0') + ':' + String(whole % 60).padStart(2, '0');
+  };
   const stamp = () => ({ savedAt: Date.now(), location: { latitude: 33.4884, longitude: -112.1494, simulated: true }, loc: '33.4884, -112.1494' });
   const assertActive = (record) => {
     if (!record.startedAt || record.endedAt !== null) throw new Error('The road test is not active.');
   };
   const stopConfirmationRequired = (record) => record.saved.filter((error) => error.source === 'road' && error.elementId === 'full-stop').length >= 2 && !record.events.some((event) => event.type === 'automatic-failure');
+  function isEarlyTermination(record, route, location) {
+    if (record.events.some((event) => event.type === 'automatic-failure')) return false;
+    if (!route || !validLocation(route.endLocation) || !validLocation(location)) throw new Error('Route or simulated location is unavailable. Cannot check distance to the end of the route.');
+    const radians = (degrees) => degrees * Math.PI / 180;
+    const lat1 = radians(location.latitude), lat2 = radians(route.endLocation.latitude);
+    const dLat = lat2 - lat1, dLon = radians(route.endLocation.longitude - location.longitude);
+    const a = Math.sin(dLat / 2) ** 2 + Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLon / 2) ** 2;
+    const miles = 3958.7613 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(Math.max(0, 1 - a)));
+    return Math.round(miles * 1e9) / 1e9 > 0.5;
+  }
   function validate(record) {
     if (!record || record.schemaVersion !== 2 || record.testKey !== identity.testKey
       || (record.startedAt !== null && !validTime(record.startedAt))
       || (record.endedAt !== null && (!validTime(record.endedAt) || !record.startedAt || record.endedAt < record.startedAt))
+      || (record.reviewAt !== undefined && (!validTime(record.reviewAt) || !record.startedAt || record.reviewAt < record.startedAt))
       || !Array.isArray(record.saved) || !record.saved.every((error) => error && typeof error.id === 'string' && error.testKey === identity.testKey
         && typeof error.label === 'string' && typeof error.note === 'string' && typeof error.loc === 'string' && typeof error.time === 'string'
         && (error.source === 'road' || error.source === 'safety')
         && ((Number.isInteger(error.points) && error.points > 0) || (error.legacy && error.points === null))
         && (validTime(error.savedAt) || (error.legacy && error.savedAt === null))
+        && ((error.noteAuthor === undefined && error.noteSavedAt === undefined)
+          || (typeof error.noteAuthor === 'string' && error.noteAuthor.trim() && validTime(error.noteSavedAt)))
         && (validLocation(error.location) || (error.legacy && error.location === null)))
       || new Set(record.saved.map((error) => error.id)).size !== record.saved.length
       || !record.safetyResults || typeof record.safetyResults !== 'object' || Array.isArray(record.safetyResults)
       || !Object.entries(record.safetyResults).every(([id, value]) => safetyLabels[Number(id)] && String(Number(id)) === id && (value === 'pass' || value === 'fail'))
       || typeof record.safetyNote !== 'string'
       || !Array.isArray(record.events) || !record.events.every((event) => event && typeof event.id === 'string' && event.testKey === identity.testKey
-        && ['automatic-failure', 'test-ended'].includes(event.type) && typeof event.reason === 'string' && validTime(event.savedAt) && validLocation(event.location))) {
+        && ['automatic-failure', 'test-ended'].includes(event.type) && typeof event.reason === 'string' && validTime(event.savedAt) && validLocation(event.location)
+        && (event.occurredAt === undefined || event.occurredAt === null || validTime(event.occurredAt)))) {
       throw new Error('Invalid saved road test.');
     }
     if (record.evaluationPoints !== undefined && (!Array.isArray(record.evaluationPoints) || !record.evaluationPoints.every((point) =>
@@ -95,7 +116,22 @@
       || record.submission.payload?.testKey !== identity.testKey || record.endedAt === null)) {
       throw new Error('Invalid saved prototype submission.');
     }
+    if (record.annotations !== undefined && (!Array.isArray(record.annotations) || !record.annotations.every((note) =>
+      note && typeof note.id === 'string' && typeof note.targetId === 'string'
+      && typeof note.text === 'string' && note.text.trim() && note.text.length <= 256
+      && typeof note.author === 'string' && note.author.trim() && validTime(note.savedAt)
+      && (record.saved.some((error) => error.id === note.targetId)
+        || record.events.some((event) => event.type === 'automatic-failure' && event.id === note.targetId))))) {
+      throw new Error('Invalid saved event notes.');
+    }
     return record;
+  }
+  function addNote(record, targetId, text, author) {
+    validate(record);
+    if (typeof text !== 'string' || !text.trim() || text.length > 256 || typeof author !== 'string' || !author.trim()) throw new Error('Enter a note of up to 256 characters.');
+    if (!record.saved.some((error) => error.id === targetId)
+      && !record.events.some((event) => event.type === 'automatic-failure' && event.id === targetId)) throw new Error('This event is no longer available.');
+    return { ...record, annotations: (record.annotations || []).concat({ id: uuid(), targetId, text: text.trim(), author: author.trim(), savedAt: Date.now() }) };
   }
   function create(started = true) {
     return { schemaVersion: 2, ...identity, routeId: session.load()?.routeId || null, startedAt: started ? Date.now() : null, endedAt: null, saved: [], safetyResults: {}, safetyNote: '', events: [], totalErrorPoints: 0, handoff: null };
@@ -127,23 +163,33 @@
     const batchId = uuid();
     return selected.map((element) => ({
       id: uuid(), testKey: identity.testKey, batchId, source: element.source || 'road', elementId: element.id,
-      label: element.label, points: element.points, note, ...captured, time: elapsed(record.startedAt, captured.savedAt)
+      label: element.label, points: element.points, note, ...captured, time: elapsed(record.startedAt, captured.savedAt),
+      ...(note ? { noteAuthor: examinerName, noteSavedAt: captured.savedAt } : {})
     }));
   }
-  function makeReviewLine(record, element, note, occurredAt) {
+  function makeReviewLine(record, element, note) {
     validate(record);
-    if (record.endedAt === null || record.submission) throw new Error('Errors can only be added during review.');
-    if (!Number.isFinite(occurredAt) || occurredAt < record.startedAt || occurredAt > record.endedAt) throw new Error('Enter a time within the road test.');
+    if ((!record.reviewAt && record.endedAt === null) || record.submission) throw new Error('Errors can only be added during review.');
     const captured = stamp();
     return {
       id: uuid(), testKey: identity.testKey, batchId: uuid(), source: element.source || 'road', elementId: element.id,
-      label: element.label, points: element.points, note, ...captured, savedAt: occurredAt, time: elapsed(record.startedAt, occurredAt)
+      label: element.label, points: element.points, note, ...captured, time: elapsed(record.startedAt, captured.savedAt),
+      postTest: record.endedAt !== null,
+      ...(note ? { noteAuthor: examinerName, noteSavedAt: captured.savedAt } : {})
     };
+  }
+  function updateOriginalNote(error, note) {
+    if (error.note === note) return error;
+    const { noteAuthor, noteSavedAt, ...rest } = error;
+    return { ...rest, note, ...(note ? { noteAuthor: examinerName, noteSavedAt: Date.now() } : {}) };
   }
   function confirmReviewStopFailure(record) {
     validate(record);
-    if (record.endedAt === null || record.submission || !stopConfirmationRequired(record)) throw new Error('Automatic failure cannot be confirmed.');
-    return { ...record, events: record.events.concat({ id: uuid(), testKey: identity.testKey, type: 'automatic-failure', reason: stopFailureReason, ...stamp() }) };
+    if ((!record.reviewAt && record.endedAt === null) || record.submission || !stopConfirmationRequired(record)) throw new Error('Automatic failure cannot be confirmed.');
+    if (record.endedAt === null) return end(record, stopFailureReason);
+    const stops = record.saved.filter((error) => error.source === 'road' && error.elementId === 'full-stop' && error.savedAt !== null)
+      .sort((a, b) => a.savedAt - b.savedAt);
+    return { ...record, events: record.events.concat({ id: uuid(), testKey: identity.testKey, type: 'automatic-failure', reason: stopFailureReason, ...stamp(), occurredAt: stops.length >= 2 && !stops[1].postTest && stops[1].savedAt <= record.endedAt ? stops[1].savedAt : null }) };
   }
   function end(record, reason = null) {
     assertActive(record);
@@ -175,7 +221,8 @@
   }
   function prepareReview(record) {
     validate(record);
-    if (record.endedAt === null) throw new Error('End the road test before reviewing it.');
+    if (record.endedAt === null && !record.reviewAt) throw new Error('Open the road test review first.');
+    const reviewEnd = record.endedAt ?? record.reviewAt;
     // Sample evaluation points are separate from examiner-recorded evidence and never add points.
     const evaluationPoints = record.evaluationPoints === undefined ? [
       { number: 1, name: 'Right turn', street: 'Demo Oak Street', status: 'scored', skipReason: '', fraction: 0.2 },
@@ -183,40 +230,55 @@
       { number: 3, name: 'Controlled intersection', street: 'Demo Cedar Drive', status: 'scored', skipReason: '', fraction: 0.8 }
     ].map(({ fraction, ...point }) => ({
       ...point, id: uuid(), testKey: identity.testKey, simulated: true,
-      savedAt: record.startedAt + Math.floor((record.endedAt - record.startedAt) * fraction)
+      savedAt: record.startedAt + Math.floor((reviewEnd - record.startedAt) * fraction)
     })) : record.evaluationPoints;
     return { ...record, evaluationPoints, result: calculateResult(record) };
   }
   function reviewData(record) {
-    const duration = record.endedAt - record.startedAt;
+    const reviewEnd = record.endedAt ?? Date.now();
+    const duration = reviewEnd - record.startedAt;
     const evaluations = record.evaluationPoints || [];
+    const failureTime = (event) => {
+      if (event.occurredAt !== undefined) return event.occurredAt;
+      if (event.savedAt <= reviewEnd) return event.savedAt;
+      if (event.reason !== stopFailureReason) return null;
+      const stops = record.saved.filter((error) => error.source === 'road' && error.elementId === 'full-stop' && error.savedAt !== null)
+        .map((error) => error.savedAt).sort((a, b) => a - b);
+      return stops.length >= 2 ? stops[1] : null;
+    };
     const rows = evaluations.map((point) => ({
       ...point, kind: point.status, label: point.status === 'skipped' ? point.skipReason : point.name,
       locationLabel: point.street, note: ''
     })).concat(record.saved.map((error) => ({
       ...error, kind: 'error', label: (error.source === 'safety' ? 'Basic Safety · ' : '') + error.label,
       locationLabel: error.location ? error.loc + ' (simulated GPS)' : 'GPS not captured', simulated: false
+    })), record.events.filter((event) => event.type === 'automatic-failure').map((event) => ({
+      ...event, recordedAt: event.savedAt, savedAt: failureTime(event), kind: 'failure', label: event.reason,
+      locationLabel: event.location ? event.loc + ' (simulated GPS)' : 'GPS not captured', simulated: false
     }))).sort((a, b) => (a.savedAt ?? Infinity) - (b.savedAt ?? Infinity));
-    const plottable = rows.filter((entry) => entry.savedAt !== null && entry.savedAt >= record.startedAt && entry.savedAt <= record.endedAt);
+    const plottable = rows.filter((entry) => !entry.postTest && entry.savedAt !== null && entry.savedAt >= record.startedAt && entry.savedAt <= reviewEnd);
     const width = Math.max(720, Math.ceil(duration / 180000) * 100);
     const lanes = { error: [], evaluation: [] };
     const markers = plottable.map((entry) => {
       const position = duration === 0 ? 0 : (entry.savedAt - record.startedAt) / duration * 100;
       const x = position / 100 * width;
-      const ends = lanes[entry.kind === 'error' ? 'error' : 'evaluation'];
-      let lane = ends.findIndex((previous) => x - previous >= (entry.kind === 'error' ? 48 : 36));
+      const interactive = entry.kind === 'error' || entry.kind === 'failure';
+      const ends = lanes[interactive ? 'error' : 'evaluation'];
+      let lane = ends.findIndex((previous) => x - previous >= (interactive ? 48 : 36));
       if (lane === -1) lane = ends.length;
       ends[lane] = x;
-      return { ...entry, position, lane, elapsed: elapsed(record.startedAt, entry.savedAt) };
+      return { ...entry, position, lane, elapsed: timelineTime((entry.savedAt - record.startedAt) / 1000) };
     });
     const lineY = 30 + lanes.error.length * 48;
     const ticks = [{ label: '00:00', position: 0 }];
-    for (let ms = 180000; ms < duration; ms += 180000) ticks.push({ label: elapsed(record.startedAt, record.startedAt + ms), position: ms / duration * 100 });
-    ticks.push({ label: elapsed(record.startedAt, record.endedAt), position: 100 });
+    for (let ms = 180000; ms < duration; ms += 180000) ticks.push({ label: timelineTime(ms / 1000), position: ms / duration * 100 });
+    const endLabel = timelineTime(duration / 1000);
+    if (ticks.length > 1 && ticks[ticks.length - 1].label === endLabel) ticks[ticks.length - 1].position = 100;
+    else ticks.push({ label: endLabel, position: 100 });
     return {
-      rows, markers: markers.map((entry) => ({ ...entry, top: entry.kind === 'error' ? lineY - 48 * (entry.lane + 1) : lineY + entry.lane * 32 })),
-      ticks, lineY, width, height: lineY + Math.max(1, lanes.evaluation.length) * 32 + 64,
-      tickTop: lineY + Math.max(1, lanes.evaluation.length) * 32 + 10,
+      rows, markers: markers.map((entry) => ({ ...entry, top: entry.kind === 'error' || entry.kind === 'failure' ? lineY - 48 * entry.lane : lineY + (entry.lane + 1) * 32 })),
+      ticks, lineY, width, height: lineY + Math.max(1, lanes.evaluation.length) * 32 + 76,
+      tickTop: lineY + Math.max(1, lanes.evaluation.length) * 32 + 22,
       unplottedCount: rows.length - plottable.length,
       scored: evaluations.filter((point) => point.status === 'scored').length,
       skipped: evaluations.filter((point) => point.status === 'skipped').length
@@ -224,10 +286,13 @@
   }
   function submit(record) {
     validate(record);
-    if (record.endedAt === null) throw new Error('End the road test before submitting it.');
     if (record.submission) throw new Error('The test has already been submitted.');
+    if (record.endedAt === null) {
+      if (!record.reviewAt) throw new Error('Open the road test review before submitting it.');
+      record = end(record);
+    }
     const outcome = record.events.some((event) => event.type === 'automatic-failure') ? 'fail' : 'pass';
-    const payload = { ...record.handoff.payload, errors: record.saved, events: record.events, totalErrorPoints: totalPoints(record.saved) };
+    const payload = { ...record.handoff.payload, errors: record.saved, events: record.events, annotations: record.annotations || [], totalErrorPoints: totalPoints(record.saved) };
     return write({ ...record, submission: { mode: 'mock', status: 'saved-locally', submittedAt: Date.now(), payload, outcome } });
   }
   function discard() {
@@ -240,8 +305,8 @@
     }
   }
   window.DTIRoadTest = {
-    rubric, elements, safetyLabels, identity, manualFailureReasons, stopFailureReason,
-    create, read, write, makeLines, makeReviewLine, confirmReviewStopFailure, end, assertActive, stopConfirmationRequired, elapsed,
+    rubric, elements, safetyLabels, identity, examinerName, manualFailureReasons, stopFailureReason,
+    create, read, write, validate, addNote, makeLines, makeReviewLine, updateOriginalNote, confirmReviewStopFailure, end, assertActive, stopConfirmationRequired, isEarlyTermination, elapsed, timelineTime,
     calculateResult, prepareReview, reviewData, submit, discard,
     formatDate: (timestamp) => timestamp === null ? 'Not captured' : new Date(timestamp).toLocaleDateString('en-US', { month: '2-digit', day: '2-digit', year: 'numeric' }),
     formatTime: (timestamp) => timestamp === null ? 'Not captured' : new Date(timestamp).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true })

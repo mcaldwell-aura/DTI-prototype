@@ -18,7 +18,8 @@
     { id: 'east-loop', name: 'East Demo Loop', minutes: 19, miles: 4.6, testType: 'nc', siteId: 'east-demo', enabled: true, variant: 'b' },
     { id: 'commercial-loop', name: 'Commercial Practice Loop', minutes: 30, miles: 8.2, testType: 'commercial', siteId: 'west-phoenix', enabled: true, variant: 'a' }
   ];
-  const eligibleRoutes = routes.filter((route) => route.enabled && route.testType === context.testType && route.siteId === context.siteId);
+  const eligibleRoutes = routes.filter((route) => route.enabled && route.testType === context.testType && route.siteId === context.siteId)
+    .map((route) => ({ ...route, endLocation: { latitude: 33.4884, longitude: -112.1494, simulated: true } }));
   const scopeFor = (query) => {
     return JSON.stringify([
       query.get('testId') || 'DTI-1042',
@@ -60,4 +61,34 @@
       window.sessionStorage.setItem(storageKey, JSON.stringify({ routeId, testType: context.testType, siteId: context.siteId }));
     }
   };
+  const demoStart = params.get('demoStart');
+  const demoKey = 'dtiDemoEntry:' + testScope;
+  if (params.get('testId')?.startsWith('DEMO-') && demoStart) {
+    try {
+      if (window.sessionStorage.getItem(demoKey) === null) {
+        if (['camera', 'road', 'review'].includes(demoStart)) window.DTIRouteSession.save('west-loop-a');
+        if (['acknowledgement', 'session', 'checks', 'route', 'camera', 'road', 'review'].includes(demoStart)) {
+          window.sessionStorage.setItem(fieldsKey('Customer Information'), JSON.stringify({ customerInformationVerified: true, photoCaptured: true }));
+        }
+        if (demoStart === 'paused') {
+          const now = Date.now();
+          window.sessionStorage.setItem(window.DTIRouteSession.instanceKey, JSON.stringify({
+            testId: params.get('testId'), testType: context.testType, customerId: params.get('customerId'),
+            status: 'Paused', createdAt: now, pausedAt: now, pauseScreen: 'Customer Information',
+            verificationQuery: params.toString()
+          }));
+        }
+        window.sessionStorage.setItem(demoKey, 'initialized');
+      }
+    } catch (error) {
+      if (typeof document === 'undefined') throw error;
+      document.addEventListener('DOMContentLoaded', () => {
+        const message = document.createElement('div');
+        message.setAttribute('role', 'alert');
+        message.style.cssText = 'position:fixed;z-index:1000;top:0;left:0;right:0;padding:16px;background:#a40000;color:white;font:16px sans-serif';
+        message.textContent = 'Unable to prepare demo data. Check browser storage and reopen the screen from the index.';
+        document.body.appendChild(message);
+      });
+    }
+  }
 })();

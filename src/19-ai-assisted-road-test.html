@@ -158,12 +158,12 @@
       </div>
 
       <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-10)">
-        <a href="07-road-test.html" style="height: 56px; border-radius: 10px; border: 2px solid var(--color-indigo); color: var(--color-indigo); display: flex; align-items: center; justify-content: center; gap: var(--space-8); font-weight: 700; font-size: 15px; text-decoration: none">
+        <a href="{{roadUrl}}" style="height: 56px; border-radius: 10px; border: 2px solid var(--color-indigo); color: var(--color-indigo); display: flex; align-items: center; justify-content: center; gap: var(--space-8); font-weight: 700; font-size: 15px; text-decoration: none">
           <svg width="18" height="18" sc-camel-view-box="0 0 24 24" fill="none" stroke="var(--color-indigo)" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Report error</a>
         <button style="height: 56px; border-radius: 10px; border: 1px solid var(--color-line-dark); background: var(--color-white); color: var(--color-charcoal); font: 600 15px var(--font-sans)">Manual takeover</button>
         <button style="height: 56px; border-radius: 10px; border: none; background: var(--color-red); color: var(--color-white); font: 700 15px var(--font-sans); display: flex; align-items: center; justify-content: center; gap: var(--space-8)">
           <svg width="18" height="18" sc-camel-view-box="0 0 24 24" fill="none" stroke="var(--color-white)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l9 16H3z"></path><path d="M12 10v4M12 17h.01"></path></svg>Automatic failure</button>
-        <a href="08-review-and-submit.html" style="height: 56px; border-radius: 10px; background: var(--color-background); color: var(--color-charcoal); display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 15px; text-decoration: none; border: 1px solid var(--color-line)">End test · review</a>
+        <a href="{{reviewUrl}}" style="height: 56px; border-radius: 10px; background: var(--color-background); color: var(--color-charcoal); display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 15px; text-decoration: none; border: 1px solid var(--color-line)">End test · review</a>
       </div>
     </section>
   </main>
@@ -172,6 +172,11 @@
 <script type="text/x-dc" data-dc-script="" data-props="{&quot;showScore&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true},&quot;$preview&quot;:{&quot;width&quot;:1280,&quot;height&quot;:800}}">
 class Component extends DCLogic {
   renderVals() {
+    const params = new URLSearchParams(window.location.search);
+    const demoQuery = params.get('demoStart') && params.get('testId')?.startsWith('DEMO-') ? params : null;
+    const roadUrl = '07-road-test.html' + (demoQuery ? '?' + demoQuery : '');
+    if (demoQuery) demoQuery.set('demoStart', 'review');
+    const reviewUrl = '08-review-and-submit.html' + (demoQuery ? '?' + demoQuery : '');
     const defs = [
       ['forward', 'Forward stop'], ['yield', 'Fails to yield'], ['signal', 'Signaling'], ['brakes', 'Improper use of brakes'],
       ['lane', 'Choice of proper lane'], ['waits', 'Waits too long'], ['slow', 'Too slow'], ['turn', 'Improper turn']
@@ -217,7 +222,7 @@ class Component extends DCLogic {
     const pendingCount = ai.filter((d) => !dec[d.id]).length;
     const errors = log.length;
     return {
-      elements, errors, detections,
+      elements, errors, detections, roadUrl, reviewUrl,
       score: 100 - errors * 2,
       showScore: this.props.showScore ?? true,
       yes: true,

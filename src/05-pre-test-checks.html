@@ -195,6 +195,16 @@ class Component extends DCLogic {
             status: saved.status && typeof saved.status === 'object' ? saved.status : {},
             registration: saved.registration === true, insurance: saved.insurance === true
           };
+        } else {
+          const params = new URLSearchParams(window.location.search);
+          const demoKey = 'dtiDemoChecks:' + session.checksKey;
+          if (params.get('testId')?.startsWith('DEMO-') && ['checks', 'route', 'camera', 'road', 'review'].includes(params.get('demoStart'))
+            && window.sessionStorage.getItem(demoKey) === null) {
+            const status = Object.fromEntries(window.DTIPreTestChecks.checklists.flatMap((section) => section.items.map(([id]) => [id, 'pass'])));
+            this.saved = { status, registration: true, insurance: true };
+            window.sessionStorage.setItem(preTestKey, JSON.stringify({ ...this.saved, savedAt: Date.now() }));
+            window.sessionStorage.setItem(demoKey, 'initialized');
+          }
         }
       } catch (error) {
         this.loadError = 'Saved pre-test checks could not be loaded. Complete the checks again.';

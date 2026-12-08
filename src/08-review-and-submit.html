@@ -17,6 +17,7 @@
   .review-header { display: flex; min-height: 72px; flex-shrink: 0; align-items: center; justify-content: space-between; gap: var(--space-16); padding: 0 var(--space-24); border-bottom: 1px solid var(--color-line); background: var(--color-white); }
   .review-header h1 { margin: 0 0 var(--space-4); font-size: 19px; }
   .review-header p { margin: 0; color: var(--color-slate); font-size: 13px; }
+  .review-header a { display: inline-flex; min-height: 44px; align-items: center; padding: 0 var(--space-12); }
   .review-status { padding: var(--space-8) var(--space-12); border-radius: 15px; background: var(--color-off-white-alt); color: var(--color-slate-dark); font-size: 13px; font-weight: 600; }
   .review-body { display: grid; min-height: 0; flex: 1; grid-template-columns: 280px minmax(0, 1fr); gap: var(--space-20); padding: var(--space-24); }
   .review-column { display: flex; min-height: 0; flex-direction: column; gap: var(--space-16); }
@@ -38,7 +39,9 @@
   .evidence-count { font-size: 14px; font-weight: 600; color: var(--color-red); white-space: nowrap; }
   .evidence-entry { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; align-items: start; gap: var(--space-12); padding: var(--space-14) 0; border-top: 1px solid var(--color-line); }
   .evidence-label { font-size: 14px; line-height: 1.5; }
+  .evidence-points { margin-left: var(--space-8); color: var(--color-red); font-weight: 700; }
   .evidence-metadata, .entry-time { margin-top: var(--space-6); color: var(--color-slate); font-size: 12px; line-height: 1.5; }
+  .evidence-note { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .entry-time { margin-top: 0; white-space: nowrap; font-family: var(--font-mono); }
   .evidence-entry-actions { display: flex; align-items: center; gap: var(--space-12); }
   .demo-submit { width: 100%; min-height: 52px; margin-top: var(--space-16); border: 0; border-radius: 12px; background: var(--color-indigo); color: var(--color-white); font: 700 15px var(--font-sans); cursor: pointer; }
@@ -50,14 +53,16 @@
   .save-error { padding: var(--space-12); border: 1px solid var(--color-red); border-radius: 12px; color: var(--color-red); font-size: 13px; line-height: 1.5; }
   button:focus-visible, a:focus-visible { outline: 3px solid var(--color-indigo-light); outline-offset: var(--space-2); }
   .timeline-card { flex-shrink: 0; }
-  .timeline-heading { display: flex; align-items: center; justify-content: space-between; gap: var(--space-16); }
-  .timeline-heading h2 { margin: 0; font-size: 16px; }
+  .timeline-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-16); }
+  .timeline-heading h2 { margin: var(--space-4) 0 0; color: var(--color-slate); font-size: 13px; }
+  .timeline-duration { font-size: 16px; }
   .timeline-legend { display: flex; align-items: center; gap: var(--space-12); font-size: 11px; color: var(--color-slate); }
   .legend-item { display: inline-flex; align-items: center; gap: var(--space-6); white-space: nowrap; }
   .point-icon { display: inline-flex; box-sizing: border-box; width: 28px; height: 28px; flex-shrink: 0; align-items: center; justify-content: center; border: 2px solid var(--color-indigo); border-radius: 50%; background: var(--color-indigo); color: var(--color-white); font: 700 12px var(--font-sans); }
   .point-icon.skipped { border-style: dotted; background: transparent; color: var(--color-indigo); }
-  .error-icon { display: inline-flex; width: 28px; height: 28px; align-items: center; justify-content: center; box-sizing: border-box; padding-top: var(--space-4); background: var(--color-orange); color: var(--color-charcoal); clip-path: polygon(50% 0, 100% 100%, 0 100%); font-weight: 700; }
-  .error-diamond { display: inline-block; width: 14px; height: 14px; box-sizing: border-box; transform: rotate(45deg); border: 1px solid var(--color-amber); background: var(--color-orange); }
+  .error-icon { display: inline-flex; width: 28px; height: 28px; align-items: center; justify-content: center; box-sizing: border-box; padding-top: var(--space-4); background: var(--color-yellow); color: var(--color-charcoal); clip-path: polygon(50% 0, 100% 100%, 0 100%); font-weight: 700; }
+  .error-diamond { display: inline-block; width: 14px; height: 14px; box-sizing: border-box; transform: rotate(45deg); border: 1px solid var(--color-amber); background: var(--color-yellow); }
+  .failure-icon { display: inline-flex; width: 20px; height: 20px; align-items: center; justify-content: center; border-radius: 50%; background: var(--color-red); color: var(--color-white); font: 700 16px var(--font-sans); }
   .timeline-legend .point-icon { width: 20px; height: 20px; font-size: 10px; }
   .timeline-scroll { max-height: 240px; overflow: auto; margin-top: var(--space-12); }
   .timeline-canvas { position: relative; margin: 0 var(--space-28); }
@@ -82,13 +87,41 @@
   .error-details-heading { display: flex; align-items: center; gap: var(--space-12); }
   .error-details-close { min-width: 44px; min-height: 44px; flex-shrink: 0; border: 1px solid var(--color-line); border-radius: 10px; background: var(--color-white); color: var(--color-slate-dark); font-size: 24px; cursor: pointer; }
   .error-details-body { min-height: 0; overflow-y: auto; padding: var(--space-24); }
-  .error-details-fields { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: var(--space-16); margin: 0; font-size: 15px; line-height: 1.5; }
+  .error-details-fields { display: grid; grid-template-columns: 135px minmax(0, 1fr); gap: var(--space-8) var(--space-16); margin: 0; font-size: 15px; line-height: 1.5; }
   .error-details-fields dt { color: var(--color-slate); }
   .error-details-fields dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
   .error-details-body h3 { margin: var(--space-24) 0 var(--space-12); font-size: 16px; }
-  .error-details-note { margin: 0; padding: var(--space-16); border-radius: 10px; background: var(--color-off-white); font-size: 15px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .error-details-note { margin: 0; font-size: 15px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
   .error-details-body .review-note { margin-top: var(--space-24); }
-  .error-details-footer { justify-content: flex-end; border-top: 1px solid var(--color-line); }
+  .error-details-footer { border-top: 1px solid var(--color-line); }
+  .detail-footer-note { max-width: 360px; color: var(--color-slate); font-size: 12px; line-height: 1.4; }
+  .detail-footer-actions { display: flex; gap: var(--space-8); }
+  .details-button:disabled { border-color: var(--color-line); background: var(--color-off-white-alt); color: var(--color-slate); cursor: default; }
+  .severity-badge { padding: var(--space-4) var(--space-8); border-radius: 8px; background: var(--color-amber-light); color: var(--color-amber-dark); font-size: 12px; font-weight: 700; white-space: nowrap; }
+  .event-detail-dialog { width: 1060px; height: 680px; }
+  .event-detail-layout { display: grid; min-height: 0; flex: 1; grid-template-columns: 480px minmax(0, 1fr); }
+  .detail-map { position: relative; min-height: 0; overflow: hidden; }
+  .detail-map .sc-host, .detail-map .sc-host > [role="img"] { width: 100% !important; height: 100% !important; }
+  .detail-map .map-content + div, .detail-map button { display: none !important; }
+  .event-location { position: absolute; z-index: 10; left: 18%; top: 80%; width: 20px; height: 20px; box-sizing: border-box; transform: translate(-50%, -50%); border: 3px solid var(--color-white); border-radius: 50%; background: var(--color-yellow); box-shadow: 0 0 0 2px var(--color-amber); }
+  .event-location.failure { background: var(--color-red); box-shadow: 0 0 0 2px var(--color-red-dark); }
+  .detail-map-caption { position: absolute; z-index: 11; right: var(--space-12); bottom: var(--space-12); left: var(--space-12); margin: 0; padding: var(--space-8) var(--space-12); border-radius: 8px; background: var(--color-white); color: var(--color-slate); font-size: 12px; }
+  .event-detail-content { display: flex; min-height: 0; flex-direction: column; overflow-y: auto; padding: var(--space-24); }
+  .event-detail-content h3 { margin: var(--space-20) 0 var(--space-8); font-size: 16px; }
+  .event-detail-content #open-event-video { align-self: flex-start; margin-top: var(--space-16); }
+  .detail-note { margin-top: var(--space-8); padding: var(--space-12); border-radius: 10px; background: var(--color-off-white); }
+  .detail-note-meta { margin-top: var(--space-4); color: var(--color-slate); font-size: 12px; }
+  .detail-note-editor { margin-top: auto; padding-top: var(--space-16); }
+  .detail-note-editor h3 { margin-top: 0; }
+  .detail-note-input { box-sizing: border-box; width: 100%; min-height: 90px; padding: var(--space-12); border: 1px solid var(--color-line-dark); border-radius: 8px; font: 15px var(--font-sans); }
+  .detail-counter { margin-top: var(--space-4); text-align: right; color: var(--color-slate); font-size: 12px; }
+  .event-detail-dialog .error-details-footer { justify-content: flex-end; }
+  .event-detail-dialog .detail-footer-note { max-width: none; margin-right: auto; }
+  .video-overlay { z-index: 60; }
+  .video-dialog { width: 660px; }
+  .video-placeholder { display: flex; min-height: 240px; align-items: center; justify-content: center; border-radius: 10px; background: var(--color-charcoal); color: var(--color-white); text-align: center; }
+  .video-controls { display: flex; align-items: center; justify-content: center; gap: var(--space-12); margin-top: var(--space-16); }
+  .video-clock { text-align: center; font: 600 14px var(--font-mono); }
   .result-heading { display: flex; flex: 1; align-items: center; gap: var(--space-16); }
   .result-close { display: grid; width: 44px; height: 44px; place-items: center; border: 1px solid var(--color-line); border-radius: 10px; background: var(--color-white); color: var(--color-charcoal); font-size: 24px; cursor: pointer; }
   .result-name { flex: 1; min-width: 0; }
@@ -117,7 +150,7 @@
 <x-dc>
 <div class="review-screen">
   <header class="review-header">
-    <sc-if value="{{isReview}}"><div><h1>Review road test</h1><p>{{summary}}</p></div><span class="review-status">{{statusLabel}}</span></sc-if>
+    <sc-if value="{{isReview}}"><div><h1>Review road test</h1><p>{{summary}}</p></div><sc-if value="{{isActiveReview}}"><a href="{{roadTestUrl}}">Return to road test</a></sc-if><span class="review-status">{{statusLabel}}</span></sc-if>
     <sc-if value="{{isResult}}">
       <div class="result-heading">
         <button type="button" class="result-close" aria-label="Close result and return home" sc-camel-on-click="{{closeResult}}">&times;</button>
@@ -142,6 +175,7 @@
             <dt>Test date</dt><dd>{{testDate}}</dd>
             <dt>Start time</dt><dd>{{startTime}}</dd>
             <dt>End time</dt><dd id="review-end-time">{{endTime}}</dd>
+            <sc-if value="{{hasReviewTimestamp}}"><dt>Review timestamp</dt><dd>{{reviewTimestamp}}</dd></sc-if>
             <dt>Duration</dt><dd>{{duration}}</dd>
             <sc-if value="{{hasCancelReason}}"><dt>Cancel reason</dt><dd>{{cancelReason}}</dd></sc-if>
           </dl>
@@ -172,11 +206,12 @@
       <div class="review-column">
         <section class="review-card timeline-card" aria-label="Test Timeline">
           <div class="timeline-heading">
-            <h2>Test Timeline · {{duration}}</h2>
+            <div><strong class="timeline-duration">Road Test Duration - {{timelineDuration}}</strong><h2>Test Timeline</h2></div>
             <div class="timeline-legend" aria-label="Timeline legend">
               <span class="legend-item"><span class="point-icon" aria-hidden="true">1</span>Evaluation Point</span>
               <span class="legend-item"><span class="point-icon skipped" aria-hidden="true">2</span>Skipped</span>
               <span class="legend-item"><span class="error-diamond" aria-hidden="true"></span>Error</span>
+              <span class="legend-item"><span class="failure-icon" aria-hidden="true">&times;</span>Automatic failure</span>
             </div>
           </div>
           <div class="timeline-scroll" tabindex="0" aria-label="Road test event timeline; scroll to see all markers">
@@ -185,13 +220,14 @@
               <sc-for list="{{markers}}" as="marker">
                 <div class="timeline-connector" style="{{marker.connectorStyle}}"></div>
                 <sc-if value="{{marker.isError}}"><button type="button" class="timeline-marker timeline-error-button" id="{{marker.triggerId}}" style="{{marker.style}}" title="{{marker.description}}" aria-label="{{marker.detailsLabel}}" aria-haspopup="dialog" sc-camel-on-click="{{marker.openDetails}}"><span class="error-diamond" aria-hidden="true"></span></button></sc-if>
+                <sc-if value="{{marker.isFailure}}"><button type="button" class="timeline-marker timeline-error-button" id="{{marker.triggerId}}" style="{{marker.style}}" title="{{marker.description}}" aria-label="{{marker.detailsLabel}}" aria-haspopup="dialog" sc-camel-on-click="{{marker.openDetails}}"><span class="failure-icon" aria-hidden="true">&times;</span></button></sc-if>
                 <sc-if value="{{marker.isEvaluation}}"><span class="timeline-marker" style="{{marker.style}}" title="{{marker.description}}" aria-label="{{marker.description}}"><span class="{{marker.iconClass}}">{{marker.number}}</span></span></sc-if>
               </sc-for>
               <sc-for list="{{ticks}}" as="tick"><span class="timeline-tick" style="{{tick.style}}">{{tick.label}}</span></sc-for>
             </div>
           </div>
-          <p class="timeline-caption">Select an error diamond to view details. Evaluation points and skip reasons are simulated examples, not examiner-recorded evidence.</p>
-          <sc-if value="{{hasUnplotted}}"><p class="timeline-caption">{{unplottedCount}} entries have missing or out-of-range timestamps and cannot be placed on the timeline.</p></sc-if>
+          <p class="timeline-caption">Select an error or automatic failure to view details. Evaluation points and skip reasons are simulated examples, not examiner-recorded evidence.</p>
+          <sc-if value="{{hasUnplotted}}"><p class="timeline-caption">{{unplottedCount}} entries do not have a known time during the road test and cannot be placed on the timeline.</p></sc-if>
         </section>
         <section class="review-card evidence" aria-labelledby="evidence-title">
           <div class="evidence-header"><h2 id="evidence-title">Test Errors</h2><div class="evidence-actions"><span class="evidence-count" id="test-errors-count">{{errorCountLabel}}</span><sc-if value="{{isReview}}"><button type="button" id="add-review-error" class="details-button primary-details-button" aria-haspopup="dialog" sc-camel-on-click="{{addError}}">Add Error</button></sc-if></div></div>
@@ -199,12 +235,14 @@
             <sc-if value="{{noRows}}"><p>No errors recorded.</p></sc-if>
             <sc-for list="{{rows}}" as="entry">
               <div class="evidence-entry">
-                <div aria-label="Examiner-recorded error"><span class="error-icon" aria-hidden="true">!</span></div>
+                <sc-if value="{{entry.isError}}"><div aria-label="Examiner-recorded error"><span class="error-icon" aria-hidden="true">!</span></div></sc-if>
+                <sc-if value="{{entry.isFailure}}"><div aria-label="Automatic failure"><span class="failure-icon" aria-hidden="true">&times;</span></div></sc-if>
                 <div>
-                  <div class="evidence-label"><strong>{{entry.label}}</strong></div>
+                  <div class="evidence-label"><strong>{{entry.section}} - {{entry.name}}</strong><sc-if value="{{entry.hasPoints}}"><span class="evidence-points">{{entry.pointsLabel}}</span></sc-if></div>
                   <div class="evidence-metadata">{{entry.locationLabel}}</div>
+                  <sc-if value="{{entry.hasNote}}"><div class="evidence-metadata evidence-note" title="{{entry.note}}">{{entry.note}}</div></sc-if>
                 </div>
-                <div class="evidence-entry-actions"><time class="entry-time">{{entry.timestamp}}</time><sc-if value="{{isReview}}"><button type="button" id="{{entry.editId}}" class="details-button" aria-label="{{entry.editLabel}}" aria-haspopup="dialog" sc-camel-on-click="{{entry.edit}}">Edit</button></sc-if></div>
+                <div class="evidence-entry-actions"><time class="entry-time">{{entry.timestamp}}</time><button type="button" id="{{entry.triggerId}}" class="details-button" aria-label="{{entry.actionLabel}}" aria-haspopup="dialog" sc-camel-on-click="{{entry.openDetails}}">{{entry.actionText}}</button></div>
               </div>
             </sc-for>
           </div>
@@ -224,7 +262,6 @@
           </select>
           <label for="review-error-note">Note (optional)</label>
           <textarea id="review-error-note" value="{{editorNote}}" sc-camel-on-change="{{changeEditorNote}}"></textarea>
-          <sc-if value="{{addingError}}"><label for="review-error-time">Time on test clock (mm:ss or hh:mm:ss)</label><input id="review-error-time" type="text" inputmode="numeric" placeholder="00:00" value="{{editorTime}}" sc-camel-on-change="{{changeEditorTime}}"></sc-if>
           <sc-if value="{{showEditorError}}"><div class="save-error" role="alert">{{editorError}}</div></sc-if>
           <sc-if value="{{confirmStopFailure}}"><div class="review-note" role="alert">Two full-stop failures require an automatic failure. Confirm to save this error and record the failure.</div></sc-if>
         </div>
@@ -234,24 +271,57 @@
   </sc-if>
   <sc-if value="{{showErrorDetails}}">
     <div class="error-details-overlay">
-      <section class="error-details-dialog" role="dialog" aria-modal="true" aria-labelledby="error-details-title">
+      <section class="error-details-dialog event-detail-dialog" role="dialog" aria-modal="true" aria-labelledby="error-details-title">
         <header class="error-details-header">
-          <div class="error-details-heading"><span class="error-diamond" aria-hidden="true"></span><h2 id="error-details-title">{{errorDetails.label}}</h2></div>
+          <div class="error-details-heading">
+            <sc-if value="{{errorDetails.isError}}"><span class="error-diamond" aria-hidden="true"></span></sc-if>
+            <sc-if value="{{errorDetails.isFailure}}"><span class="failure-icon" aria-hidden="true">&times;</span></sc-if>
+            <h2 id="error-details-title">{{errorDetails.label}}</h2><span class="severity-badge">{{errorDetails.severity}}</span>
+          </div>
           <button type="button" class="error-details-close" aria-label="Close error details" sc-camel-on-click="{{closeErrorDetails}}">&times;</button>
         </header>
-        <div class="error-details-body">
+        <div class="event-detail-layout">
+          <div class="detail-map" aria-label="Illustrative route map">
+            <dc-import name="RouteMap" active="0" show-vehicle="{{no}}" show-device-location="{{no}}" show-route="{{hasDetailRoute}}" route-variant="{{detailRouteVariant}}" route-name="{{detailRouteName}}" site-name="{{detailSiteName}}" w="480" h="520" hint-size="480px,520px"></dc-import>
+            <sc-if value="{{errorDetails.showLocationMarker}}"><span class="{{errorDetails.locationClass}}" role="img" aria-label="{{errorDetails.locationMarkerLabel}}"></span></sc-if>
+            <p class="detail-map-caption">{{errorDetails.mapCaption}}</p>
+          </div>
+          <div class="event-detail-content">
           <dl class="error-details-fields">
-            <dt>Section</dt><dd>{{errorDetails.section}}</dd>
-            <dt>Error points</dt><dd>{{errorDetails.points}}</dd>
-            <dt>Test clock</dt><dd>{{errorDetails.elapsed}}</dd>
-            <dt>Recorded at</dt><dd>{{errorDetails.timestamp}}</dd>
+            <dt>Name</dt><dd>{{errorDetails.label}}</dd>
+            <dt>Where</dt><dd>{{errorDetails.where}}</dd>
+            <dt>Video timestamp</dt><dd>{{errorDetails.videoTimestamp}} <span style="font-weight: 400">{{errorDetails.timestamp}}</span></dd>
             <dt>GPS recorded</dt><dd>{{errorDetails.location}}</dd>
           </dl>
-          <h3>Recorded note</h3>
-          <p class="error-details-note">{{errorDetails.note}}</p>
-          <div class="review-note">Video is mocked in this prototype. No recording is available for playback.</div>
+          <button type="button" id="open-event-video" class="details-button" disabled="{{errorDetails.noVideoTime}}" aria-haspopup="dialog" sc-camel-on-click="{{openVideo}}">&#9654; Open video at {{errorDetails.elapsed}}</button>
+          <h3>Notes</h3>
+          <sc-if value="{{errorDetails.hasOriginalNote}}"><div class="detail-note"><p class="error-details-note">{{errorDetails.note}}</p><div class="detail-note-meta">{{errorDetails.originalNoteMetadata}}</div></div></sc-if>
+          <sc-for list="{{errorDetails.notes}}" as="note"><div class="detail-note"><p class="error-details-note">{{note.text}}</p><div class="detail-note-meta">{{note.metadata}}</div></div></sc-for>
+          <sc-if value="{{errorDetails.noNotes}}"><p>No notes recorded.</p></sc-if>
+          <sc-if value="{{isReview}}"><div class="detail-note-editor">
+            <h3><label for="detail-add-note">Add Note</label></h3>
+            <textarea id="detail-add-note" class="detail-note-input" maxlength="256" value="{{detailNote}}" sc-camel-on-input="{{changeDetailNote}}"></textarea>
+            <div class="detail-counter">{{detailNoteCount}} / 256</div>
+            <sc-if value="{{showDetailError}}"><p class="save-error" role="alert">{{detailError}}</p></sc-if>
+          </div></sc-if>
+          </div>
         </div>
-        <footer class="error-details-footer"><button type="button" class="details-button" sc-camel-on-click="{{closeErrorDetails}}">Close</button></footer>
+        <footer class="error-details-footer">
+          <sc-if value="{{isReview}}"><span class="detail-footer-note">Notes are saved with the error, your name, and the time. The original error record isn't changed</span></sc-if>
+          <div class="detail-footer-actions"><button type="button" class="details-button" sc-camel-on-click="{{closeErrorDetails}}">Close</button><sc-if value="{{isReview}}"><button type="button" class="details-button primary-details-button" disabled="{{cannotAddDetailNote}}" sc-camel-on-click="{{addDetailNote}}">Add Note</button></sc-if></div>
+        </footer>
+      </section>
+    </div>
+  </sc-if>
+  <sc-if value="{{showVideo}}">
+    <div class="error-details-overlay video-overlay">
+      <section class="error-details-dialog video-dialog" role="dialog" aria-modal="true" aria-labelledby="video-title">
+        <header class="error-details-header"><h2 id="video-title">Test video</h2><button type="button" class="error-details-close" aria-label="Close video" sc-camel-on-click="{{closeVideo}}">&times;</button></header>
+        <div class="error-details-body">
+          <div class="video-placeholder">Simulated video<br>No recording is available in this prototype.</div>
+          <p class="video-clock">{{videoClock}} / {{videoDuration}}</p>
+          <div class="video-controls"><button type="button" class="details-button" sc-camel-on-click="{{rewindVideo}}">Rewind 10 sec</button><button type="button" class="details-button" sc-camel-on-click="{{toggleVideo}}">{{videoPlayLabel}}</button><button type="button" class="details-button" sc-camel-on-click="{{forwardVideo}}">Forward 10 sec</button></div>
+        </div>
       </section>
     </div>
   </sc-if>
@@ -259,6 +329,24 @@
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":800}}'>
 class Component extends DCLogic {
+  componentDidMount() {
+    this.videoTimer = window.setInterval(() => {
+      const now = Date.now();
+      const second = Math.floor(now / 1000);
+      if (this.exam?.endedAt === null && !this.isResult && second !== this.timelineSecond) {
+        this.timelineSecond = second;
+        this.forceUpdate();
+      }
+      if (!this.state?.showVideo || !this.state.videoPlaying) return;
+      const seconds = Math.min(this.state.videoEndSeconds, this.state.videoAnchorSeconds + Math.floor((now - this.state.videoAnchorAt) / 1000));
+      if (seconds !== this.state.videoSeconds || seconds === this.state.videoEndSeconds) {
+        this.setState({ videoSeconds: seconds, videoPlaying: seconds < this.state.videoEndSeconds });
+      }
+    }, 250);
+  }
+  componentWillUnmount() {
+    window.clearInterval(this.videoTimer);
+  }
   initializeReview() {
     this.initialized = true;
     try {
@@ -266,6 +354,15 @@ class Component extends DCLogic {
       this.isResult = params.get('result') === '1';
       this.preview = this.isResult && ['pass', 'fail', 'canceled'].includes(params.get('preview')) ? params.get('preview') : null;
       this.exam = this.preview ? null : window.DTIRoadTest.read();
+      const demoKey = 'dtiDemoReview:' + window.DTIRouteSession.roadTestStorageKey;
+      if (!this.isResult && params.get('demoStart') === 'review' && params.get('testId')?.startsWith('DEMO-')
+        && window.sessionStorage.getItem(demoKey) === null) {
+        if (!this.exam) this.exam = window.DTIRoadTest.create();
+        if (this.exam.endedAt === null && !this.exam.reviewAt) {
+          this.exam = window.DTIRoadTest.write({ ...this.exam, reviewAt: Date.now() });
+        }
+        window.sessionStorage.setItem(demoKey, 'initialized');
+      }
       this.cancel = this.preview ? null : JSON.parse(window.sessionStorage.getItem(window.DTIRouteSession.statusKey) || 'null');
       if (this.preview === 'canceled') {
         this.exam = null;
@@ -273,10 +370,18 @@ class Component extends DCLogic {
           checks: { registration: true, insurance: true, status: { 'understanding-stop': 'pass', tires: 'fail' } } };
       } else if (this.preview) {
         const model = window.DTIRoadTest;
-        const active = { ...model.create(), startedAt: Date.now() - 15 * 60 * 1000 };
-        active.saved = model.makeLines(active, [model.elements.find((element) => element.id === 'brakes')], 'Simulated example');
+        const active = { ...model.create(), routeId: window.DTIRouteSession.eligibleRoutes[0]?.id || null, startedAt: Date.now() - 15 * 60 * 1000 };
+        active.saved = model.makeLines(active, [model.elements.find((element) => element.id === 'brakes')], 'Simulated example')
+          .map((error) => ({ ...error, id: 'preview-' + this.preview + '-error' }));
         const ended = model.prepareReview(model.end(active, this.preview === 'fail' ? model.manualFailureReasons[0] : null));
-        this.exam = { ...ended, submission: { outcome: this.preview } };
+        this.previewNotesKey = 'dtiPreviewAnnotations:' + this.preview;
+        const annotations = JSON.parse(window.sessionStorage.getItem(this.previewNotesKey) || '[]');
+        this.exam = {
+          ...ended, annotations,
+          events: ended.events.map((event) => ({ ...event, id: 'preview-' + this.preview + '-' + event.type })),
+          submission: { mode: 'mock', status: 'saved-locally', submittedAt: ended.endedAt, payload: ended.handoff.payload, outcome: this.preview }
+        };
+        model.validate(this.exam);
       }
       if (this.isResult && this.exam?.submission) this.cancel = null;
       if (!this.isResult && this.exam?.submission) {
@@ -287,7 +392,7 @@ class Component extends DCLogic {
       this.loadError = true;
       return;
     }
-    if (!this.isResult && this.exam && this.exam.endedAt !== null && !this.exam.submission) {
+    if (!this.isResult && this.exam && (this.exam.endedAt !== null || this.exam.reviewAt) && !this.exam.submission) {
       if (this.exam.evaluationPoints === undefined || this.exam.result === undefined) this.saveReview();
       else this.reviewReady = true;
     }
@@ -361,32 +466,57 @@ class Component extends DCLogic {
         simulationNote: this.preview ? 'Sample cancellation; no data was saved or uploaded.' : 'Cancellation was saved locally; no data was uploaded.', checkSections
       };
     }
-    if (!record || record.endedAt === null || (isResult && !record.submission)) return { ...common, showMessage: true, missingMessage: isResult ? 'No submitted result is available for this test instance.' : 'No ended road test is available for this test instance.', summary: '', statusLabel: 'Review unavailable', roadTestUrl: session.url('07-road-test.html') };
+    if (!record || (record.endedAt === null && !record.reviewAt) || (isResult && !record.submission)) return { ...common, showMessage: true, missingMessage: isResult ? 'No submitted result is available for this test instance.' : 'No road test review is available for this test instance.', summary: '', statusLabel: 'Review unavailable', roadTestUrl: session.url('07-road-test.html') };
     const route = session.eligibleRoutes.find((item) => item.id === record.routeId);
     const failures = record.events.filter((event) => event.type === 'automatic-failure');
     const submittedOutcome = record.submission?.outcome || (failures.length ? 'fail' : 'pass');
     const data = model.reviewData(record);
-    const selectedError = record.saved.find((error) => error.id === this.state?.selectedErrorId);
+    const selectedError = data.rows.find((entry) => (entry.kind === 'error' || entry.kind === 'failure') && entry.id === this.state?.selectedErrorId);
+    const selectedNotes = selectedError ? (record.annotations || []).filter((note) => note.targetId === selectedError.id) : [];
+    const selectedLocation = selectedError?.location;
+    const locationOnMap = !!(route && selectedLocation && selectedLocation.latitude === route.endLocation.latitude && selectedLocation.longitude === route.endLocation.longitude);
+    const hasVideoTime = !!selectedError && !selectedError.postTest && selectedError.savedAt !== null
+      && selectedError.savedAt >= record.startedAt && selectedError.savedAt <= (record.endedAt ?? Date.now());
+    const detailNote = this.state?.detailNote || '';
     const errorDetails = selectedError ? {
-      label: selectedError.label, section: selectedError.source === 'safety' ? 'Basic Safety' : 'Road test',
+      label: selectedError.label, isError: selectedError.kind === 'error', isFailure: selectedError.kind === 'failure',
+      severity: selectedError.kind === 'failure' ? 'Automatic Failure' : selectedError.source === 'safety' ? 'Basic Safety'
+        : ({ 10: 'Severe', 4: 'Moderate', 2: 'Minor' }[selectedError.points] || 'Not captured'),
+      section: selectedError.source === 'safety' ? 'Basic Safety' : 'Road test',
       points: selectedError.points === null ? 'Not captured' : selectedError.points,
-      elapsed: selectedError.savedAt === null ? 'Not captured' : model.elapsed(record.startedAt, selectedError.savedAt),
-      timestamp: selectedError.savedAt === null ? 'Not captured' : model.formatDate(selectedError.savedAt) + ' · ' + model.formatTime(selectedError.savedAt),
-      location: selectedError.location ? selectedError.loc + ' (simulated GPS)' : 'Not captured',
-      note: selectedError.note || 'No note recorded.'
+      elapsed: hasVideoTime ? model.timelineTime((selectedError.savedAt - record.startedAt) / 1000) : 'Not captured',
+      videoTimestamp: hasVideoTime ? model.timelineTime((selectedError.savedAt - record.startedAt) / 1000) + ' test clock' : 'Not captured',
+      timestamp: (selectedError.recordedAt ?? selectedError.savedAt) === null ? 'Not captured' : model.formatTime(selectedError.recordedAt ?? selectedError.savedAt),
+      noVideoTime: !hasVideoTime,
+      location: selectedLocation ? selectedError.loc + ' (simulated GPS)' : 'Not captured',
+      where: 'Not captured', showLocationMarker: locationOnMap,
+      locationClass: 'event-location' + (selectedError.kind === 'failure' ? ' failure' : ''),
+      locationMarkerLabel: selectedError.kind === 'failure' ? 'Simulated automatic-failure location' : 'Simulated error location',
+      mapCaption: locationOnMap ? 'Illustrative route and simulated event location.' : 'Event location is not available on the illustrative map.',
+      note: selectedError.note || 'No note recorded.', hasOriginalNote: !!selectedError.note,
+      originalNoteMetadata: selectedError.noteAuthor && selectedError.noteSavedAt
+        ? selectedError.noteAuthor + ' · ' + model.formatDate(selectedError.noteSavedAt) + ' ' + model.formatTime(selectedError.noteSavedAt)
+        : 'Author and time not captured',
+      notes: selectedNotes.map((note) => ({ ...note, metadata: note.author + ' · ' + model.formatDate(note.savedAt) + ' ' + model.formatTime(note.savedAt) })),
+      noNotes: !selectedError.note && selectedNotes.length === 0
     } : {};
-    const detailsAction = (entry) => entry.kind === 'error' ? {
-      triggerId: 'error-marker-' + entry.id,
-      detailsLabel: 'View error details: ' + entry.label + ' at ' + model.formatTime(entry.savedAt),
-      openDetails: () => this.setState({ selectedErrorId: entry.id })
+    const detailsAction = (entry, origin = 'marker') => entry.kind === 'error' || entry.kind === 'failure' ? {
+      triggerId: (entry.kind === 'error' ? 'error-' : 'failure-') + origin + '-' + entry.id,
+      detailsLabel: 'View ' + (entry.kind === 'error' ? 'error' : 'automatic failure') + ' details: ' + entry.label + ' at ' + entry.elapsed,
+      openDetails: () => this.setState({ selectedErrorId: entry.id, detailNote: '', detailError: '', showVideo: false })
     } : {};
     const iconClass = (entry) => 'point-icon' + (entry.kind === 'skipped' ? ' skipped' : '');
-    // The list shows examiner-recorded errors only; simulated evaluation points stay on the timeline.
-    const rows = data.rows.filter((entry) => entry.kind === 'error').map((entry) => ({
-      ...entry, timestamp: model.formatTime(entry.savedAt),
-      editId: 'edit-error-' + entry.id, editLabel: 'Edit error: ' + entry.label,
-      edit: () => this.setState({ editorId: entry.id, editorElement: entry.elementId, editorNote: entry.note, editorError: '' })
-    }));
+    const rows = data.rows.filter((entry) => entry.kind === 'error' || entry.kind === 'failure')
+      .sort((a, b) => (a.recordedAt ?? a.savedAt ?? Infinity) - (b.recordedAt ?? b.savedAt ?? Infinity))
+      .map((entry) => ({
+        ...entry, ...detailsAction(entry, 'row'), isError: entry.kind === 'error', isFailure: entry.kind === 'failure',
+        section: entry.kind === 'failure' ? 'Automatic failure' : entry.source === 'safety' ? 'Basic Safety' : 'Driving & Parking',
+        name: entry.kind === 'error' && entry.source === 'safety' ? entry.label.replace(/^Basic Safety · /, '') : entry.label,
+        hasPoints: entry.kind === 'error' && entry.points !== null,
+        pointsLabel: entry.points + (entry.points === 1 ? ' point' : ' points'),
+        hasNote: !!entry.note, timestamp: model.formatTime(entry.recordedAt ?? entry.savedAt),
+        actionText: isResult ? 'View' : 'Edit', actionLabel: (isResult ? 'View' : 'Edit') + ' details: ' + entry.label
+      }));
     const editorOptions = model.elements.map((element) => ({ ...element, source: 'road' })).concat(model.safetyLabels.map((label, index) => ({ id: 'safety-' + index, label: 'Basic Safety · ' + label, points: 1, source: 'safety' })));
     const showEditor = !isResult && !!this.state?.editorId;
     const editorElement = this.state?.editorElement || editorOptions[0].id;
@@ -399,13 +529,10 @@ class Component extends DCLogic {
         const note = this.state?.editorNote || '';
         let saved;
         if (this.state.editorId === 'new') {
-          const match = /^(\d{1,2}:)?([0-5]?\d):([0-5]\d)$/.exec((this.state.editorTime || '').trim());
-          if (!match) throw new Error('Enter a valid time on the test clock.');
-          const seconds = (match[1] ? Number(match[1].slice(0, -1)) * 3600 : 0) + Number(match[2]) * 60 + Number(match[3]);
-          saved = current.saved.concat(model.makeReviewLine(current, { ...element, label: element.source === 'safety' ? model.safetyLabels[Number(element.id.slice(7))] : element.label }, note, current.startedAt + seconds * 1000));
+          saved = current.saved.concat(model.makeReviewLine(current, { ...element, label: element.source === 'safety' ? model.safetyLabels[Number(element.id.slice(7))] : element.label }, note));
         } else {
           if (!current.saved.some((error) => error.id === this.state.editorId)) throw new Error('This error is no longer available.');
-          saved = current.saved.map((error) => error.id === this.state.editorId ? { ...error, source: element.source, elementId: element.id, label: element.source === 'safety' ? model.safetyLabels[Number(element.id.slice(7))] : element.label, points: element.points, note } : error);
+          saved = current.saved.map((error) => error.id === this.state.editorId ? model.updateOriginalNote({ ...error, source: element.source, elementId: element.id, label: element.source === 'safety' ? model.safetyLabels[Number(element.id.slice(7))] : element.label, points: element.points }, note) : error);
         }
         const duplicateSafety = saved.some((error, index) => error.source === 'safety' && saved.findIndex((other) => other.source === 'safety' && other.elementId === error.elementId) !== index);
         if (duplicateSafety) throw new Error('This Basic Safety error is already recorded.');
@@ -424,15 +551,16 @@ class Component extends DCLogic {
       }
     };
     const markers = data.markers.map((entry) => ({
-      ...entry, ...detailsAction(entry), isError: entry.kind === 'error', isEvaluation: entry.kind !== 'error', iconClass: iconClass(entry),
+      ...entry, ...detailsAction(entry), isError: entry.kind === 'error', isFailure: entry.kind === 'failure', isEvaluation: entry.kind === 'scored' || entry.kind === 'skipped', iconClass: iconClass(entry),
       style: 'left:' + entry.position + '%;top:' + entry.top + 'px',
       connectorStyle: 'left:' + entry.position + '%;top:' + Math.min(data.lineY, entry.top) + 'px;height:' + Math.abs(data.lineY - entry.top) + 'px',
-      description: (entry.kind === 'error' ? 'Error' : 'Simulated evaluation point ' + entry.number + ' (' + entry.kind + ')') + ': ' + entry.label + ' at ' + entry.elapsed
+      description: (entry.kind === 'error' ? 'Error' : entry.kind === 'failure' ? 'Automatic failure' : 'Simulated evaluation point ' + entry.number + ' (' + entry.kind + ')') + ': ' + entry.label + ' at ' + entry.elapsed
     }));
     return {
       ...common, hasEnded: true, hasRoadResult: true,
       summary: record.customerName + ' · ' + record.testTypeLabel + ' · ' + (route ? route.name : 'No assigned route'),
-      statusLabel: 'Test ended · prototype review',
+      isActiveReview: !isResult && record.endedAt === null, roadTestUrl: session.url('07-road-test.html'),
+      statusLabel: record.endedAt === null ? 'Test in progress · prototype review' : 'Test ended · prototype review',
       outcome: isResult ? submittedOutcome.toUpperCase() : (failures.length ? 'Automatic fail' : 'Result pending'),
       outcomeStyle: 'color: ' + (isResult ? (submittedOutcome === 'pass' ? 'var(--color-green)' : 'var(--color-red)') : failures.length ? 'var(--color-red)' : 'var(--color-indigo)'),
       simulationNote: 'The result is simulated, not calculated by the portal.',
@@ -440,22 +568,67 @@ class Component extends DCLogic {
       errorCountLabel: record.saved.length + (record.saved.length === 1 ? ' error' : ' errors'),
       points: record.totalErrorPoints === null ? 'Not captured' : record.totalErrorPoints,
       testDate: model.formatDate(record.startedAt), startTime: model.formatTime(record.startedAt), endTime: model.formatTime(record.endedAt),
-      duration: model.elapsed(record.startedAt, record.endedAt), rows, noRows: rows.length === 0, markers,
+      hasReviewTimestamp: !!record.reviewAt, reviewTimestamp: record.reviewAt ? model.formatDate(record.reviewAt) + ' ' + model.formatTime(record.reviewAt) : '',
+      duration: model.elapsed(record.startedAt, record.endedAt ?? Date.now()),
+      timelineDuration: model.timelineTime(((record.endedAt ?? Date.now()) - record.startedAt) / 1000), rows, noRows: rows.length === 0, markers,
       showErrorDetails: !!selectedError, errorDetails,
+      no: false, hasDetailRoute: !!route, detailRouteVariant: route ? route.variant : 'a',
+      detailRouteName: route ? route.name : 'No assigned route', detailSiteName: session.context.siteName,
+      detailNote, detailNoteCount: detailNote.length, cannotAddDetailNote: !detailNote.trim() || detailNote.length > 256,
+      showDetailError: !!this.state?.detailError, detailError: this.state?.detailError || '',
+      changeDetailNote: (event) => this.setState({ detailNote: event.currentTarget.value, detailError: '' }),
+      addDetailNote: () => {
+        try {
+          if (isResult) throw new Error('Notes cannot be added from the result screen.');
+          const current = this.preview ? this.exam : model.read();
+          if (!current || !selectedError) throw new Error('This event is no longer available.');
+          const updated = model.addNote(current, selectedError.id, detailNote, model.examinerName);
+          if (this.preview) {
+            window.sessionStorage.setItem(this.previewNotesKey, JSON.stringify(updated.annotations));
+            this.exam = updated;
+          } else this.exam = model.write(updated);
+          this.setState({ selectedErrorId: null, detailNote: '', detailError: '' });
+        } catch (error) {
+          this.setState({ detailError: error.message || 'Unable to save the note. Try again.' });
+        }
+      },
+      showVideo: !!this.state?.showVideo, videoClock: model.timelineTime(this.state?.videoSeconds || 0),
+      videoDuration: model.timelineTime(this.state?.videoEndSeconds || 0), videoPlayLabel: this.state?.videoPlaying ? 'Pause' : 'Play',
+      openVideo: () => {
+        if (!hasVideoTime) return;
+        const end = Math.max(0, Math.floor(((record.endedAt ?? Date.now()) - record.startedAt) / 1000));
+        const seconds = Math.min(end, Math.max(0, Math.floor((selectedError.savedAt - record.startedAt) / 1000)));
+        this.setState({ showVideo: true, videoSeconds: seconds, videoEndSeconds: end, videoPlaying: seconds < end, videoAnchorSeconds: seconds, videoAnchorAt: Date.now() });
+      },
+      closeVideo: () => this.setState({ showVideo: false, videoPlaying: false }),
+      toggleVideo: () => {
+        if (this.state?.videoPlaying) this.setState({ videoPlaying: false });
+        else if (this.state.videoEndSeconds > 0) {
+          const seconds = this.state.videoSeconds >= this.state.videoEndSeconds ? 0 : this.state.videoSeconds;
+          this.setState({ videoSeconds: seconds, videoPlaying: true, videoAnchorSeconds: seconds, videoAnchorAt: Date.now() });
+        }
+      },
+      rewindVideo: () => {
+        const seconds = Math.max(0, this.state.videoSeconds - 10);
+        this.setState({ videoSeconds: seconds, videoAnchorSeconds: seconds, videoAnchorAt: Date.now() });
+      },
+      forwardVideo: () => {
+        const seconds = Math.min(this.state.videoEndSeconds, this.state.videoSeconds + 10);
+        this.setState({ videoSeconds: seconds, videoPlaying: seconds < this.state.videoEndSeconds && this.state.videoPlaying, videoAnchorSeconds: seconds, videoAnchorAt: Date.now() });
+      },
       showEditor, editorTitle: this.state?.editorId === 'new' ? 'Add Error' : 'Edit Error',
-      addingError: this.state?.editorId === 'new', editorTime: this.state?.editorTime || '',
+      addingError: this.state?.editorId === 'new',
       editorElement, editorNote: this.state?.editorNote || '',
       editorOptions: editorOptions.map((option) => ({ ...option, selected: option.id === editorElement })),
       showEditorError: !!this.state?.editorError, editorError: this.state?.editorError || '',
       confirmStopFailure: !!this.state?.confirmStopFailure, editorSaveLabel: this.state?.confirmStopFailure ? 'Confirm automatic failure' : 'Save error',
       editorSaveClass: 'details-button' + (this.state?.editorId === 'new' ? ' primary-details-button' : ''),
-      addError: () => this.setState({ editorId: 'new', editorElement: editorOptions[0].id, editorNote: '', editorTime: '', editorError: '', confirmStopFailure: false }),
+      addError: () => this.setState({ editorId: 'new', editorElement: editorOptions[0].id, editorNote: '', editorError: '', confirmStopFailure: false }),
       closeEditor: () => this.setState({ editorId: null, editorError: '', confirmStopFailure: false }),
       changeEditorElement: (event) => this.setState({ editorElement: event.currentTarget.value, confirmStopFailure: false }),
       changeEditorNote: (event) => this.setState({ editorNote: event.currentTarget.value }),
-      changeEditorTime: (event) => this.setState({ editorTime: event.currentTarget.value }),
       saveEditor,
-      closeErrorDetails: () => this.setState({ selectedErrorId: null }),
+      closeErrorDetails: () => this.setState({ selectedErrorId: null, detailNote: '', detailError: '', showVideo: false, videoPlaying: false }),
       canvasStyle: 'min-width:' + data.width + 'px;height:' + data.height + 'px',
       lineStyle: 'top:' + data.lineY + 'px',
       ticks: data.ticks.map((tick, index) => ({ ...tick, style: 'left:' + tick.position + '%;top:' + (data.tickTop + index % 2 * 18) + 'px' })),
@@ -479,14 +652,20 @@ class Component extends DCLogic {
   let activeDialog = null;
   let previousFocus = null;
   let openerId = '';
+  let videoOpener = null;
   document.addEventListener('click', (event) => {
     const opener = event.target.closest('[aria-haspopup="dialog"]');
     if (!opener) return;
+    if (opener.closest('.error-details-dialog')) {
+      videoOpener = opener;
+      return;
+    }
     previousFocus = opener;
     openerId = opener.id;
   }, true);
   document.addEventListener('keydown', (event) => {
-    const dialog = document.querySelector('.error-details-dialog');
+    const dialogs = document.querySelectorAll('.error-details-dialog');
+    const dialog = dialogs[dialogs.length - 1];
     if (!dialog) return;
     if (event.key === 'Escape') {
       event.preventDefault();
@@ -494,7 +673,7 @@ class Component extends DCLogic {
       close.click();
     }
     if (event.key === 'Tab') {
-      const buttons = dialog.querySelectorAll('button, select, textarea, input');
+      const buttons = dialog.querySelectorAll('button:not(:disabled), select:not(:disabled), textarea:not(:disabled), input:not(:disabled)');
       const first = buttons[0], last = buttons[buttons.length - 1];
       if (!dialog.contains(document.activeElement) || (!event.shiftKey && document.activeElement === last) || (event.shiftKey && document.activeElement === first)) {
         event.preventDefault();
@@ -503,16 +682,21 @@ class Component extends DCLogic {
     }
   });
   new MutationObserver(() => {
-    const dialog = document.querySelector('.error-details-dialog');
+    const dialogs = document.querySelectorAll('.error-details-dialog');
+    const dialog = dialogs[dialogs.length - 1];
     if (dialog === activeDialog) return;
     document.querySelectorAll('.review-header, .review-body').forEach((element) => { element.inert = !!dialog; });
+    if (dialogs.length > 1) dialogs[0].inert = true;
+    else if (dialog) dialog.inert = false;
     if (dialog) {
-      dialog.querySelector('button').focus();
+      if (activeDialog?.classList.contains('video-dialog') && videoOpener?.isConnected) videoOpener.focus();
+      else dialog.querySelector('button:not(:disabled)')?.focus();
     } else {
       const opener = document.getElementById(openerId) || previousFocus;
       if (opener?.isConnected) opener.focus();
       previousFocus = null;
       openerId = '';
+      videoOpener = null;
     }
     activeDialog = dialog;
   }).observe(document.body, { childList: true, subtree: true });

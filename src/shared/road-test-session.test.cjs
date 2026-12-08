@@ -19,6 +19,8 @@ function harness(search = '?testId=rubric-test', storage = new Map()) {
     DTIConnection: { connected: () => true },
     crypto: { randomUUID },
     sessionStorage: {
+      get length() { return storage.size; },
+      key: (index) => Array.from(storage.keys())[index] ?? null,
       getItem: (key) => storage.get(key) ?? null,
       setItem: (key, value) => {
         if (failWrites) throw new Error('Mock storage write failure');
@@ -31,7 +33,7 @@ function harness(search = '?testId=rubric-test', storage = new Map()) {
     }
   };
   const context = vm.createContext({ window, URLSearchParams, Date: Clock, DCLogic: Logic });
-  for (const file of ['route-session.js', 'road-test-session.js', 'test-actions.js', 'motion-alert.js', 'pre-test-checks.js']) {
+  for (const file of ['route-session.js', 'road-test-session.js', 'customer-lookup.js', 'test-actions.js', 'motion-alert.js', 'pre-test-checks.js']) {
     vm.runInContext(readFileSync(join(__dirname, file), 'utf8'), context);
   }
   const preTestHtml = readFileSync(join(__dirname, '..', '05-pre-test-checks.html'), 'utf8');
@@ -436,7 +438,7 @@ test('the second full-stop occurrence prompts confirmation, persists on cancel, 
   assert.equal(h.component('08-review-and-submit.html').renderVals().outcome, 'Automatic fail');
 });
 
-test('normal ending requires confirmation only, records an official end and mock handoff, and survives reload', () => {
+test('normal ending near the route end records an official end and mock handoff, and survives reload', () => {
   const h = harness();
   h.session.save('west-loop-b');
   const c = h.component('07-road-test.html');
@@ -511,7 +513,7 @@ test('Review projects chronological errors and explicitly simulated evaluation p
   const firstMarker = view.markers.find((entry) => entry.id === first[0].id);
   assert.equal(firstMarker.elapsed, '02:00');
   assert.equal(firstMarker.position, 120 / 850 * 100);
-  assert.ok(firstMarker.top < h.model.reviewData(record).lineY);
+  assert.equal(firstMarker.top, h.model.reviewData(record).lineY);
   const simultaneous = view.markers.filter((entry) => entry.savedAt === batch[0].savedAt);
   assert.equal(new Set(simultaneous.map((entry) => entry.position)).size, 1);
   assert.equal(new Set(simultaneous.map((entry) => entry.top)).size, 2, 'Same-time errors remain separately visible');
@@ -531,6 +533,9 @@ test('timeline handles zero duration, exact three-minute boundaries, and missing
   h.advance(180000);
   ended = h.model.prepareReview(h.model.end(record));
   data = h.model.reviewData(ended);
+  assert.deepEqual(Array.from(data.ticks, (tick) => tick.label), ['00:00', '03:00']);
+  h.advance(1);
+  data = h.model.reviewData(h.model.prepareReview(h.model.end(record)));
   assert.deepEqual(Array.from(data.ticks, (tick) => tick.label), ['00:00', '03:00']);
   const legacy = { ...h.model.makeLines(record, [h.model.elements[0]], '')[0], savedAt: null, location: null, legacy: true };
   record = h.model.write({ ...ended, saved: [legacy] });
@@ -614,7 +619,154 @@ test('demo submission preserves the result until close, handles write failures, 
   assert.equal(h.session.load(), null);
   assert.match(resultHarness.navigations[0], /^02-start-a-test\.html/);
   const active = h.model.create();
-  assert.throws(() => h.model.submit(active), /End the road test/);
+  assert.throws(() => h.model.submit(active), /Open the road test review/);
+});
+
+test('review is disabled for unsaved selections and opens an active test with a per-instance timestamp', () => {
+  const h = harness();
+  h.session.save('west-loop-a');
+  const road = h.component('07-road-test.html');
+  assert.equal(road.renderVals().cannotReview, false);
+  road.renderVals().safetyItems[0].pick();
+  assert.equal(road.renderVals().cannotReview, true);
+  road.renderVals().reviewTest();
+  assert.equal(h.navigations.length, 0);
+  road.renderVals().saveSafety();
+  select(road, 'Improper use of brakes');
+  assert.equal(road.renderVals().cannotReview, true);
+  road.renderVals().save();
+  assert.equal(road.renderVals().cannotReview, false);
+  h.advance(5000);
+  h.failWrites(true);
+  road.renderVals().reviewTest();
+  assert.equal(h.navigations.length, 0);
+  assert.equal(road.renderVals().showSaveError, true);
+  h.failWrites(false);
+  road.renderVals().reviewTest();
+  const record = h.model.read();
+  assert.equal(record.reviewAt, record.startedAt + 5000);
+  assert.equal(record.endedAt, null);
+  assert.equal(record.events.length, 0);
+  assert.match(h.navigations.pop(), /^08-review-and-submit\.html/);
+  const review = h.component('08-review-and-submit.html');
+  const view = review.renderVals();
+  assert.equal(view.isActiveReview, true);
+  assert.equal(view.endTime, 'Not captured');
+  assert.match(view.reviewTimestamp, /^\d{2}\/\d{2}\/\d{4} \d{2}:\d{2}:\d{2} [AP]M$/);
+  assert.equal(view.statusLabel, 'Test in progress · prototype review');
+  assert.equal(h.model.read().endedAt, null);
+  h.advance(2000);
+  view.submitTest();
+  const submitted = h.model.read();
+  assert.equal(submitted.reviewAt, record.reviewAt);
+  assert.equal(submitted.endedAt, record.startedAt + 7000);
+  assert.equal(submitted.events.at(-1).type, 'test-ended');
+  assert.equal(submitted.submission.outcome, 'pass');
+});
+
+test('early termination uses a half-mile straight-line threshold and blocks review and manual ending', () => {
+  const h = harness();
+  h.session.save('west-loop-a');
+  const route = h.session.eligibleRoutes.find((item) => item.id === 'west-loop-a');
+  const record = h.model.create();
+  const locationAt = (miles) => ({ latitude: route.endLocation.latitude + miles / 3958.7613 * 180 / Math.PI, longitude: route.endLocation.longitude, simulated: true });
+  assert.equal(h.model.isEarlyTermination(record, route, locationAt(0.499)), false);
+  assert.equal(h.model.isEarlyTermination(record, route, locationAt(0.5)), false);
+  assert.equal(h.model.isEarlyTermination(record, route, locationAt(0.501)), true);
+  assert.throws(() => h.model.isEarlyTermination(record, null, locationAt(0)), /unavailable/);
+  const road = h.component('07-road-test.html');
+  road.renderVals().toggleLocation();
+  road.renderVals().reviewTest();
+  assert.equal(road.renderVals().showEarlyTermination, true);
+  assert.equal(h.navigations.length, 0);
+  assert.equal(h.model.read().reviewAt, undefined);
+  road.renderVals().closeModal();
+  road.renderVals().openEnd();
+  assert.equal(road.renderVals().showEarlyTermination, true);
+  road.renderVals().closeModal();
+  road.renderVals().endTest();
+  assert.equal(road.renderVals().showEarlyTermination, true);
+  assert.equal(h.model.read().endedAt, null);
+  road.renderVals().closeModal();
+  road.renderVals().openFail();
+  road.renderVals().failReasons[0].pick();
+  road.renderVals().saveFailure();
+  assert.notEqual(h.model.read().endedAt, null);
+  assert.match(h.navigations.pop(), /^08-review-and-submit\.html/);
+  assert.equal(h.model.isEarlyTermination(h.model.read(), null, null), false);
+});
+
+test('missing route blocks review and manual end with an explicit error', () => {
+  const h = harness();
+  const road = h.component('07-road-test.html');
+  road.renderVals().reviewTest();
+  assert.match(road.renderVals().saveError, /unavailable/);
+  road.renderVals().openEnd();
+  assert.equal(road.renderVals().showEnd, false);
+  assert.equal(h.model.read().endedAt, null);
+  assert.equal(h.navigations.length, 0);
+});
+
+test('index demo entries seed their prerequisites without changing ordinary tests or restoring cleared data', () => {
+  const search = '?testId=DEMO-road&demoStart=road&firstName=Jordan&lastName=Reyes&testType=nc';
+  const h = harness(search);
+  assert.equal(h.session.load().routeId, 'west-loop-a');
+  const road = h.component('07-road-test.html');
+  road.renderVals().reviewTest();
+  assert.match(h.navigations.pop(), /^08-review-and-submit\.html/);
+  assert.equal(h.model.read().endedAt, null);
+  const checks = h.component('05-pre-test-checks.html');
+  assert.equal(checks.renderVals().canContinue, true);
+  h.session.clear();
+  h.storage.delete(h.session.checksKey);
+  const reopened = harness(search, h.storage);
+  assert.equal(reopened.session.load(), null);
+  assert.equal(reopened.component('05-pre-test-checks.html').renderVals().canContinue, false);
+  assert.equal(harness('?testId=ordinary&demoStart=road').session.load(), null);
+});
+
+test('index review entry starts an isolated active review and does not recreate a removed test', () => {
+  const search = '?testId=DEMO-review&demoStart=review&firstName=Jordan&lastName=Reyes&testType=nc';
+  const h = harness(search);
+  const review = h.component('08-review-and-submit.html');
+  const view = review.renderVals();
+  assert.equal(view.isActiveReview, true);
+  assert.equal(view.cannotSubmit, false);
+  assert.equal(h.model.read().routeId, 'west-loop-a');
+  assert.equal(h.model.read().endedAt, null);
+  assert.ok(h.model.read().reviewAt);
+  h.model.discard();
+  assert.equal(h.component('08-review-and-submit.html').renderVals().showMessage, true);
+  assert.equal(h.model.read(), null);
+});
+
+test('index paused-tests entry includes a resumable demo test', () => {
+  const h = harness('?testId=DEMO-paused&demoStart=paused&customerId=DEMO-C-paused&firstName=Jordan&lastName=Reyes&testType=nc');
+  const instance = JSON.parse(h.storage.get(h.session.instanceKey));
+  const paused = h.window.DTICustomerLookup.listPaused('west-phoenix', new Date(instance.createdAt));
+  assert.equal(paused.length, 1);
+  assert.equal(paused[0].testId, 'DEMO-paused');
+  assert.equal(instance.status, 'Paused');
+  assert.match(instance.verificationQuery, /firstName=Jordan/);
+});
+
+test('adding a second full-stop error during active review ends only after automatic-failure confirmation', () => {
+  const h = harness();
+  let record = h.model.write(h.model.create());
+  h.advance(1000);
+  record = h.model.write({ ...record, saved: h.model.makeLines(record, [h.model.elements[0]], ''), reviewAt: record.startedAt + 1000 });
+  const review = h.component('08-review-and-submit.html');
+  review.renderVals().addError();
+  review.renderVals().saveEditor();
+  assert.equal(review.renderVals().confirmStopFailure, true);
+  assert.equal(h.model.read().endedAt, null);
+  review.renderVals().saveEditor();
+  assert.notEqual(h.model.read().endedAt, null);
+  assert.equal(h.model.read().saved[1].savedAt, record.startedAt + 1000);
+  assert.equal(h.model.read().totalErrorPoints, 20);
+  assert.equal(h.model.read().events.filter((event) => event.type === 'automatic-failure').length, 1);
+  review.renderVals().submitTest();
+  assert.equal(h.model.read().submission.outcome, 'fail');
 });
 
 test('previously submitted or ended demos are redirected from Review or restarted from the ended-test screen', () => {
@@ -642,7 +794,7 @@ test('previously submitted or ended demos are redirected from Review or restarte
   assert.equal(h.component('07-road-test.html').renderVals().hasEnded, false);
 });
 
-test('Review lists errors without a View action and opens the exact occurrence from the timeline', () => {
+test('Review lists chronological errors and opens the exact occurrence from the list and timeline', () => {
   const h = harness();
   let record = h.model.write(h.model.create());
   h.advance(90000);
@@ -655,9 +807,13 @@ test('Review lists errors without a View action and opens the exact occurrence f
   let view = c.renderVals();
   const before = h.storage.get(record.testKey);
   assert.equal(view.showErrorDetails, false);
-  assert.ok(view.rows.every((row) => row.openDetails === undefined));
+  assert.deepEqual(Array.from(view.rows, (row) => row.id), [first[0].id, second[0].id]);
+  assert.equal(view.rows[0].section, 'Driving & Parking');
+  assert.equal(view.rows[0].pointsLabel, '4 points');
+  assert.equal(view.rows[0].note, 'First occurrence note');
+  assert.equal(view.rows[0].actionText, 'Edit');
   assert.equal(view.markers.find((marker) => marker.kind === 'scored').openDetails, undefined);
-  view.markers.find((marker) => marker.id === first[0].id).openDetails();
+  view.rows[0].openDetails();
   view = c.renderVals();
   assert.equal(view.showErrorDetails, true);
   assert.equal(view.errorDetails.label, first[0].label);
@@ -665,7 +821,7 @@ test('Review lists errors without a View action and opens the exact occurrence f
   assert.equal(view.errorDetails.elapsed, '01:30');
   assert.equal(view.errorDetails.note, 'First occurrence note');
   assert.equal(view.errorDetails.location, '33.4884, -112.1494 (simulated GPS)');
-  assert.match(view.errorDetails.timestamp, /\d{2}\/\d{2}\/\d{4} · \d{2}:\d{2}:\d{2} [AP]M/);
+  assert.match(view.errorDetails.timestamp, /^\d{2}:\d{2}:\d{2} [AP]M$/);
   view.closeErrorDetails();
   assert.equal(c.renderVals().showErrorDetails, false);
   c.renderVals().markers.find((marker) => marker.id === second[0].id).openDetails();
@@ -679,35 +835,135 @@ test('Review lists errors without a View action and opens the exact occurrence f
   assert.equal(h.model.read().submission.outcome, 'pass', 'Expanding errors preserves submission data');
 });
 
-test('Review adds and edits errors at valid test times and submits the edited data', () => {
+test('Review timestamps added errors on save without inventing post-test timeline positions', () => {
   const h = harness();
   const active = h.model.write(h.model.create());
   h.advance(90000);
   h.model.write(h.model.end(active));
+  h.advance(10000);
   const review = h.component('08-review-and-submit.html');
   review.renderVals().addError();
-  review.renderVals().saveEditor();
-  assert.equal(review.renderVals().showEditorError, true);
-  review.renderVals().changeEditorTime({ currentTarget: { value: '01:31' } });
-  review.renderVals().saveEditor();
-  assert.equal(h.model.read().saved.length, 0);
-  review.renderVals().changeEditorTime({ currentTarget: { value: '01:00' } });
   review.renderVals().changeEditorElement({ currentTarget: { value: 'brakes' } });
+  review.renderVals().changeEditorNote({ currentTarget: { value: 'Recorded after test' } });
   review.renderVals().saveEditor();
   assert.equal(h.model.read().totalErrorPoints, 4);
-  assert.equal(review.renderVals().markers.filter((entry) => entry.isError).length, 1);
-  review.renderVals().rows[0].edit();
-  review.renderVals().changeEditorElement({ currentTarget: { value: 'speeding' } });
-  review.renderVals().changeEditorNote({ currentTarget: { value: 'Updated note' } });
-  review.renderVals().saveEditor();
-  assert.equal(h.model.read().totalErrorPoints, 10);
-  assert.equal(h.model.read().saved[0].note, 'Updated note');
+  assert.equal(h.model.read().saved[0].savedAt, active.startedAt + 100000);
+  assert.equal(h.model.read().saved[0].note, 'Recorded after test');
+  assert.equal(review.renderVals().markers.filter((entry) => entry.isError).length, 0);
+  review.renderVals().rows[0].openDetails();
+  assert.equal(review.renderVals().errorDetails.noVideoTime, true);
+  review.renderVals().closeErrorDetails();
   review.renderVals().submitTest();
-  assert.equal(h.model.read().submission.payload.errors[0].label, 'Speeding (5-9) mph');
+  assert.equal(h.model.read().submission.payload.errors[0].label, 'Improper use of brakes');
   const result = harness('?testId=rubric-test&result=1', h.storage).component('08-review-and-submit.html').renderVals();
   assert.equal(result.outcome, 'PASS');
   assert.equal(result.isReview, false);
   assert.equal(result.showEditor, false);
+  assert.equal(result.rows[0].actionText, 'View');
+});
+
+test('timeline details save notes on Review and are read-only on Result', () => {
+  const search = '?testId=detail-demo&examinerFirstName=Taylor&examinerLastName=Lane';
+  const h = harness(search);
+  h.session.save('west-loop-a');
+  let record = h.model.write(h.model.create());
+  h.advance(90000);
+  const error = h.model.makeLines(record, [h.model.elements.find((element) => element.id === 'brakes')], 'Original note')[0];
+  record = h.model.write({ ...record, saved: [error] });
+  h.advance(40000);
+  h.model.write(h.model.end(record, h.model.manualFailureReasons[0]));
+  const review = h.component('08-review-and-submit.html');
+  let tick;
+  h.window.setInterval = (callback) => { tick = callback; return 1; };
+  h.window.clearInterval = () => {};
+  review.componentDidMount();
+  let view = review.renderVals();
+  assert.equal(view.timelineDuration, '02:10');
+  const errorMarker = view.markers.find((entry) => entry.id === error.id);
+  assert.equal(errorMarker.position, 90 / 130 * 100);
+  errorMarker.openDetails();
+  view = review.renderVals();
+  assert.equal(view.errorDetails.severity, 'Moderate');
+  assert.match(view.errorDetails.originalNoteMetadata, /^T\. Lane · /);
+  assert.equal(view.errorDetails.videoTimestamp, '01:30 test clock');
+  assert.equal(view.errorDetails.showLocationMarker, true);
+  assert.equal(view.cannotAddDetailNote, true);
+  view.changeDetailNote({ currentTarget: { value: 'Discard this' } });
+  review.renderVals().closeErrorDetails();
+  assert.equal(h.model.read().annotations, undefined);
+  review.renderVals().markers.find((entry) => entry.id === error.id).openDetails();
+  assert.equal(review.renderVals().detailNote, '');
+  review.renderVals().openVideo();
+  view = review.renderVals();
+  assert.equal(view.showVideo, true);
+  assert.equal(view.videoClock, '01:30');
+  h.advance(2000);
+  tick();
+  assert.equal(review.renderVals().videoClock, '01:32');
+  view.forwardVideo();
+  assert.equal(review.renderVals().videoClock, '01:42');
+  review.renderVals().rewindVideo();
+  review.renderVals().toggleVideo();
+  assert.equal(review.renderVals().videoPlayLabel, 'Play');
+  review.renderVals().closeVideo();
+  review.renderVals().changeDetailNote({ currentTarget: { value: '   ' } });
+  assert.equal(review.renderVals().cannotAddDetailNote, true);
+  review.renderVals().changeDetailNote({ currentTarget: { value: 'x'.repeat(257) } });
+  assert.equal(review.renderVals().cannotAddDetailNote, true);
+  review.renderVals().changeDetailNote({ currentTarget: { value: 'Review note' } });
+  assert.equal(review.renderVals().cannotAddDetailNote, false);
+  h.failWrites(true);
+  review.renderVals().addDetailNote();
+  assert.equal(review.renderVals().showDetailError, true);
+  assert.equal(review.renderVals().detailNote, 'Review note');
+  h.failWrites(false);
+  review.renderVals().addDetailNote();
+  assert.equal(review.renderVals().showErrorDetails, false);
+  record = h.model.read();
+  assert.deepEqual(record.saved[0], error);
+  assert.equal(record.annotations[0].author, 'T. Lane');
+  assert.equal(record.annotations[0].targetId, error.id);
+  review.renderVals().submitTest();
+  assert.equal(h.model.read().submission.payload.annotations[0].text, 'Review note');
+  const result = harness(search + '&result=1', h.storage).component('08-review-and-submit.html');
+  view = result.renderVals();
+  const failure = view.markers.find((marker) => marker.isFailure);
+  assert.ok(failure);
+  assert.equal(failure.position, 100);
+  failure.openDetails();
+  view = result.renderVals();
+  assert.equal(view.errorDetails.severity, 'Automatic Failure');
+  assert.equal(view.errorDetails.locationClass, 'event-location failure');
+  assert.equal(view.rows.length, 2);
+  assert.equal(view.rows[1].isFailure, true);
+  assert.equal(view.rows[1].hasPoints, false);
+  assert.equal(view.rows[1].actionText, 'View');
+  view.changeDetailNote({ currentTarget: { value: 'Result note' } });
+  result.renderVals().addDetailNote();
+  const after = h.model.read();
+  assert.equal(result.renderVals().showDetailError, true);
+  assert.equal(after.annotations.length, 1);
+  assert.equal(after.submission.payload.annotations.length, 1, 'Result notes do not rewrite the submitted snapshot');
+  assert.deepEqual(after.saved[0], error);
+  review.componentWillUnmount();
+});
+
+test('sample result details are read-only and canceled results have no timeline', () => {
+  const search = '?result=1&preview=fail';
+  const h = harness(search);
+  const result = h.component('08-review-and-submit.html');
+  let view = result.renderVals();
+  view.markers.find((marker) => marker.isFailure).openDetails();
+  result.renderVals().changeDetailNote({ currentTarget: { value: 'Sample note' } });
+  result.renderVals().addDetailNote();
+  assert.equal(result.renderVals().showDetailError, true);
+  assert.equal(h.model.read(), null);
+  const reopened = h.component('08-review-and-submit.html');
+  reopened.renderVals().markers.find((marker) => marker.isFailure).openDetails();
+  assert.equal(reopened.renderVals().errorDetails.notes.length, 0);
+  const canceled = harness('?result=1&preview=canceled').component('08-review-and-submit.html').renderVals();
+  assert.equal(canceled.isCanceled, true);
+  assert.equal(!!canceled.hasRoadResult, false);
 });
 
 test('automatic failure opens a simulated FAIL result and durations change format after an hour', () => {
@@ -722,6 +978,11 @@ test('automatic failure opens a simulated FAIL result and durations change forma
   assert.equal(result.outcome, 'FAIL');
   assert.equal(result.failureCount, 1);
   assert.equal(result.duration, '01:00:00');
+  assert.equal(result.timelineDuration, '60:00');
+  assert.equal(result.noRows, false);
+  assert.equal(result.errorCountLabel, '0 errors');
+  assert.equal(result.rows.length, 1);
+  assert.equal(result.rows[0].isFailure, true);
 });
 
 test('a second full-stop error added in Review requires automatic-failure confirmation', () => {
@@ -733,13 +994,14 @@ test('a second full-stop error added in Review requires automatic-failure confir
   h.model.write(h.model.end(active));
   const review = h.component('08-review-and-submit.html');
   review.renderVals().addError();
-  review.renderVals().changeEditorTime({ currentTarget: { value: '00:01' } });
   review.renderVals().saveEditor();
   assert.equal(review.renderVals().confirmStopFailure, true);
   assert.equal(h.model.read().saved.length, 1);
   review.renderVals().saveEditor();
   assert.equal(h.model.read().saved.length, 2);
   assert.equal(h.model.read().events.filter((event) => event.type === 'automatic-failure').length, 1);
+  assert.equal(review.renderVals().markers.some((marker) => marker.isFailure), false);
+  assert.equal(review.renderVals().rows.filter((row) => row.isFailure).length, 1);
   review.renderVals().submitTest();
   assert.equal(h.model.read().submission.outcome, 'fail');
   assert.equal(h.model.read().submission.payload.events.filter((event) => event.type === 'automatic-failure').length, 1);
@@ -768,9 +1030,12 @@ test('Review still lists legacy errors that lack GPS and cannot appear on the ti
     legacy: true, savedAt: null, points: null, location: null
   };
   h.model.write(h.model.end({ ...record, saved: [error] }));
-  const view = h.component('08-review-and-submit.html').renderVals();
+  const review = h.component('08-review-and-submit.html');
+  const view = review.renderVals();
   assert.equal(view.rows.length, 1);
   assert.equal(view.rows[0].locationLabel, 'GPS not captured');
-  assert.equal(view.rows[0].openDetails, undefined);
+  view.rows[0].openDetails();
+  assert.equal(review.renderVals().showErrorDetails, true);
+  assert.equal(review.renderVals().errorDetails.noVideoTime, true);
   assert.equal(view.unplottedCount, 1);
 });
