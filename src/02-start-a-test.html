@@ -41,7 +41,7 @@
     </div>
   </header>
   <main class="test-home">
-    <h1>Start a road test</h1>
+    <h1>{{homeTitle}}</h1>
     <sc-if value="{{showStartTest}}">
     <section class="test-home-card" aria-label="Start a new test">
       <span class="test-home-icon" aria-hidden="true">
@@ -134,7 +134,7 @@ class Component extends DCLogic {
       startTestUrl: window.DTIRouteSession.siteUrl('03-start-walk-in-test.html'),
       pausedTestsUrl: window.DTIRouteSession.siteUrl('02a-on-hold.html'),
       routeManagementUrl: window.DTIRouteSession.siteUrl('21-route-management.html'),
-      role,
+      role, homeTitle: role === 'routeManager' ? 'Tablet Home-With Route Management' : 'Start a road test',
       changeRole: (event) => this.setState({ role: event.currentTarget.value }),
       showStartTest: cards.includes('startTest'),
       showRouteManagement: cards.includes('routeManagement'),

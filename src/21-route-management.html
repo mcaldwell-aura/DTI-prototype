@@ -21,7 +21,6 @@
   .route-type-option input { width: 20px; height: 20px; }
   .route-hint { margin: var(--space-6) 0 0; color: var(--color-slate); font-size: 13px; }
   .route-error { margin: var(--space-6) 0 0; color: var(--color-red); font-size: 14px; font-weight: 600; }
-  .route-saved { margin: 0 0 var(--space-12); padding: var(--space-12) var(--space-16); border: 1px solid var(--color-green); border-radius: 10px; background: var(--color-green-light); color: var(--color-green-dark); font-size: 15px; font-weight: 600; }
   .route-record { display: inline-flex; min-height: 44px; box-sizing: border-box; align-items: center; padding: 0 var(--space-16); border: 1px solid var(--color-indigo); border-radius: 10px; background: var(--color-white); color: var(--color-indigo); font-size: 14px; font-weight: 700; text-decoration: none; white-space: nowrap; }
   .route-record:focus-visible { outline: 3px solid var(--color-indigo-light); outline-offset: var(--space-2); }
   .route-name { overflow-wrap: anywhere; }
@@ -65,8 +64,7 @@
       <button id="create-route" type="button" class="paused-resume" disabled="{{loadFailed}}" sc-camel-on-click="{{openForm}}">Create route</button>
     </div>
     <!-- TODO: Confirm this page layout and the route list columns with BAs. -->
-    <!-- TODO: Confirm the post-save behavior and initial Inactive status with BAs. -->
-    <sc-if value="{{showSaved}}"><p class="route-saved" role="status">Route saved. Record the route to activate it.</p></sc-if>
+    <!-- TODO: BA confirmed save-to-record flow; stories do not define how to leave without recording. -->
     <sc-if value="{{loadFailed}}">
       <p class="route-error" role="alert">Unable to load saved routes or recordings. Try again before creating a route.</p>
       <button type="button" class="paused-resume" sc-camel-on-click="{{retryLoad}}">Try again</button>
@@ -196,6 +194,11 @@ class Component extends DCLogic {
       { name: 'Secondary, 51st and Indian School', testTypes: ['Non-commercial'], status: 'Inactive' }
     ] : [];
   }
+  recordUrl(route) {
+    return window.DTIRouteSession.siteUrl('22-record-route.html?' + new URLSearchParams({
+      routeName: route.name, routeTestTypes: route.testTypes.join(', ')
+    }).toString());
+  }
   closeForm() {
     this.setState({ formOpen: false, warning: false, typesOpen: false }, () => document.getElementById('create-route').focus());
   }
@@ -229,14 +232,15 @@ class Component extends DCLogic {
       this.setState({ nameError, typesError, saveError: '' }, () => document.getElementById(nameError ? 'route-name' : 'route-types-toggle').focus());
       return;
     }
-    const next = savedRoutes.concat({ name, testTypes: selectedTypes, status: 'Inactive' });
+    const route = { name, testTypes: selectedTypes, status: 'Inactive' };
+    const next = savedRoutes.concat(route);
     try {
       window.sessionStorage.setItem('dtiCreatedRoutes:' + window.DTIRouteSession.context.siteId, JSON.stringify(next));
     } catch (error) {
       this.setState({ saveError: 'Unable to save the route. Try again.' });
       return;
     }
-    this.setState({ savedRoutes: next, formOpen: false, warning: false, typesOpen: false, showSaved: true }, () => document.getElementById('create-route').focus());
+    this.setState({ savedRoutes: next, formOpen: false, warning: false, typesOpen: false }, () => window.location.assign(this.recordUrl(route)));
   }
   renderVals() {
     const session = window.DTIRouteSession;
@@ -248,7 +252,7 @@ class Component extends DCLogic {
         ...route, status,
         testTypes: route.testTypes.join(', '),
         canRecord: status === 'Inactive',
-        recordUrl: session.siteUrl('22-record-route.html?' + new URLSearchParams({ routeName: route.name, routeTestTypes: route.testTypes.join(', ') }).toString())
+        recordUrl: this.recordUrl(route)
       };
     });
     const types = ['Non-commercial', 'Motorcycle', 'Three-wheel motorcycle'];
@@ -256,8 +260,8 @@ class Component extends DCLogic {
       siteName: session.context.siteName,
       homeUrl: session.siteUrl('02-start-a-test.html?demoRole=routeManager'),
       routes, hasRoutes: routes.length > 0 && !state.loadFailed, noRoutes: routes.length === 0 && !state.loadFailed,
-      loadFailed: !!state.loadFailed, retryLoad: () => this.loadRoutes(), showSaved: !!state.showSaved,
-      openForm: () => this.setState({ formOpen: true, warning: false, name: '', selectedTypes: [], typesOpen: false, nameError: '', typesError: '', saveError: '', showSaved: false }, () => document.getElementById('route-name').focus()),
+      loadFailed: !!state.loadFailed, retryLoad: () => this.loadRoutes(),
+      openForm: () => this.setState({ formOpen: true, warning: false, name: '', selectedTypes: [], typesOpen: false, nameError: '', typesError: '', saveError: '' }, () => document.getElementById('route-name').focus()),
       showForm: !!state.formOpen, showDetails: !state.warning, showWarning: !!state.warning,
       name: state.name || '', nameError: state.nameError || '', nameInvalid: !!state.nameError,
       typesError: state.typesError || '', typesInvalid: !!state.typesError, saveError: state.saveError || '',
