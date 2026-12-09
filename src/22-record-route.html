@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<title>DTI Examiner - Record route</title>
+<script src="shared/runtime.js"></script>
+<script src="shared/route-session.js"></script>
+<script src="shared/route-recording.js"></script>
+<link rel="stylesheet" href="shared/styles.css">
+<style>
+  .record-screen { width: 1280px; height: 800px; display: flex; flex-direction: column; font-family: var(--font-sans); color: var(--color-charcoal); background: var(--color-background); }
+  .record-header { height: 64px; flex: 0 0 64px; display: flex; align-items: center; gap: var(--space-16); padding: 0 var(--space-24); background: var(--color-white); border-bottom: 1px solid var(--color-line); }
+  .record-body { flex: 1; min-height: 0; display: grid; grid-template-columns: 520px minmax(0, 1fr); gap: var(--space-20); padding: var(--space-24); }
+  .record-details { min-height: 0; overflow-y: auto; font-size: 15px; line-height: 1.4; }
+  .record-eyebrow, .record-details h2 { margin: 0 0 var(--space-8); color: var(--color-slate); font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }
+  .record-heading { display: flex; align-items: center; justify-content: space-between; gap: var(--space-8); }
+  .record-heading .record-eyebrow { margin: 0; }
+  .record-details h1 { min-width: 0; margin: var(--space-8) 0 0; font-size: 24px; line-height: 1.2; overflow-wrap: anywhere; }
+  .record-badge { display: inline-flex; flex-shrink: 0; align-items: center; min-height: 24px; padding: 0 var(--space-10); border: 1px solid var(--color-line-dark); border-radius: 12px; background: var(--color-line-dark); color: var(--color-charcoal); font-size: 12px; font-weight: 600; }
+  .record-badge.is-active { border-color: var(--color-green-light); background: var(--color-green-light); color: var(--color-green-dark); }
+  .record-context { margin: var(--space-8) 0 var(--space-16); color: var(--color-slate); font-size: 15px; overflow-wrap: anywhere; }
+  .record-route-context { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .record-stats { display: flex; gap: var(--space-24); margin: var(--space-16) 0; }
+  .record-stats dt { color: var(--color-slate); font-size: 12px; }
+  .record-stats dd { margin: var(--space-4) 0 0; font-size: 20px; font-weight: 700; }
+  .record-details h2 { margin-top: var(--space-16); }
+  .record-alert { margin: var(--space-8) 0; padding: var(--space-8) var(--space-12); border-radius: 10px; background: var(--color-amber-light); color: var(--color-amber-dark); font-size: 15px; line-height: 1.3; }
+  .record-error { background: var(--color-amber-light); color: var(--color-red-dark); }
+  .record-status { display: inline-flex; align-items: center; min-height: 32px; padding: 0 var(--space-12); border-radius: 16px; background: var(--color-green-light); color: var(--color-green-dark); font-size: 12px; font-weight: 700; }
+  .record-status.is-paused { background: var(--color-amber-light); color: var(--color-amber-dark); }
+  .record-map-section { min-width: 0; display: flex; flex-direction: column; }
+  .record-map-section h2 { margin: 0 0 var(--space-12); font-size: 19px; }
+  .record-map { flex: 1; min-height: 0; overflow: hidden; border: 1px solid var(--color-line); border-radius: 14px; background-color: var(--color-light-gray); background-image: repeating-linear-gradient(0deg, transparent 0 46px, var(--color-line) 46px 48px), repeating-linear-gradient(90deg, transparent 0 46px, var(--color-line) 46px 48px); }
+  .record-map svg { width: 100%; height: 100%; display: block; }
+  .record-caption { margin: var(--space-8) 0 0; color: var(--color-slate); font-size: 13px; }
+  .record-footer { display: flex; min-height: 88px; box-sizing: border-box; align-items: center; gap: var(--space-12); padding: var(--space-16) var(--space-24); border-top: 1px solid var(--color-line); background: var(--color-white); }
+  .record-button { display: inline-flex; min-height: 52px; box-sizing: border-box; align-items: center; justify-content: center; padding: 0 var(--space-20); border: 1px solid var(--color-line-dark); border-radius: 10px; background: var(--color-white); color: var(--color-charcoal); font: 700 15px var(--font-sans); text-decoration: none; cursor: pointer; }
+  .record-button.primary { border-color: var(--color-indigo); background: var(--color-indigo); color: var(--color-white); }
+  .record-button:disabled { border-color: var(--color-line); background: var(--color-line); color: var(--color-slate-dark); cursor: not-allowed; }
+  .record-button:focus-visible, .record-demo:focus-visible { outline: 3px solid var(--color-indigo-light); outline-offset: var(--space-2); }
+  .record-demo { min-height: 44px; padding: 0 var(--space-12); border: 1px dashed var(--color-gray-dark); border-radius: 16px; background: var(--color-off-white); color: var(--color-slate-dark); font: 600 12px var(--font-sans); cursor: pointer; }
+  .record-directions { padding: var(--space-8) var(--space-20); border: 1px solid var(--color-line); border-radius: 14px; background: var(--color-white); }
+  .record-points { margin: 0; padding: 0; list-style: none; font-size: 15px; line-height: 1.35; }
+  .record-points li { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; align-items: center; gap: var(--space-12); min-height: 48px; padding: var(--space-8) 0; box-sizing: border-box; }
+  .record-points li + li { border-top: 1px solid var(--color-line); }
+  .record-point-number { display: flex; width: 24px; height: 24px; align-items: center; justify-content: center; border-radius: 50%; background: var(--color-indigo-pale); color: var(--color-indigo); font-size: 12px; font-weight: 700; }
+  .record-points small { color: var(--color-slate); font-size: 12px; font-weight: 400; white-space: nowrap; }
+  .record-dialog-overlay { position: absolute; z-index: 20; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(20,24,29,0.55); }
+  .record-dialog { width: 560px; box-sizing: border-box; padding: var(--space-32); border-radius: 14px; background: var(--color-white); box-shadow: 0 12px 40px rgba(20,24,29,0.18); }
+  .record-dialog h2 { margin: 0 0 var(--space-16); font-size: 24px; }
+  .record-dialog-actions { display: flex; justify-content: flex-end; gap: var(--space-12); margin-top: var(--space-20); }
+</style>
+</head>
+<body>
+<x-dc>
+<div class="record-screen">
+  <header class="record-header">
+    <button class="pre-road-back" type="button" aria-label="Back to route management" sc-camel-on-click="{{back}}">
+      <svg width="20" height="20" sc-camel-view-box="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 5l-7 7 7 7"></path></svg>
+    </button>
+    <div style="font-weight: 700; font-size: 16px">DTI Examiner</div>
+    <div style="height: 24px; width: 1px; background: var(--color-line)"></div>
+    <div style="font-size: 14px; color: var(--color-slate)">{{siteName}} [placeholder]</div>
+    <div style="flex: 1"></div>
+    <sc-if value="{{showDemoControl}}"><button type="button" class="record-demo" sc-camel-on-click="{{toggleGps}}">{{demoGpsLabel}}</button></sc-if>
+    <div style="display: flex; align-items: center; gap: var(--space-8); height: 32px; padding: 0 var(--space-12); border-radius: 16px; background: var(--color-green-light); color: var(--color-green); font-size: 13px; font-weight: 600"><svg width="14" height="14" sc-camel-view-box="0 0 24 24" fill="none" stroke="var(--color-green)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"></path></svg>Connected to DTI</div>
+    <div style="display: flex; align-items: center; gap: var(--space-10)"><div style="width: 36px; height: 36px; border-radius: 50%; background: var(--color-indigo-pale); color: var(--color-indigo); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px">MA</div><div style="font-size: 14px; font-weight: 600">M. Alvarez</div></div>
+  </header>
+  <sc-if value="{{validRoute}}">
+    <main class="record-body">
+      <section class="record-details" aria-labelledby="record-title">
+        <div class="record-heading"><p class="record-eyebrow">{{title}}</p><span class="{{routeBadgeClass}}">{{routeStatus}}</span></div>
+        <h1 id="record-title">{{routeName}}</h1>
+        <p class="record-context record-route-context" title="{{siteName}} · {{testTypes}}">{{siteName}} &middot; {{testTypes}}</p>
+        <sc-if value="{{showStatus}}"><div class="{{statusClass}}" role="status">{{statusLabel}}</div></sc-if>
+        <sc-if value="{{gpsUnavailable}}"><p class="record-alert" role="alert">{{gpsMessage}}</p></sc-if>
+        <sc-if value="{{errorMessage}}"><p class="record-alert record-error" role="alert">{{errorMessage}}</p></sc-if>
+        <dl class="record-stats">
+          <div><dt>Distance</dt><dd>{{distance}} mi</dd></div>
+          <div><dt>Recorded points</dt><dd>{{pointCount}}</dd></div>
+        </dl>
+        <sc-if value="{{review}}">
+          <sc-if value="{{signalLostAtEnd}}"><p class="record-alert">GPS was unavailable when recording ended. The end location is the last captured point.</p></sc-if>
+          <h2>Directions</h2>
+          <div class="record-directions"><ol class="record-points">
+            <sc-for list="{{pointDetails}}" as="point"><li><span class="record-point-number" aria-hidden="true">{{point.number}}</span><span>{{point.direction}}</span><small aria-label="Coordinates {{point.coordinates}}">{{point.coordinates}}</small></li></sc-for>
+          </ol></div>
+        </sc-if>
+        <sc-if value="{{notReview}}">
+          <sc-if value="{{showCurrent}}"><p class="record-context">Current demo location: {{currentCoordinates}}</p></sc-if>
+        </sc-if>
+      </section>
+      <section class="record-map-section" aria-labelledby="record-map-title">
+        <h2 id="record-map-title">Demo route map</h2>
+        <div class="record-map" role="img" aria-label="{{mapLabel}}">
+          <svg sc-camel-view-box="0 0 800 520" sc-camel-preserve-aspect-ratio="xMidYMid meet" aria-hidden="true">
+            <path sc-camel-d="{{mapPath}}" fill="none" stroke="var(--color-white)" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"></path>
+            <path sc-camel-d="{{mapPath}}" fill="none" stroke="var(--color-indigo)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"></path>
+            <sc-if value="{{showStartMarker}}"><circle sc-camel-cx="{{startX}}" sc-camel-cy="{{startY}}" r="10" fill="var(--color-white)" stroke="var(--color-indigo)" stroke-width="4"></circle></sc-if>
+            <sc-if value="{{showMarker}}"><circle sc-camel-cx="{{markerX}}" sc-camel-cy="{{markerY}}" r="12" fill="var(--color-indigo)" stroke="var(--color-white)" stroke-width="4"></circle></sc-if>
+          </svg>
+        </div>
+        <p class="record-caption">Demo only: GPS, map, and directions are simulated. Route approval is not part of this demo. The marker shows the last available location.</p>
+      </section>
+    </main>
+    <footer class="record-footer">
+      <button type="button" class="record-button" sc-camel-on-click="{{back}}">Back</button>
+      <div style="flex: 1"></div>
+      <sc-if value="{{showRetryLoad}}"><button type="button" class="record-button" sc-camel-on-click="{{retryLoad}}">Try again</button></sc-if>
+      <sc-if value="{{showRetrySave}}"><button type="button" class="record-button primary" sc-camel-on-click="{{retrySave}}">Retry saving</button></sc-if>
+      <sc-if value="{{showRetryGps}}"><button type="button" class="record-button" sc-camel-on-click="{{retryGps}}">Retry GPS</button></sc-if>
+      <sc-if value="{{showAdvance}}"><button type="button" class="record-demo" sc-camel-on-click="{{advance}}">Demo: advance route</button></sc-if>
+      <sc-if value="{{showStart}}"><button type="button" class="record-button primary" disabled="{{cannotStart}}" sc-camel-on-click="{{start}}">{{startLabel}}</button></sc-if>
+      <sc-if value="{{showEnd}}"><button type="button" class="record-button primary" disabled="{{savePending}}" sc-camel-on-click="{{end}}">End recording</button></sc-if>
+      <sc-if value="{{review}}"><button type="button" class="record-button primary" sc-camel-on-click="{{back}}">Return to route management</button></sc-if>
+    </footer>
+  </sc-if>
+  <sc-if value="{{missingRoute}}"><main class="on-hold-main"><p role="alert">Route details are missing. Return to route management and select a route.</p></main></sc-if>
+  <sc-if value="{{confirmBack}}">
+    <div class="record-dialog-overlay">
+      <section class="record-dialog" role="alertdialog" aria-modal="true" aria-labelledby="record-leave-title" aria-describedby="record-leave-message">
+        <h2 id="record-leave-title">Leave recording?</h2>
+        <p id="record-leave-message">Recording will stop. Saved points will remain as a draft. Any point that could not be saved will be lost.</p>
+        <div class="record-dialog-actions">
+          <button id="record-stay" type="button" class="record-button" sc-camel-on-click="{{stay}}">Stay</button>
+          <button type="button" class="record-button primary" sc-camel-on-click="{{leave}}">Leave recording</button>
+        </div>
+      </section>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script="" data-props="{&quot;$preview&quot;:{&quot;width&quot;:1280,&quot;height&quot;:800}}">
+class Component extends DCLogic {
+  componentDidMount() {
+    this.gpsAvailable = true;
+    this.active = false;
+    this.loadRecording();
+    this.onKeyDown = (event) => {
+      if (!this.state.confirmBack) return;
+      if (event.key === 'Escape') { event.preventDefault(); this.stay(); }
+      if (event.key === 'Tab') {
+        const dialog = document.querySelector('.record-dialog');
+        const controls = Array.from(dialog.querySelectorAll('button'));
+        const first = controls[0], last = controls[controls.length - 1];
+        if (!dialog.contains(document.activeElement) || (!event.shiftKey && document.activeElement === last) || (event.shiftKey && document.activeElement === first)) {
+          event.preventDefault();
+          (event.shiftKey ? last : first).focus();
+        }
+      }
+    };
+    window.addEventListener('keydown', this.onKeyDown);
+    this.onBeforeUnload = (event) => {
+      if (this.active || this.pending) {
+        event.preventDefault();
+        event.returnValue = '';
+      }
+    };
+    this.onPageHide = () => { this.stopTimer(); this.active = false; };
+    this.onPageShow = (event) => {
+      if (event.persisted) this.setState({ started: false, confirmBack: false });
+    };
+    window.addEventListener('beforeunload', this.onBeforeUnload);
+    window.addEventListener('pagehide', this.onPageHide);
+    window.addEventListener('pageshow', this.onPageShow);
+  }
+  componentWillUnmount() {
+    this.stopTimer();
+    window.removeEventListener('keydown', this.onKeyDown);
+    window.removeEventListener('beforeunload', this.onBeforeUnload);
+    window.removeEventListener('pagehide', this.onPageHide);
+    window.removeEventListener('pageshow', this.onPageShow);
+  }
+  loadRecording() {
+    if (!window.DTIRouteRecording.validRoute) return;
+    try {
+      this.record = window.DTIRouteRecording.load();
+      this.setState({ loaded: true, loadError: false, errorMessage: '' });
+    } catch (error) {
+      this.setState({ loaded: true, loadError: true, errorMessage: 'Unable to load this route recording. Try again.' });
+    }
+  }
+  stopTimer() {
+    clearInterval(this.timer);
+    this.timer = null;
+  }
+  startTimer() {
+    this.stopTimer();
+    this.timer = setInterval(() => {
+      if (this.active && this.gpsAvailable && !this.pending) this.advance();
+    }, 2500);
+  }
+  saveRecord(record) {
+    try {
+      window.DTIRouteRecording.save(record);
+      this.record = record;
+      this.pending = null;
+      if (record.status === 'complete') { this.active = false; this.stopTimer(); }
+      this.setState({ errorMessage: '', savePending: false });
+      return true;
+    } catch (error) {
+      this.pending = record;
+      this.stopTimer();
+      this.setState({ errorMessage: 'Unable to save the recording. Tracking is paused; retry saving before continuing.', savePending: true });
+      return false;
+    }
+  }
+  start() {
+    if (!this.gpsAvailable || this.pending || this.state.loadError) return;
+    const record = this.record || window.DTIRouteRecording.start();
+    if (this.saveRecord(record)) {
+      this.active = true;
+      this.startTimer();
+      this.setState({ started: true });
+    }
+  }
+  advance() {
+    if (!this.active || !this.gpsAvailable || this.pending) return;
+    const next = window.DTIRouteRecording.next(this.record);
+    if (next !== this.record) this.saveRecord(next);
+  }
+  end() {
+    if (!this.active || this.pending) return;
+    this.saveRecord(window.DTIRouteRecording.finish(this.record, this.gpsAvailable));
+  }
+  retrySave() {
+    if (!this.pending) return;
+    if (this.saveRecord(this.pending) && this.record.status === 'recording') {
+      this.active = true;
+      this.startTimer();
+      this.setState({ started: true });
+    }
+  }
+  toggleGps() {
+    this.gpsAvailable = !this.gpsAvailable;
+    this.setState({ gpsUnavailable: !this.gpsAvailable });
+  }
+  back() {
+    if (this.active || this.pending) {
+      this.previousFocus = document.activeElement;
+      this.setState({ confirmBack: true }, () => document.getElementById('record-stay').focus());
+    } else this.leave();
+  }
+  stay() { this.setState({ confirmBack: false }, () => { if (this.previousFocus && this.previousFocus.isConnected) this.previousFocus.focus(); }); }
+  leave() {
+    this.stopTimer();
+    this.active = false;
+    this.pending = null;
+    window.location.assign(window.DTIRouteSession.siteUrl('21-route-management.html'));
+  }
+  renderVals() {
+    const model = window.DTIRouteRecording;
+    const state = this.state || {};
+    const record = this.record;
+    const review = !!record && record.status === 'complete';
+    const points = record ? record.points : [];
+    const current = points.length ? points[points.length - 1] : model.initialPoint;
+    const marker = model.plot(current);
+    const startMarker = model.plot(points.length ? points[0] : model.initialPoint);
+    const mapPath = points.map((point, index) => {
+      const p = model.plot(point);
+      return (index ? 'L' : 'M') + p.x + ' ' + p.y;
+    }).join(' ');
+    const pointDetails = points.map((point, index) => ({
+      number: index + 1,
+      direction: points.length === 1 ? 'Start and end: ' + point.direction : index === points.length - 1 ? 'End: ' + point.direction.charAt(0).toLowerCase() + point.direction.slice(1) : point.direction,
+      coordinates: model.coordinates(point)
+    }));
+    return {
+      validRoute: model.validRoute, missingRoute: !model.validRoute, siteName: window.DTIRouteSession.context.siteName,
+      routeName: model.routeName, testTypes: model.testTypes, title: review ? 'Review recorded route' : 'Record route', routeStatus: review ? 'Active' : 'Inactive', routeBadgeClass: review ? 'record-badge is-active' : 'record-badge',
+      review, notReview: !review, showDemoControl: model.validRoute && !review && !state.loadError,
+      signalLostAtEnd: review && record.signalLostAtEnd,
+      demoGpsLabel: this.gpsAvailable === false ? 'Demo: restore GPS signal' : 'Demo: simulate GPS unavailable',
+      gpsUnavailable: !!state.gpsUnavailable && !review, gpsMessage: this.active ? 'GPS tracking is unavailable. Saved points are preserved. Trying to reconnect.' : 'GPS location services are required. Restore the demo signal and retry.',
+      showStatus: !!record && !review, statusClass: this.active && !state.gpsUnavailable && !state.savePending ? 'record-status' : 'record-status is-paused',
+      statusLabel: state.savePending ? 'Tracking paused' : this.active ? (state.gpsUnavailable ? 'Recording - GPS unavailable' : 'Recording active') : 'Recording paused',
+      errorMessage: state.errorMessage || '', showRetryLoad: !!state.loadError, showRetrySave: !!state.savePending,
+      showRetryGps: !!state.gpsUnavailable && !review && !this.active, showStart: !review && !!state.loaded && !state.loadError && !state.savePending && !this.active,
+      cannotStart: !!state.gpsUnavailable, startLabel: record ? 'Resume recording' : 'Start recording',
+      showEnd: !!this.active && !review, savePending: !!state.savePending,
+      showAdvance: !!this.active && !state.gpsUnavailable && !state.savePending && points.length < model.maxPoints,
+      showCurrent: !state.gpsUnavailable && !state.loadError, currentCoordinates: model.coordinates(current),
+      pointCount: points.length, distance: model.distanceMiles(points).toFixed(2), pointDetails,
+      mapPath, markerX: marker.x, markerY: marker.y, showMarker: points.length > 0 || !state.gpsUnavailable,
+      startX: startMarker.x, startY: startMarker.y, showStartMarker: points.length > 1,
+      mapLabel: points.length || !state.gpsUnavailable ? 'Illustrative demo map with ' + points.length + ' recorded points and the last simulated location.' : 'Illustrative demo map. GPS location is unavailable.',
+      confirmBack: !!state.confirmBack,
+      back: () => this.back(), stay: () => this.stay(), leave: () => this.leave(),
+      start: () => this.start(), advance: () => this.advance(), end: () => this.end(),
+      toggleGps: () => this.toggleGps(), retryGps: () => this.setState({ gpsUnavailable: !this.gpsAvailable }),
+      retryLoad: () => this.loadRecording(), retrySave: () => this.retrySave()
+    };
+  }
+}
+</script>
+<style id="screen-fit-style">html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #e5e7eb; }
+body > x-dc, body > #dc-root { display: block; position: absolute; width: 1280px; height: 800px; transform-origin: top left; }</style>
+<script id="screen-fit-script">
+(() => {
+  function fit() {
+    const root = document.querySelector("body > #dc-root, body > x-dc");
+    if (!root) return;
+    const scale = Math.max(0, Math.min((window.innerWidth - 32) / 1280, (window.innerHeight - 32) / 800));
+    root.style.transform = "scale(" + scale + ")";
+    root.style.left = (window.innerWidth - 1280 * scale) / 2 + "px";
+    root.style.top = (window.innerHeight - 800 * scale) / 2 + "px";
+  }
+  window.addEventListener("resize", fit);
+  new MutationObserver(fit).observe(document.body, { childList: true });
+  fit();
+})();
+</script>
+</body></html>
