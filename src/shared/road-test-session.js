@@ -260,7 +260,6 @@
   }
   function reviewData(record, reviewEnd = record.endedAt ?? record.reviewAt ?? Date.now()) {
     const duration = reviewEnd - record.startedAt;
-    const evaluations = record.evaluationPoints || [];
     const failureTime = (event) => {
       if (event.occurredAt !== undefined) return event.occurredAt;
       if (event.savedAt <= reviewEnd) return event.savedAt;
@@ -269,14 +268,11 @@
         .map((error) => error.savedAt).sort((a, b) => a - b);
       return stops.length >= 2 ? stops[1] : null;
     };
-    const rows = evaluations.map((point) => ({
-      ...point, kind: point.status, label: point.status === 'skipped' ? point.skipReason : point.name,
-      locationLabel: point.street, note: ''
-    })).concat(record.saved.map((error) => ({
+    const rows = record.saved.map((error) => ({
       ...error, kind: 'error', label: (error.source === 'safety' ? 'Basic Safety · ' : '') + error.label,
       addedInReview: addedInReview(record, error),
       locationLabel: error.location ? error.loc + ' (simulated GPS)' : 'GPS not captured', simulated: false
-    })), record.events.filter((event) => event.type === 'automatic-failure').map((event) => ({
+    })).concat(record.events.filter((event) => event.type === 'automatic-failure').map((event) => ({
       ...event, recordedAt: event.savedAt, savedAt: failureTime(event), kind: 'failure', label: event.reason,
       locationLabel: event.location ? event.loc + ' (simulated GPS)' : 'GPS not captured', simulated: false
     }))).sort((a, b) => (a.savedAt ?? Infinity) - (b.savedAt ?? Infinity));
@@ -300,32 +296,28 @@
       }
       groups.get(key).entries.push(entry);
     });
-    const lanes = { error: [], evaluation: [] };
+    const lanes = [];
     const markers = plottedMarkers.map((entry) => {
       const position = duration === 0 ? 0 : (entry.plottedAt - record.startedAt) / duration * 100;
       const x = position / 100 * width + (entry.addedInReview ? 48 : 0);
       return { ...entry, position, x };
     }).sort((a, b) => a.x - b.x).map((entry) => {
-      const interactive = entry.kind === 'error' || entry.kind === 'failure';
-      const ends = lanes[interactive ? 'error' : 'evaluation'];
       let lane = entry.addedInReview ? 1 : 0;
-      while (ends[lane] !== undefined && entry.x - ends[lane] < (interactive ? 48 : 36)) lane++;
-      ends[lane] = entry.x;
+      while (lanes[lane] !== undefined && entry.x - lanes[lane] < 48) lane++;
+      lanes[lane] = entry.x;
       return { ...entry, lane, elapsed: timelineTime((entry.plottedAt - record.startedAt) / 1000) };
     });
-    const lineY = 30 + lanes.error.length * 48;
+    const lineY = 30 + lanes.length * 48;
     const ticks = [{ label: '00:00', position: 0 }];
     for (let ms = 180000; ms < duration; ms += 180000) ticks.push({ label: timelineTime(ms / 1000), position: ms / duration * 100 });
     const endLabel = timelineTime(duration / 1000);
     if (ticks.length > 1 && ticks[ticks.length - 1].label === endLabel) ticks[ticks.length - 1].position = 100;
     else ticks.push({ label: endLabel, position: 100 });
     return {
-      rows, markers: markers.map((entry) => ({ ...entry, top: entry.kind === 'error' || entry.kind === 'failure' ? lineY - 48 * entry.lane : lineY + (entry.lane + 1) * 32 })),
-      ticks, lineY, width, height: lineY + Math.max(1, lanes.evaluation.length) * 32 + 76,
-      tickTop: lineY + Math.max(1, lanes.evaluation.length) * 32 + 22,
-      unplottedCount: rows.length - plottable.length,
-      scored: evaluations.filter((point) => point.status === 'scored').length,
-      skipped: evaluations.filter((point) => point.status === 'skipped').length
+      rows, markers: markers.map((entry) => ({ ...entry, top: lineY - 48 * entry.lane })),
+      ticks, lineY, width, height: lineY + 108,
+      tickTop: lineY + 54,
+      unplottedCount: rows.length - plottable.length
     };
   }
   function submit(record) {
@@ -336,7 +328,7 @@
       record = end(record);
     }
     const outcome = calculateResult(record).outcome === 'fail' ? 'fail' : 'pass';
-    const payload = { ...record.handoff.payload, errors: record.saved, events: record.events, annotations: record.annotations || [], totalErrorPoints: totalPoints(record.saved) };
+    const payload = { ...record.handoff.payload, errors: record.saved, events: record.events, annotations: record.annotations || [], totalErrorPoints: totalPoints(record.saved), preTestChecks: session.loadChecks() };
     return write({ ...record, submission: { mode: 'mock', status: 'saved-locally', submittedAt: Date.now(), payload, outcome } });
   }
   function discard() {

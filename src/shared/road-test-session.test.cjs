@@ -631,7 +631,7 @@ test('earlier prototype records retain evidence without inventing timestamps or 
   assert.equal(h.component('08-review-and-submit.html').renderVals().showLoadError, true);
 });
 
-test('Review projects chronological errors and explicitly simulated evaluation points onto elapsed time with three-minute ticks', () => {
+test('Review projects chronological errors without evaluation points onto elapsed time with three-minute ticks', () => {
   const h = harness();
   let record = h.model.write(h.model.create());
   h.advance(120000);
@@ -648,6 +648,7 @@ test('Review projects chronological errors and explicitly simulated evaluation p
   record = h.model.read();
   assert.equal(view.duration, '14:10');
   assert.equal(view.errorCountLabel, '3 errors');
+  assert.ok(view.markers.every((marker) => marker.isError || marker.isFailure), 'Evaluation points are not plotted');
   assert.ok(view.rows.every((entry) => entry.kind === 'error'), 'Only examiner-recorded errors are listed');
   assert.deepEqual(Array.from(view.rows, (entry) => entry.label), [first[0].label, batch[0].label, batch[1].label], 'Errors are listed oldest first');
   assert.deepEqual(Array.from(view.ticks, (tick) => tick.label), ['00:00', '03:00', '06:00', '09:00', '12:00', '14:10']);
@@ -1322,7 +1323,7 @@ test('Review lists chronological errors and opens the exact occurrence from the 
   assert.equal(view.rows[0].pointsLabel, '4 points');
   assert.equal(view.rows[0].note, 'First occurrence note');
   assert.equal(view.rows[0].actionText, 'Edit');
-  assert.equal(view.markers.find((marker) => marker.kind === 'scored').openDetails, undefined);
+  assert.equal(view.markers.some((marker) => marker.kind === 'scored' || marker.kind === 'skipped'), false);
   view.rows[0].openDetails();
   view = c.renderVals();
   assert.equal(view.showErrorDetails, true);
@@ -1596,6 +1597,68 @@ test('canceled result displays recorded checks in selectable tabs', () => {
   view = result.renderVals();
   assert.equal(view.selectedCheckItems[0].value, 'Fail');
   assert.match(view.selectedCheckItems[0].valueClass, /is-fail/);
+});
+
+test('Review and submitted results show saved pre-test checks, including after working data is cleared', () => {
+  for (const fail of [false, true]) {
+    const h = harness('?testId=checks-' + (fail ? 'fail' : 'pass'));
+    const checks = { registration: true, insurance: false, status: { 'understanding-stop': 'pass', tires: 'na' } };
+    h.storage.set(h.session.checksKey, JSON.stringify(checks));
+    let record = h.model.create();
+    if (fail) record = h.model.recordFailure(record, [h.model.manualFailureReasons[0]]);
+    h.model.write({ ...record, reviewAt: record.startedAt });
+    const review = h.component('08-review-and-submit.html');
+    let view = review.renderVals();
+    assert.equal(view.selectedCheckItems[0].value, 'True');
+    assert.equal(view.selectedCheckItems[1].value, 'False');
+    view.checkSections[1].select();
+    assert.equal(review.renderVals().selectedCheckItems[0].value, 'Pass');
+    review.renderVals().submitTest();
+    assert.deepEqual(JSON.parse(JSON.stringify(h.model.read().submission.payload.preTestChecks)), checks);
+    h.storage.delete(h.session.checksKey);
+    const result = harness('?testId=checks-' + (fail ? 'fail' : 'pass') + '&result=1', h.storage).component('08-review-and-submit.html');
+    view = result.renderVals();
+    assert.equal(view.outcome, fail ? 'FAIL' : 'PASS');
+    assert.equal(view.selectedCheckItems[0].value, 'True');
+    view.checkSections[2].select();
+    assert.equal(result.renderVals().selectedCheckItems[0].value, 'N/A');
+  }
+});
+
+test('Test Errors card is compact only while no errors or failures are recorded', () => {
+  const h = harness('?testId=compact-errors');
+  const record = h.model.create();
+  h.model.write({ ...record, reviewAt: record.startedAt });
+  const review = h.component('08-review-and-submit.html');
+  assert.match(review.renderVals().evidenceClass, /is-empty/);
+  review.renderVals().addError();
+  review.renderVals().saveEditor();
+  assert.doesNotMatch(review.renderVals().evidenceClass, /is-empty/);
+
+  const failed = harness('?testId=compact-failure');
+  const active = failed.model.recordFailure(failed.model.create(), [failed.model.manualFailureReasons[0]]);
+  failed.model.write({ ...active, reviewAt: active.startedAt });
+  const view = failed.component('08-review-and-submit.html').renderVals();
+  assert.equal(view.errorCount, 0);
+  assert.doesNotMatch(view.evidenceClass, /is-empty/);
+});
+
+test('missing pre-test checks stay unrecorded and corrupt checks report a load error', () => {
+  const h = harness('?testId=missing-checks');
+  const record = h.model.create();
+  h.model.write({ ...record, reviewAt: record.startedAt });
+  const review = h.component('08-review-and-submit.html');
+  let view = review.renderVals();
+  assert.equal(view.selectedCheckItems[0].value, 'Not checked');
+  view.submitTest();
+  h.storage.set(h.session.checksKey, JSON.stringify({ registration: true }));
+  view = harness('?testId=missing-checks&result=1', h.storage).component('08-review-and-submit.html').renderVals();
+  assert.equal(view.selectedCheckItems[0].value, 'Not checked', 'A missing submitted snapshot must not use later working data');
+  const other = harness('?testId=corrupt-checks');
+  other.storage.set(other.session.checksKey, '{invalid');
+  view = other.component('08-review-and-submit.html').renderVals();
+  assert.equal(view.showLoadError, true);
+  assert.match(view.loadErrorMessage, /pre-test checks/);
 });
 
 test('Review still lists legacy errors that lack GPS and cannot appear on the timeline', () => {

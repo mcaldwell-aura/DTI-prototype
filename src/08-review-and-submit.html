@@ -17,6 +17,7 @@
   .review-body { display: grid; min-height: 0; flex: 1; grid-template-columns: 280px minmax(0, 1fr); gap: var(--space-20); padding: var(--space-24); }
   .review-column { display: flex; min-height: 0; flex-direction: column; gap: var(--space-16); }
   .review-sidebar { overflow: hidden; }
+  .review-details { overflow-y: auto; }
   .summary-scroll { min-height: 0; flex: 1; overflow-y: auto; }
   .submission-card { flex-shrink: 0; }
   .review-card { padding: var(--space-20); border: 1px solid var(--color-line); border-radius: 14px; background: var(--color-white); }
@@ -31,7 +32,8 @@
   .canceled-stats .cancel-reason-label, .canceled-stats .cancel-reason { grid-column: 1 / -1; }
   .canceled-stats .cancel-reason { margin-top: calc(-1 * var(--space-8)); text-align: left; white-space: pre-wrap; font: 600 13px/1.5 var(--font-sans); }
   .review-note { margin-top: var(--space-16); padding: var(--space-12); border-radius: 12px; background: var(--color-indigo-pale); color: var(--color-indigo-dark); font-size: 12px; line-height: 1.5; }
-  .evidence { display: flex; min-height: 0; flex: 1; flex-direction: column; }
+  .evidence { display: flex; min-height: 0; flex: 1 0 200px; flex-direction: column; }
+  .evidence.is-empty { flex: 0 0 auto; }
   .error-list { min-height: 0; overflow-y: auto; }
   .evidence-header { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-12); margin-bottom: var(--space-12); }
   .evidence-header h2 { margin: 0; }
@@ -65,12 +67,9 @@
   .timeline-duration { font-size: 16px; }
   .timeline-legend { display: flex; align-items: center; gap: var(--space-12); font-size: 11px; color: var(--color-slate); }
   .legend-item { display: inline-flex; align-items: center; gap: var(--space-6); white-space: nowrap; }
-  .point-icon { display: inline-flex; box-sizing: border-box; width: 28px; height: 28px; flex-shrink: 0; align-items: center; justify-content: center; border: 2px solid var(--color-indigo); border-radius: 50%; background: var(--color-indigo); color: var(--color-white); font: 700 12px var(--font-sans); }
-  .point-icon.skipped { border-style: dotted; background: transparent; color: var(--color-indigo); }
   .error-icon { display: inline-flex; width: 28px; height: 28px; align-items: center; justify-content: center; box-sizing: border-box; padding-top: var(--space-4); background: var(--color-yellow); color: var(--color-charcoal); clip-path: polygon(50% 0, 100% 100%, 0 100%); font-weight: 700; }
   .error-diamond { display: inline-block; width: 14px; height: 14px; box-sizing: border-box; transform: rotate(45deg); border: 1px solid var(--color-amber); background: var(--color-yellow); }
   .failure-icon { display: inline-flex; width: 20px; height: 20px; align-items: center; justify-content: center; border-radius: 50%; background: var(--color-red); color: var(--color-white); font: 700 16px var(--font-sans); }
-  .timeline-legend .point-icon { width: 20px; height: 20px; font-size: 10px; }
   .timeline-scroll { max-height: 240px; overflow: auto; margin-top: var(--space-12); }
   .timeline-canvas { position: relative; margin: 0 var(--space-28); }
   .timeline-line { position: absolute; left: 0; right: 0; height: 3px; background: var(--color-line-dark); }
@@ -141,7 +140,7 @@
   .video-controls { display: flex; align-items: center; justify-content: center; gap: var(--space-12); margin-top: var(--space-16); }
   .video-clock { text-align: center; font: 600 14px var(--font-mono); }
   .result-close { display: grid; width: 44px; height: 44px; place-items: center; border: 1px solid var(--color-line); border-radius: 10px; background: var(--color-white); color: var(--color-charcoal); font-size: 24px; cursor: pointer; }
-  .checks-summary { min-height: 0; overflow-y: auto; }
+  .checks-summary { flex: 1 0 auto; }
   .checks-tabs { display: flex; gap: var(--space-8); border-bottom: 1px solid var(--color-line); }
   .checks-tab { min-height: 44px; padding: 0 var(--space-12); border: 0; border-bottom: 3px solid transparent; background: var(--color-white); color: var(--color-slate-dark); font: 600 14px var(--font-sans); cursor: pointer; }
   .checks-tab[aria-selected="true"] { border-color: var(--color-indigo); color: var(--color-indigo); }
@@ -164,7 +163,7 @@
   <sc-if value="{{isActiveReview}}"><a class="pre-road-back test-header-back review-back" href="{{roadTestUrl}}" aria-label="Back to road test"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg></a></sc-if>
   <sc-if value="{{isResult}}"><button type="button" class="result-close test-header-back" aria-label="Close result and return home" sc-camel-on-click="{{closeResult}}">&times;</button></sc-if>
   <sc-if value="{{showMessage}}"><main class="review-message" role="status"><p>{{missingMessage}}</p><a href="{{roadTestUrl}}">Return to road test</a></main></sc-if>
-  <sc-if value="{{showLoadError}}"><main class="review-message" role="alert">Unable to load the saved road test. Reload to try again.</main></sc-if>
+  <sc-if value="{{showLoadError}}"><main class="review-message" role="alert">{{loadErrorMessage}}</main></sc-if>
   <sc-if value="{{hasEnded}}">
     <main class="review-body" aria-label="{{pageLabel}}">
       <aside class="review-column review-sidebar" aria-label="Test summary and submission">
@@ -200,29 +199,12 @@
         </sc-if>
         <sc-if value="{{showSaveError}}"><div class="save-error" role="alert">{{saveError}}<sc-if value="{{showSaveRetry}}"><br><button type="button" class="retry-save" sc-camel-on-click="{{retrySave}}">Try again</button></sc-if></div></sc-if>
       </aside>
-      <sc-if value="{{isCanceled}}">
-        <section class="review-card checks-summary" aria-labelledby="checks-summary-title">
-          <h2 id="checks-summary-title">Pre-test Checks Summary</h2>
-          <div class="checks-tabs" role="tablist" aria-label="Pre-test check sections">
-            <sc-for list="{{checkSections}}" as="section">
-              <button type="button" class="checks-tab" role="tab" id="{{section.tabId}}" aria-selected="{{section.selected}}" aria-controls="checks-panel" tabindex="{{section.tabIndex}}" sc-camel-on-click="{{section.select}}" sc-camel-on-key-down="{{section.keyDown}}">{{section.label}}</button>
-            </sc-for>
-          </div>
-          <div id="checks-panel" role="tabpanel" aria-labelledby="{{selectedChecksTabId}}" tabindex="0">
-            <ul class="checks-list">
-              <sc-for list="{{selectedCheckItems}}" as="item"><li class="checks-row"><span>{{item.label}}</span><span class="{{item.valueClass}}">{{item.value}}</span></li></sc-for>
-            </ul>
-          </div>
-        </section>
-      </sc-if>
+      <div class="review-column review-details">
       <sc-if value="{{hasRoadResult}}">
-      <div class="review-column">
         <section class="review-card timeline-card" aria-label="Test Timeline">
           <div class="timeline-heading">
             <div><strong class="timeline-duration">{{timelineLabel}} - {{timelineDuration}}</strong><h2>Test Timeline</h2></div>
             <div class="timeline-legend" aria-label="Timeline legend">
-              <span class="legend-item"><span class="point-icon" aria-hidden="true">1</span>Evaluation Point</span>
-              <span class="legend-item"><span class="point-icon skipped" aria-hidden="true">2</span>Skipped</span>
               <span class="legend-item"><span class="error-diamond" aria-hidden="true"></span>Error</span>
               <span class="legend-item"><span class="failure-icon" aria-hidden="true">&times;</span>Automatic failure</span>
               <sc-if value="{{hasReviewMarker}}"><span class="legend-item"><span class="legend-review-marker" aria-hidden="true"></span>Review</span></sc-if>
@@ -237,17 +219,16 @@
                 <sc-if value="{{marker.addedInReview}}"><span class="timeline-review-label" style="{{marker.reviewLabelStyle}}">Added during Review</span></sc-if>
                 <sc-if value="{{marker.isError}}"><button type="button" class="timeline-marker timeline-error-button" id="{{marker.triggerId}}" style="{{marker.style}}" title="{{marker.description}}" aria-label="{{marker.detailsLabel}}" aria-haspopup="dialog" sc-camel-on-click="{{marker.openDetails}}"><sc-if value="{{marker.showCount}}"><span class="error-count-symbol" aria-hidden="true"><span class="error-count-number">{{marker.count}}</span></span></sc-if><sc-if value="{{marker.showDiamond}}"><span class="error-diamond" aria-hidden="true"></span></sc-if></button></sc-if>
                 <sc-if value="{{marker.isFailure}}"><button type="button" class="timeline-marker timeline-error-button" id="{{marker.triggerId}}" style="{{marker.style}}" title="{{marker.description}}" aria-label="{{marker.detailsLabel}}" aria-haspopup="dialog" sc-camel-on-click="{{marker.openDetails}}"><span class="failure-icon" aria-hidden="true">&times;</span></button></sc-if>
-                <sc-if value="{{marker.isEvaluation}}"><span class="timeline-marker" style="{{marker.style}}" title="{{marker.description}}" aria-label="{{marker.description}}"><span class="{{marker.iconClass}}">{{marker.number}}</span></span></sc-if>
               </sc-for>
               <sc-for list="{{ticks}}" as="tick"><span class="timeline-tick" style="{{tick.style}}">{{tick.label}}</span></sc-for>
             </div>
           </div>
-          <p class="timeline-caption">Select an error or automatic failure to view details. Evaluation points and skip reasons are simulated examples, not examiner-recorded evidence.</p>
+          <p class="timeline-caption">Select an error or automatic failure to view details.</p>
           <sc-if value="{{hasReviewMarker}}"><p class="timeline-caption">Errors added during Review are grouped beside the Review marker; their occurrence times are unknown.</p></sc-if>
           <sc-if value="{{hasReviewFallback}}"><p class="timeline-caption">Review time was not captured. Errors added during Review are grouped beside the test end; their occurrence times are unknown.</p></sc-if>
           <sc-if value="{{hasUnplotted}}"><p class="timeline-caption">{{unplottedCount}} entries have an unknown time or fall outside the displayed timeline.</p></sc-if>
         </section>
-        <section class="review-card evidence" aria-labelledby="evidence-title">
+        <section class="{{evidenceClass}}" aria-labelledby="evidence-title">
           <div class="evidence-header"><h2 id="evidence-title">Test Errors</h2><div class="evidence-actions"><span class="evidence-count" id="test-errors-count">{{errorCountLabel}}</span><sc-if value="{{isReview}}"><button type="button" id="add-review-error" class="details-button primary-details-button" aria-haspopup="dialog" disabled="{{submissionLocked}}" sc-camel-on-click="{{addError}}">Add Error</button></sc-if></div></div>
           <div class="error-list">
             <sc-if value="{{noRows}}"><p>No errors recorded.</p></sc-if>
@@ -265,8 +246,21 @@
             </sc-for>
           </div>
         </section>
-      </div>
       </sc-if>
+        <section class="review-card checks-summary" aria-labelledby="checks-summary-title">
+          <h2 id="checks-summary-title">Pre-test Checks Summary</h2>
+          <div class="checks-tabs" role="tablist" aria-label="Pre-test check sections">
+            <sc-for list="{{checkSections}}" as="section">
+              <button type="button" class="checks-tab" role="tab" id="{{section.tabId}}" aria-selected="{{section.selected}}" aria-controls="checks-panel" tabindex="{{section.tabIndex}}" sc-camel-on-click="{{section.select}}" sc-camel-on-key-down="{{section.keyDown}}">{{section.label}}</button>
+            </sc-for>
+          </div>
+          <div id="checks-panel" role="tabpanel" aria-labelledby="{{selectedChecksTabId}}" tabindex="0">
+            <ul class="checks-list">
+              <sc-for list="{{selectedCheckItems}}" as="item"><li class="checks-row"><span>{{item.label}}</span><span class="{{item.valueClass}}">{{item.value}}</span></li></sc-for>
+            </ul>
+          </div>
+        </section>
+      </div>
     </main>
   </sc-if>
   <sc-if value="{{showEditor}}">
@@ -416,6 +410,24 @@ class Component extends DCLogic {
         model.validate(this.exam);
       }
       if (this.isResult && this.exam?.submission) this.cancel = null;
+      const session = window.DTIRouteSession;
+      try {
+        if (this.preview && this.preview !== 'canceled') {
+          this.checks = {
+            registration: true, insurance: true,
+            status: Object.fromEntries(window.DTIPreTestChecks.checklists.flatMap((section) => section.items.map(([id]) => [id, 'pass'])))
+          };
+        } else if (this.isResult && this.cancel?.status === 'Canceled') {
+          this.checks = session.validateChecks(this.cancel.checks ?? null);
+        } else if (this.exam?.submission && Object.hasOwn(this.exam.submission.payload, 'preTestChecks')) {
+          this.checks = session.validateChecks(this.exam.submission.payload.preTestChecks);
+        } else {
+          this.checks = session.loadChecks();
+        }
+      } catch (error) {
+        this.checksLoadError = true;
+        throw error;
+      }
       if (!this.isResult && this.exam?.submissionSteps) {
         this.submissionSteps = this.exam.submissionSteps.map((step) => step === 'in-progress' ? 'failed' : step);
         if (this.submissionSteps.includes('failed')) {
@@ -544,9 +556,9 @@ class Component extends DCLogic {
       closeResult, showSaveError: !!this.state?.closeError, showSaveRetry: true, saveError: this.state?.closeError || '',
       retrySave: closeResult
     };
-    if (this.loadError) return { ...common, showLoadError: true, summary: '' };
-    if (isCanceled) {
-      const checks = this.cancel.checks || {};
+    if (this.loadError) return { ...common, showLoadError: true, loadErrorMessage: this.checksLoadError ? 'Unable to load saved pre-test checks. Reload to try again.' : 'Unable to load the saved road test. Reload to try again.', summary: '' };
+    {
+      const checks = this.checks || {};
       const selectedCheckId = this.state?.selectedCheckId || 'vehicle';
       const checkSections = [
         { id: 'vehicle', label: 'Vehicle Information', items: window.DTIPreTestChecks.documents.map(([id, label]) => ({ label, value: checks[id] === true ? 'True' : checks[id] === false ? 'False' : 'Not checked', valueClass: 'checks-value' + (checks[id] === true ? ' is-pass' : checks[id] === false ? ' is-fail' : '') })) },
@@ -570,9 +582,11 @@ class Component extends DCLogic {
         }
       }));
       const selectedChecks = checkSections.find((section) => section.selected);
+      Object.assign(common, { checkSections, selectedChecksTabId: selectedChecks.tabId, selectedCheckItems: selectedChecks.items });
+    }
+    if (isCanceled) {
       return {
         ...common, hasEnded: true, isCanceled: true, outcome: 'CANCELED', outcomeStyle: 'color: var(--color-red)',
-        checkSections, selectedChecksTabId: selectedChecks.tabId, selectedCheckItems: selectedChecks.items,
         errorCount: '-', points: '-', failureCount: '-', testDate: model.formatDate(this.cancel.canceledAt),
         startTime: '-', endTime: model.formatTime(this.cancel.canceledAt), duration: '-',
         hasCancelReason: !!this.cancel.cancelReason, cancelReason: this.cancel.cancelReason,
@@ -621,7 +635,6 @@ class Component extends DCLogic {
         + (entry.addedInReview ? ', added in Review' : ' at ' + entry.elapsed),
       openDetails: () => this.setState({ selectedErrorId: entry.id, detailNote: '', detailError: '', showVideo: false })
     } : {};
-    const iconClass = (entry) => 'point-icon' + (entry.kind === 'skipped' ? ' skipped' : '');
     const rows = data.rows.filter((entry) => entry.kind === 'error' || entry.kind === 'failure')
       .sort((a, b) => (a.recordedAt ?? a.savedAt ?? Infinity) - (b.recordedAt ?? b.savedAt ?? Infinity))
       .map((entry) => ({
@@ -666,10 +679,10 @@ class Component extends DCLogic {
       const left = entry.addedInReview ? 'calc(' + entry.position + '% + 48px)' : entry.position + '%';
       const description = grouped
         ? count + ' errors ' + (entry.addedInReview ? 'added during Review; occurrence times unknown' : 'recorded at ' + entry.elapsed)
-        : (entry.kind === 'error' ? 'Error' : entry.kind === 'failure' ? 'Automatic failure' : 'Simulated evaluation point ' + entry.number + ' (' + entry.kind + ')') + ': ' + entry.label
+        : (entry.kind === 'error' ? 'Error' : 'Automatic failure') + ': ' + entry.label
           + (entry.addedInReview ? ' (added during Review; occurrence time unknown)' : ' at ' + entry.elapsed);
       return {
-        ...entry, ...detailsAction(entry), isError: entry.kind === 'error', isFailure: entry.kind === 'failure', isEvaluation: entry.kind === 'scored' || entry.kind === 'skipped', iconClass: iconClass(entry),
+        ...entry, ...detailsAction(entry), isError: entry.kind === 'error', isFailure: entry.kind === 'failure',
         count, showCount: grouped || (entry.kind === 'error' && entry.addedInReview), showDiamond: !grouped && !entry.addedInReview,
         showConnector: !entry.addedInReview, style: 'left:' + left + ';top:' + entry.top + 'px',
         reviewLabelStyle: 'left:' + left + ';top:' + (entry.top - 30) + 'px',
@@ -697,7 +710,7 @@ class Component extends DCLogic {
       hasReviewTimestamp: !!record.reviewAt, reviewDate: record.reviewAt ? model.formatDate(record.reviewAt) : '', reviewTime: record.reviewAt ? model.formatTime(record.reviewAt) : '',
       duration: model.elapsed(record.startedAt, record.endedAt ?? record.reviewAt),
       timelineLabel: isResult ? 'Road Test Duration' : 'Elapsed at Review',
-      timelineDuration: model.timelineTime(((isResult ? record.endedAt : (record.reviewAt ?? record.endedAt)) - record.startedAt) / 1000), rows, noRows: rows.length === 0, markers,
+      timelineDuration: model.timelineTime(((isResult ? record.endedAt : (record.reviewAt ?? record.endedAt)) - record.startedAt) / 1000), rows, noRows: rows.length === 0, evidenceClass: 'review-card evidence' + (rows.length === 0 ? ' is-empty' : ''), markers,
       showErrorGroup: !!selectedGroup && selectedGroup.entries.length > 1,
       errorGroupTitle: selectedGroup?.addedInReview ? 'Errors added during Review' : 'Errors recorded at ' + (selectedGroup?.elapsed || ''),
       errorGroupCaption: selectedGroup?.addedInReview ? 'These errors were added during Review. Their occurrence times are unknown.' : 'These errors were recorded together.',

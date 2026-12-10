@@ -31,13 +31,27 @@
   const storageKey = 'dtiTestRoute:' + testScope;
   const checksKey = 'dtiPreTestChecks:' + testScope;
   const fieldsKey = (screen) => 'dtiPreExamFields:' + testScope + ':' + screen;
+  const validateChecks = (checks) => {
+    if (checks === null) return null;
+    if (!checks || typeof checks !== 'object' || Array.isArray(checks)
+      || ['registration', 'insurance'].some((key) => checks[key] !== undefined && typeof checks[key] !== 'boolean')
+      || (checks.status !== undefined && (!checks.status || typeof checks.status !== 'object' || Array.isArray(checks.status)
+        || Object.values(checks.status).some((value) => value !== null && !['pass', 'fail', 'na'].includes(value))))) {
+      throw new Error('Invalid saved pre-test checks.');
+    }
+    return checks;
+  };
   window.DTIRouteSession = {
     context,
     eligibleRoutes,
     scopeFor, siteFor,
     instanceKey: params.has('testId') ? 'dtiTestInstance:' + params.get('testId') : null,
     statusKey: 'dtiTestStatus:' + testScope,
-    checksKey, fieldsKey,
+    checksKey, fieldsKey, validateChecks,
+    loadChecks: () => {
+      const raw = window.sessionStorage.getItem(checksKey);
+      return validateChecks(raw === null ? null : JSON.parse(raw));
+    },
     clearPreExam: () => [checksKey, fieldsKey('Customer Information'), fieldsKey('Acknowledge'), fieldsKey('Camera Verification')].forEach((key) => window.sessionStorage.removeItem(key)),
     roadTestStorageKey: 'dtiRoadTest:' + testScope,
     clear: () => window.sessionStorage.removeItem(storageKey),
