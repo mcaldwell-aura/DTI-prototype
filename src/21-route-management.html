@@ -109,7 +109,7 @@
               <sc-if value="{{typesOpen}}">
                 <div class="route-type-options" id="route-type-options" role="group" aria-labelledby="route-types-label">
                   <sc-for list="{{typeOptions}}" as="type">
-                    <label class="route-type-option"><input type="radio" name="route-test-type" checked="{{type.checked}}" sc-camel-on-change="{{type.change}}"><span>{{type.label}}</span></label>
+                    <label class="route-type-option"><input type="checkbox" name="route-test-type" checked="{{type.checked}}" sc-camel-on-change="{{type.change}}"><span>{{type.label}}</span></label>
                   </sc-for>
                 </div>
               </sc-if>
@@ -217,7 +217,7 @@ class Component extends DCLogic {
     const name = this.state.name.trim();
     const selectedTypes = this.state.selectedTypes;
     let nameError = name ? '' : 'Route Name required';
-    const typesError = selectedTypes.length === 1 ? '' : 'Test type required';
+    const typesError = selectedTypes.length ? '' : 'At least one Test Type required.';
     let savedRoutes;
     try {
       savedRoutes = this.readRoutes();
@@ -265,10 +265,13 @@ class Component extends DCLogic {
       showForm: !!state.formOpen, showDetails: !state.warning, showWarning: !!state.warning,
       name: state.name || '', nameError: state.nameError || '', nameInvalid: !!state.nameError,
       typesError: state.typesError || '', typesInvalid: !!state.typesError, saveError: state.saveError || '',
-      typesOpen: !!state.typesOpen, typesLabel: selectedTypes.length ? selectedTypes[0] : 'Select test type',
+      typesOpen: !!state.typesOpen, typesLabel: selectedTypes.length ? selectedTypes.join(', ') : 'Select test type',
       typeOptions: types.map((label) => ({
         label, checked: selectedTypes.includes(label),
-        change: () => this.setState({ selectedTypes: [label], typesOpen: false, typesError: '', saveError: '' }, () => document.getElementById('route-types-toggle').focus())
+        change: () => this.setState({
+          selectedTypes: selectedTypes.includes(label) ? selectedTypes.filter((type) => type !== label) : selectedTypes.concat(label),
+          typesError: '', saveError: ''
+        })
       })),
       changeName: (event) => this.setState({ name: event.currentTarget.value, nameError: '', saveError: '' }),
       toggleTypes: () => this.setState({ typesOpen: !state.typesOpen }),
