@@ -41,6 +41,12 @@
   --color-charcoal-light: #2B3138;
   --color-red: #B42318;
   --color-red-dark: #8F1B12;
+  --status-success-on-light: var(--color-green);
+  --status-warning-on-light: var(--color-amber);
+  --status-error-on-light: var(--color-red);
+  --status-success-on-dark: var(--color-green-light);
+  --status-warning-on-dark: var(--color-yellow);
+  --status-error-on-dark: var(--color-coral);
   --space-2: 2px;
   --space-4: 4px;
   --space-6: 6px;
@@ -158,16 +164,26 @@ a:hover { color: var(--color-indigo-dark); }
 .paused-resume:focus-visible { outline: 3px solid var(--color-indigo-light); outline-offset: var(--space-2); }
 .paused-error { color: var(--color-red); font-size: 15px; }
 
-/* Shared pre-exam header context (shared/test-header.js): customer, test type, and tablet connection. */
-.test-context { display: flex; flex: 1; min-width: 0; align-items: center; gap: var(--space-16); }
-.test-context-customer { min-width: 0; }
-.test-context-name { overflow: hidden; font-size: 17px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
-.test-context-type { margin-top: var(--space-2); color: var(--color-slate); font-size: 13px; }
-.test-context-connection { display: flex; margin-left: auto; flex-direction: column; align-items: flex-end; gap: var(--space-2); text-align: right; }
-.test-context-status { display: flex; align-items: center; gap: var(--space-6); color: var(--color-charcoal); font-size: 14px; font-weight: 600; }
-.test-context-connection.is-connected svg { color: var(--color-green); }
-.test-context-connection.is-offline svg { color: var(--color-amber-medium); }
-.test-context-warning { color: var(--color-amber-medium); font-size: 12px; font-weight: 600; white-space: nowrap; }
+/* Shared tablet test header. */
+[data-test-header] { flex: 0 0 72px; min-width: 0; }
+.test-header { --header-success: var(--status-success-on-light); --header-warning: var(--status-warning-on-light); --header-error: var(--status-error-on-light); display: grid; height: 72px; box-sizing: border-box; grid-template-columns: 280px 150px 112px minmax(0, 1fr) 132px; align-items: center; gap: var(--space-16); padding: 0 var(--space-24) 0 84px; border-bottom: 1px solid var(--color-line); background: var(--color-white); color: var(--color-charcoal); }
+.test-header.is-live { --header-success: var(--status-success-on-dark); --header-warning: var(--status-warning-on-dark); --header-error: var(--status-error-on-dark); border-bottom-color: var(--color-indigo); background: var(--color-indigo); color: var(--color-white); }
+.test-header-customer, .test-header-field { min-width: 0; }
+.test-header-customer.has-result { grid-column: span 2; }
+.test-header-name-row { display: flex; min-width: 0; align-items: center; gap: var(--space-8); }
+.test-header-name { min-width: 0; overflow: hidden; font-size: 17px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+.test-header-type { margin-top: var(--space-2); font-size: 13px; font-weight: 400; }
+.test-header-field span:not(.test-header-result), .test-header-field strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.test-header-field span:not(.test-header-result) { margin-bottom: var(--space-2); font-size: 12px; }
+.test-header-field strong { font-size: 13px; }
+.test-header-warning { max-width: 290px; justify-self: end; color: var(--header-warning); font-size: 12px; font-weight: 600; line-height: 1.3; }
+.test-header-status { display: flex; align-items: center; justify-content: flex-end; gap: var(--space-6); font-size: 14px; font-weight: 600; white-space: nowrap; }
+.test-header-status.is-connected { color: var(--header-success); }
+.test-header-status.is-offline { color: var(--header-warning); }
+.test-header-result { display: inline-block; flex-shrink: 0; padding: var(--space-6) var(--space-10); border: 1px solid currentColor; border-radius: 12px; font-size: 14px; font-weight: 700; }
+.test-header-result.is-pass { background: var(--color-green-light); color: var(--header-success); }
+.test-header-result.is-fail { color: var(--header-error); }
+.test-header-back { position: absolute; z-index: 1; top: 14px; left: 24px; }
 
 /* Shared "Vehicle motion detected" alert (shared/motion-alert.js). */
 .motion-alert-overlay { position: fixed; z-index: 200; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(20,24,29,0.55); font-family: var(--font-sans); color: var(--color-charcoal); }

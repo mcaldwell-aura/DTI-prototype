@@ -68,13 +68,22 @@ function screenHarness() {
     }
   }
   const window = {
-    location: { search: '?siteId=site-a&location=Demo+Site', assign: (url) => navigations.push(url) },
+    location: { pathname: '/02-start-a-test.html', search: '?siteId=site-a&location=Demo+Site', hash: '#demo', assign: (url) => navigations.push(url) },
     sessionStorage: {
       getItem: (key) => storage.get(key) ?? null,
       setItem: (key, value) => {
         if (failWrites) throw new Error('Storage unavailable');
         storage.set(key, value);
       }
+    }
+  };
+  window.history = {
+    state: { existing: true },
+    replaceState: (state, title, url) => {
+      const parsed = new URL(url, 'https://example.test');
+      window.location.search = parsed.search;
+      window.location.hash = parsed.hash;
+      window.history.state = state;
     }
   };
   const document = { getElementById: () => ({ focus() {} }) };
@@ -85,7 +94,7 @@ function screenHarness() {
     const script = html.match(/<script type="text\/x-dc"[^>]*>([\s\S]*?)<\/script>/)[1];
     return new (vm.runInContext('(function () {' + script + '; return Component; })()', context))();
   };
-  return { component, storage, navigations, failWrites: (value) => { failWrites = value; } };
+  return { component, storage, navigations, window, failWrites: (value) => { failWrites = value; } };
 }
 
 test('home heading changes with the demo role without changing examiner cards', () => {
@@ -97,6 +106,22 @@ test('home heading changes with the demo role without changing examiner cards', 
   home.renderVals().changeRole({ currentTarget: { value: 'examiner' } });
   assert.equal(home.renderVals().homeTitle, 'Start a road test');
   assert.equal(home.renderVals().showStartTest, true);
+});
+
+test('role selection survives reloading the home history entry without losing site context', () => {
+  const h = screenHarness();
+  const home = h.component('02-start-a-test.html');
+  home.renderVals().changeRole({ currentTarget: { value: 'routeManager' } });
+  const restored = h.component('02-start-a-test.html');
+  assert.equal(restored.renderVals().homeTitle, 'Tablet Home-With Route Management');
+  assert.equal(restored.renderVals().showRouteManagement, true);
+  assert.equal(new URLSearchParams(h.window.location.search).get('siteId'), 'site-a');
+  assert.equal(new URLSearchParams(h.window.location.search).get('location'), 'Demo Site');
+  assert.equal(h.window.location.hash, '#demo');
+  assert.equal(h.window.history.state.existing, true);
+  restored.renderVals().changeRole({ currentTarget: { value: 'examiner' } });
+  assert.equal(h.component('02-start-a-test.html').renderVals().homeTitle, 'Start a road test');
+  assert.equal(new URLSearchParams(h.window.location.search).has('demoRole'), false);
 });
 
 test('saving a valid route opens recording only after storage succeeds', () => {

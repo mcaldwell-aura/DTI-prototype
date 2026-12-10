@@ -135,7 +135,15 @@ class Component extends DCLogic {
       pausedTestsUrl: window.DTIRouteSession.siteUrl('02a-on-hold.html'),
       routeManagementUrl: window.DTIRouteSession.siteUrl('21-route-management.html'),
       role, homeTitle: role === 'routeManager' ? 'Tablet Home-With Route Management' : 'Start a road test',
-      changeRole: (event) => this.setState({ role: event.currentTarget.value }),
+      changeRole: (event) => {
+        const role = event.currentTarget.value;
+        const params = new URLSearchParams(window.location.search);
+        if (role === 'routeManager') params.set('demoRole', role);
+        else params.delete('demoRole');
+        const query = params.toString();
+        window.history.replaceState(window.history.state, '', window.location.pathname + (query ? '?' + query : '') + window.location.hash);
+        this.setState({ role });
+      },
       showStartTest: cards.includes('startTest'),
       showRouteManagement: cards.includes('routeManagement'),
       showPausedTests: cards.includes('pausedTests'),

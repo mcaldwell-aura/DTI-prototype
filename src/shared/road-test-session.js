@@ -122,6 +122,10 @@
       || record.submission.payload?.testKey !== identity.testKey || record.endedAt === null)) {
       throw new Error('Invalid saved prototype submission.');
     }
+    if (record.submissionSteps !== undefined && (!Array.isArray(record.submissionSteps) || record.submissionSteps.length !== 3
+      || !/^(?:completed,)*(?:(?:in-progress|failed),)?(?:not-started,)*$/.test(record.submissionSteps.join(',') + ','))) {
+      throw new Error('Invalid saved submission status.');
+    }
     if (record.annotations !== undefined && (!Array.isArray(record.annotations) || !record.annotations.every((note) =>
       note && typeof note.id === 'string' && typeof note.targetId === 'string'
       && typeof note.text === 'string' && note.text.trim() && note.text.length <= 256
@@ -133,7 +137,7 @@
     return record;
   }
   function addNote(record, targetId, text, author) {
-    validate(record);
+    assertReviewEditable(record);
     if (typeof text !== 'string' || !text.trim() || text.length > 256 || typeof author !== 'string' || !author.trim()) throw new Error('Enter a note of up to 256 characters.');
     if (!record.saved.some((error) => error.id === targetId)
       && !record.events.some((event) => event.type === 'automatic-failure' && event.id === targetId)) throw new Error('This event is no longer available.');
@@ -176,8 +180,8 @@
     }));
   }
   function makeReviewLine(record, element, note) {
-    validate(record);
-    if ((!record.reviewAt && record.endedAt === null) || record.submission) throw new Error('Errors can only be added during review.');
+    assertReviewEditable(record);
+    if (!record.reviewAt && record.endedAt === null) throw new Error('Errors can only be added during review.');
     const captured = stamp();
     return {
       id: uuid(), testKey: identity.testKey, batchId: uuid(), source: element.source || 'road', elementId: element.id,
@@ -190,6 +194,12 @@
     if (error.note === note) return error;
     const { noteAuthor, noteSavedAt, ...rest } = error;
     return { ...rest, note, ...(note ? { noteAuthor: examinerName, noteSavedAt: Date.now() } : {}) };
+  }
+  function assertReviewEditable(record) {
+    validate(record);
+    if (record.submission || record.submissionSteps?.some((step) => step !== 'not-started')) {
+      throw new Error('This test cannot be changed after submission starts.');
+    }
   }
   function ensureStopFailure(record) {
     if (!needsStopFailure(record)) return record;
@@ -340,7 +350,7 @@
   }
   window.DTIRoadTest = {
     rubric, elements, safetyLabels, identity, examinerName, manualFailureReasons, stopFailureReason,
-    create, read, write, validate, addNote, makeLines, makeReviewLine, updateOriginalNote, recordFailure, end, assertActive, isEarlyTermination, elapsed, timelineTime,
+    create, read, write, validate, addNote, makeLines, makeReviewLine, updateOriginalNote, assertReviewEditable, recordFailure, end, assertActive, isEarlyTermination, elapsed, timelineTime,
     calculateResult, prepareReview, reviewData, submit, discard,
     formatDate: (timestamp) => timestamp === null ? 'Not captured' : new Date(timestamp).toLocaleDateString('en-US', { month: '2-digit', day: '2-digit', year: 'numeric' }),
     formatTime: (timestamp) => timestamp === null ? 'Not captured' : new Date(timestamp).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true })

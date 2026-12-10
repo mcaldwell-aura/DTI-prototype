@@ -6,32 +6,41 @@
   const first = (params.get('firstName') || '').trim();
   const middle = (params.get('middleName') || '').trim();
   const last = (params.get('lastName') || '').trim();
-  // Demo customer when a screen is opened directly without lookup data.
-  const name = first || last ? [first, middle ? middle.charAt(0).toUpperCase() + '.' : '', last].filter(Boolean).join(' ') : 'Jordan A. Reyes';
+  const suffix = (params.get('suffix') || '').trim();
+  const name = first || last
+    ? [first, middle ? middle.charAt(0).toUpperCase() + '.' : '', last, suffix].filter(Boolean).join(' ')
+    : 'Jordan A. Reyes';
   const testType = params.get('testType') || 'nc';
   const testTypeLabel = { nc: 'Non-commercial road test', commercial: 'Commercial road test' }[testType] || testType;
   const escape = (text) => text.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const signalIcon = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="3" y="15" width="3.5" height="6" rx="1"></rect><rect x="8.5" y="11" width="3.5" height="10" rx="1"></rect><rect x="14" y="7" width="3.5" height="14" rx="1"></rect><rect x="19.5" y="3" width="3.5" height="18" rx="1"></rect></svg>';
+  const rendered = new WeakMap();
 
   function render() {
     const online = connected();
-    const key = name + '|' + testTypeLabel + '|' + online;
-    const html =
-      '<div class="test-context-customer"><div class="test-context-name">' + escape(name) + '</div><div class="test-context-type">' + escape(testTypeLabel) + '</div></div>' +
-      '<div class="test-context-connection ' + (online ? 'is-connected' : 'is-offline') + '" role="status">' +
-        '<div class="test-context-status">' + signalIcon + (online ? 'Connected' : 'Not connected') + '</div>' +
-        (online ? '' : '<div class="test-context-warning">Tablet not connected. Test data will save locally until connection is established.</div>') +
-      '</div>';
-    document.querySelectorAll('[data-test-context]').forEach((el) => {
-      if (el.dataset.rendered === key && el.firstChild) return;
-      el.dataset.rendered = key;
-      el.innerHTML = html;
+    document.querySelectorAll('[data-test-header]').forEach((el) => {
+      if (el.closest('x-dc')) return;
+      const { testType: type = testTypeLabel, variant = 'default', routeName, startTime, result } = el.dataset;
+      const savedName = el.dataset.customer || name;
+      const customer = suffix && !savedName.endsWith(' ' + suffix) ? savedName + ' ' + suffix : savedName;
+      const key = JSON.stringify([customer, type, variant, routeName, startTime, result, online]);
+      if (rendered.get(el) === key && el.firstChild) return;
+      rendered.set(el, key);
+      const badge = result && ['Pass', 'Fail', 'Canceled'].includes(result)
+        ? '<span class="test-header-result ' + (result === 'Pass' ? 'is-pass' : 'is-fail') + '">' + result + '</span>' : '';
+      el.innerHTML =
+        '<header class="test-header' + (variant === 'live' ? ' is-live' : '') + '">' +
+          '<div class="test-header-customer' + (result !== undefined ? ' has-result' : '') + '"><div class="test-header-name-row"><div class="test-header-name">' + escape(customer) + '</div>' + badge + '</div><div class="test-header-type">' + escape(type) + '</div></div>' +
+          (result !== undefined ? '' : '<div class="test-header-field">' + (routeName !== undefined ? '<span>Route</span><strong>' + escape(routeName) + '</strong>' : '') + '</div>') +
+          '<div class="test-header-field">' + (startTime !== undefined ? '<span>Start time</span><strong>' + escape(startTime) + '</strong>' : '') + '</div>' +
+          '<div class="test-header-warning" aria-live="polite">' + (online ? '' : 'Tablet not connected. Test data will save locally until connection is established.') + '</div>' +
+          '<div class="test-header-status ' + (online ? 'is-connected' : 'is-offline') + '" role="status">' + signalIcon + (online ? 'Connected' : 'Not connected') + '</div>' +
+        '</header>';
     });
   }
 
   function init() {
-    // Some screens render their markup after load, so fill the header whenever it appears.
-    new MutationObserver(render).observe(document.body, { childList: true, subtree: true });
+    new MutationObserver(render).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-customer', 'data-test-type', 'data-variant', 'data-route-name', 'data-start-time', 'data-result'] });
     window.addEventListener('online', render);
     window.addEventListener('offline', render);
     render();

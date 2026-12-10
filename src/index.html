@@ -35,6 +35,7 @@
       <li><a href="06-camera-verification.html" data-demo="camera">DTI Examiner – Camera Verification</a></li>
       <li><a href="07-road-test.html" data-demo="road">DTI Examiner – Road test</a></li>
       <li><a href="08-review-and-submit.html" data-demo="review">DTI Examiner – Review and submit</a></li>
+      <li><a href="08-review-and-submit.html" data-demo="review" data-demo-submission="failed">DTI Examiner – Review (submission failure demo)</a></li>
       <li><a href="08-review-and-submit.html?result=1&amp;preview=pass">DTI Examiner – Result (sample pass)</a></li>
       <li><a href="08-review-and-submit.html?result=1&amp;preview=fail">DTI Examiner – Result (sample fail)</a></li>
       <li><a href="08-review-and-submit.html?result=1&amp;preview=canceled">DTI Examiner – Result (sample canceled)</a></li>
@@ -57,6 +58,7 @@
           dob: '03/14/2007', dlId: 'D12345678', permitNumber: 'LP-7021846',
           permitStatus: 'Valid', testType: 'nc'
         });
+        if (link.dataset.demoSubmission) query.set('demoSubmission', link.dataset.demoSubmission);
         link.search = query.toString();
       });
     }

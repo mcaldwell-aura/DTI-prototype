@@ -2,6 +2,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { existsSync, readFileSync, readdirSync } = require('node:fs');
 const { join, resolve, dirname } = require('node:path');
+const vm = require('node:vm');
 
 const root = resolve(__dirname, '..');
 const read = (file) => readFileSync(file, 'utf8');
@@ -36,4 +37,34 @@ test('portal pages resolve local assets and do not link to tablet screens', () =
       if (target.endsWith('.html')) assert.equal(dirname(resolved), directory, `${name}: cross-screen link ${target}`);
     }
   }
+});
+
+test('portal test detail switches between the pre-test check sections', () => {
+  class Logic {
+    constructor() { this.state = {}; }
+    setState(patch, callback) { this.state = { ...this.state, ...patch }; if (callback) callback(); }
+  }
+  let focused = '';
+  const context = vm.createContext({ window: {}, DCLogic: Logic, document: { getElementById: (id) => ({ focus: () => { focused = id; } }) } });
+  vm.runInContext(read(join(root, 'shared', 'pre-test-checks.js')), context);
+  const html = read(join(root, 'portal', '11-test-detail.html'));
+  const script = html.match(/<script type="text\/x-dc"[^>]*>([\s\S]*?)<\/script>/)[1];
+  const Component = vm.runInContext('(function () {' + script + '; return Component; })()', context);
+  const page = new Component();
+  let view = page.renderVals();
+  assert.equal(view.selectedChecksTabId, 'portal-checks-tab-vehicle');
+  assert.equal(view.selectedCheckItems.length, 2);
+  assert.equal(view.selectedCheckItems[0].value, 'True');
+  view.checkSections[1].select();
+  view = page.renderVals();
+  assert.equal(view.selectedChecksTabId, 'portal-checks-tab-understanding');
+  assert.equal(view.selectedCheckItems.length, context.window.DTIPreTestChecks.checklists[0].items.length);
+  assert.equal(view.selectedCheckItems[0].value, 'Pass');
+  let prevented = false;
+  view.checkSections[1].keyDown({ key: 'ArrowRight', preventDefault: () => { prevented = true; } });
+  view = page.renderVals();
+  assert.equal(prevented, true);
+  assert.equal(focused, 'portal-checks-tab-inspection');
+  assert.equal(view.selectedChecksTabId, focused);
+  assert.equal(view.selectedCheckItems.length, context.window.DTIPreTestChecks.checklists[1].items.length);
 });

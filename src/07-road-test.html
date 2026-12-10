@@ -5,6 +5,7 @@
 <script src="shared/runtime.js"></script>
 <script src="shared/route-session.js"></script>
 <script src="shared/road-test-session.js"></script>
+<script src="shared/test-header.js"></script>
   <link rel="stylesheet" href="shared/styles.css">
 <style>
   .safety-panel { flex: 1; min-height: 0; overflow-y: auto; padding: var(--space-16) var(--space-20); }
@@ -58,18 +59,9 @@
 
 </helmet>
 <div style="width: 1280px; height: 800px; position: relative; display: flex; flex-direction: column; overflow: hidden; font-family: var(--font-sans); color: var(--color-charcoal); background: var(--color-background)">
-  <header style="height: 72px; flex-shrink: 0; display: flex; align-items: center; gap: var(--space-18); padding: 0 var(--space-24); background: var(--color-indigo); color: var(--color-white)">
-    <dl style="margin: 0; display: grid; grid-template-columns: repeat(4, auto); column-gap: var(--space-22); row-gap: var(--space-2); font-size: 13px">
-      <dt style="color: var(--color-indigo-light)">Customer</dt><dt style="color: var(--color-indigo-light)">Test type</dt><dt style="color: var(--color-indigo-light)">Route</dt><dt style="color: var(--color-indigo-light)">Start time</dt>
-      <dd id="exam-customer" style="margin: 0; font-weight: 600">{{customerName}}</dd><dd id="exam-type" style="margin: 0; font-weight: 600">{{testTypeLabel}}</dd><dd style="margin: 0; font-weight: 600">{{assignedRouteName}}</dd><dd id="exam-start-time" style="margin: 0; font: 600 13px var(--font-mono)">{{startTime}}</dd>
-    </dl>
-    <div style="flex: 1"></div>
-    <div style="display: flex; gap: var(--space-8); font-size: 12px; font-weight: 600">
-      <span style="display: flex; align-items: center; gap: var(--space-6); height: 30px; padding: 0 var(--space-10); border-radius: 15px; background: rgba(255,255,255,0.12)">GPS <span style="font-family: var(--font-mono)">Demo</span></span>
-      <span style="display: flex; align-items: center; gap: var(--space-6); height: 30px; padding: 0 var(--space-10); border-radius: 15px; background: rgba(255,255,255,0.12)"><span style="width: 8px; height: 8px; border-radius: 50%; background: var(--color-coral)"></span>{{videoLabel}}</span>
-    </div>
-  </header>
+  <div data-test-header data-variant="live" data-customer="{{headerCustomerName}}" data-test-type="{{headerTestType}}" data-route-name="{{assignedRouteName}}" data-start-time="{{headerStartTime}}"></div>
 
+  <!-- TODO: Relocate the recording indicator to the Road Test body if needed. -->
   <main style="flex: 1; min-height: 0; display: flex">
     <section aria-label="Route map" style="width: 460px; flex-shrink: 0; position: relative; border-right: 1px solid var(--color-line)">
       <dc-import name="RouteMap" active="{{mapActive}}" show-vehicle="{{yes}}" show-device-location="{{yes}}" show-route="{{hasAssignedRoute}}" route-variant="{{assignedMapVariant}}" route-name="{{assignedRouteName}}" site-name="{{siteName}}" fit-route="{{noAssignedRoute}}" w="460" h="656" hint-size="460px,656px"></dc-import>
@@ -376,8 +368,8 @@ class Component extends DCLogic {
     }));
     const editingError = saved.find((error) => error.id === st.editErrorId);
     return {
-      customerName: this.exam.customerName,
-      testTypeLabel: this.exam.testTypeLabel,
+      headerCustomerName: this.exam.customerName,
+      headerTestType: this.exam.testTypeLabel,
       siteName: routeSession.context.siteName,
       assignedRouteName: assignedRoute ? assignedRoute.name : 'No assigned route',
       assignedMapVariant: assignedRoute ? assignedRoute.variant : 'a',
@@ -388,7 +380,6 @@ class Component extends DCLogic {
       locationLabel: st.farLocation ? 'away from route end' : 'near route end',
       locationAction: st.farLocation ? 'Simulate near end' : 'Simulate away',
       toggleLocation: () => this.setState({ farLocation: !st.farLocation, saveError: '' }),
-      videoLabel: hasEnded ? 'Stopped' : routeSession.cameraConnected ? 'Video' : 'No camera',
       recordingNote: 'Each saved error records the time and simulated GPS location. ' + (routeSession.cameraConnected ? 'Video capture is mocked.' : 'No camera is connected.'),
       groups, saved: list, count: saved.length,
       hasLegacyErrors: saved.some((error) => error.legacy),
@@ -409,7 +400,7 @@ class Component extends DCLogic {
         }
       },
       noSavedErrors: saved.length === 0,
-      startTime: started ? new Date(this.exam.startedAt).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) : 'Not started',
+      headerStartTime: started ? new Date(this.exam.startedAt).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true }) : 'Not started',
       notStarted: !started,
       start: () => this.persistExam({ startedAt: Date.now() }),
       yes: true,

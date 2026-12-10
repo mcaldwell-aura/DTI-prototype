@@ -8,6 +8,8 @@ const vm = require('node:vm');
 function harness(search = '?testId=rubric-test', storage = new Map()) {
   let now = Date.UTC(2026, 10, 16, 21, 30);
   let failWrites = false;
+  let queueTimeouts = false;
+  const timeouts = [];
   class Clock extends Date { static now() { return now; } }
   class Logic {
     constructor(props = {}) { this.props = props; this.state = {}; }
@@ -18,6 +20,15 @@ function harness(search = '?testId=rubric-test', storage = new Map()) {
     location: { search, assign: (url) => navigations.push(url) },
     DTIConnection: { connected: () => true },
     crypto: { randomUUID },
+    setTimeout: (callback) => {
+      if (queueTimeouts) timeouts.push(callback);
+      else callback();
+      return callback;
+    },
+    clearTimeout: (callback) => {
+      const index = timeouts.indexOf(callback);
+      if (index >= 0) timeouts.splice(index, 1);
+    },
     sessionStorage: {
       get length() { return storage.size; },
       key: (index) => Array.from(storage.keys())[index] ?? null,
@@ -47,7 +58,10 @@ function harness(search = '?testId=rubric-test', storage = new Map()) {
   return {
     model: window.DTIRoadTest, session: window.DTIRouteSession, storage, navigations, component, window,
     advance: (ms) => { now += ms; },
-    failWrites: (value) => { failWrites = value; }
+    failWrites: (value) => { failWrites = value; },
+    queueTimeouts: () => { queueTimeouts = true; },
+    runTimeout: () => { const callback = timeouts.shift(); assert.ok(callback, 'Expected a scheduled submission step'); callback(); },
+    pendingTimeouts: () => timeouts.length
   };
 }
 
@@ -248,6 +262,53 @@ test('network status reflects the browser when the prototype runs locally', () =
   assert.equal(window.DTIConnection.connected(), true);
   navigator.onLine = false;
   assert.equal(window.DTIConnection.connected(), false);
+});
+
+test('shared header formats customer details and updates connection and contextual fields', () => {
+  const navigator = { onLine: true };
+  const handlers = {};
+  const window = {
+    location: { search: '?firstName=Jordan&middleName=avery&lastName=Reyes&suffix=Jr.&testType=commercial' },
+    addEventListener: (event, callback) => { handlers[event] = callback; }
+  };
+  const makeHost = (dataset, source = false) => ({
+    dataset, firstChild: null, html: '', closest: () => source,
+    set innerHTML(value) { this.html = value; this.firstChild = {}; },
+    get innerHTML() { return this.html; }
+  });
+  const road = makeHost({ variant: 'live', customer: 'Jordan A. Reyes', routeName: 'Demo & Loop', startTime: '01:05 PM' });
+  const result = makeHost({ customer: 'Jordan A. Reyes Jr.', result: 'Canceled' });
+  const template = makeHost({}, true);
+  const document = { body: {}, querySelectorAll: () => [road, result, template] };
+  let update;
+  class MutationObserver {
+    constructor(callback) { update = callback; }
+    observe() {}
+  }
+  vm.runInContext(readFileSync(join(__dirname, 'test-header.js'), 'utf8'), vm.createContext({ window, document, navigator, MutationObserver, URLSearchParams }));
+  assert.match(road.html, /Jordan A\. Reyes Jr\./);
+  assert.match(road.html, /Commercial road test/);
+  assert.match(road.html, /test-header is-live/);
+  assert.match(road.html, /Demo &amp; Loop/);
+  assert.match(road.html, /01:05 PM/);
+  assert.match(result.html, /is-fail">Canceled/);
+  assert.match(result.html, /test-header-name">Jordan A\. Reyes Jr\.<\/div><span class="test-header-result is-fail">Canceled<\/span><\/div><div class="test-header-type">/);
+  assert.doesNotMatch(result.html, /Jr\. Jr\./);
+  result.dataset.result = 'Pass';
+  update();
+  assert.match(result.html, /test-header-name">Jordan A\. Reyes Jr\.<\/div><span class="test-header-result is-pass">Pass<\/span>/);
+  assert.equal(template.html, '', 'Unrendered runtime templates must not be modified');
+  navigator.onLine = false;
+  handlers.offline();
+  assert.match(road.html, /Tablet not connected\. Test data will save locally until connection is established\./);
+  assert.match(road.html, /is-offline/);
+  road.dataset.routeName = 'New route';
+  update();
+  assert.match(road.html, /New route/);
+  navigator.onLine = true;
+  handlers.online();
+  assert.doesNotMatch(road.html, /Tablet not connected/);
+  assert.match(road.html, /is-connected/);
 });
 
 test('route requires an eligible selection and saves changes when going back', () => {
@@ -670,7 +731,6 @@ test('demo submission preserves the result until close, handles write failures, 
   let view = c.renderVals();
   assert.equal(view.showSaveError, true);
   assert.equal(view.cannotSubmit, true);
-  assert.equal(view.handoffStatus, 'Review not saved');
   assert.equal(h.storage.get(record.testKey), before);
   h.failWrites(false);
   view.retrySave();
@@ -709,6 +769,202 @@ test('demo submission preserves the result until close, handles write failures, 
   assert.throws(() => h.model.submit(active), /Open the road test review/);
 });
 
+test('submission progresses in order, preserves the end time, and opens Result after the final step', () => {
+  const h = harness('?testId=submission-progress');
+  const active = h.model.create();
+  h.model.write(h.model.prepareReview({ ...active, reviewAt: active.startedAt }));
+  h.queueTimeouts();
+  const review = h.component('08-review-and-submit.html');
+  let view = review.renderVals();
+  assert.deepEqual(Array.from(view.submissionSteps, (step) => step.statusLabel), ['Not started', 'Not started', 'Not started']);
+  assert.equal(view.isActiveReview, true);
+  assert.match(view.roadTestUrl, /^07-road-test\.html\?testId=submission-progress/);
+  h.advance(5000);
+  view.submitTest();
+  view.submitTest();
+  view = review.renderVals();
+  assert.deepEqual(Array.from(view.submissionSteps, (step) => step.label), ['Submitting test to portal', 'Calculate result', 'Send result to tablet']);
+  assert.equal(view.cannotSubmit, true);
+  assert.equal(view.isActiveReview, false);
+  assert.equal(h.model.read().endedAt, active.startedAt + 5000);
+  assert.equal(h.model.read().handoff.payload.endedAt, active.startedAt + 5000);
+  assert.equal(view.hasEndTimestamp, true);
+  assert.match(view.endDate + ' ' + view.endTime, /^\d{2}\/\d{2}\/\d{4} \d{2}:\d{2}:\d{2} [AP]M$/);
+  assert.equal(h.pendingTimeouts(), 1);
+  h.advance(2000);
+  h.runTimeout();
+  assert.deepEqual(Array.from(review.renderVals().submissionSteps, (step) => step.label), ['Submitted test to portal', 'Calculating result', 'Send result to tablet']);
+  assert.deepEqual(Array.from(h.model.read().submissionSteps), ['completed', 'in-progress', 'not-started']);
+  h.runTimeout();
+  assert.deepEqual(Array.from(review.renderVals().submissionSteps, (step) => step.label), ['Submitted test to portal', 'Calculated result', 'Sending to tablet']);
+  assert.equal(h.model.read().submission, undefined);
+  h.runTimeout();
+  assert.deepEqual(Array.from(review.renderVals().submissionSteps, (step) => step.label), ['Submitted test to portal', 'Calculated result', 'Result sent to tablet']);
+  assert.equal(h.model.read().endedAt, active.startedAt + 5000);
+  assert.equal(h.navigations.length, 0);
+  h.runTimeout();
+  assert.match(h.navigations[0], /result=1$/);
+});
+
+test('submission locks Review and rejects stale error and note saves', () => {
+  const search = '?testId=submission-edit-lock';
+  const h = harness(search);
+  let record = h.model.write(h.model.create());
+  const error = h.model.makeLines(record, [h.model.elements[0]], '')[0];
+  record = h.model.write({ ...record, saved: [error], reviewAt: record.startedAt });
+  h.queueTimeouts();
+  const review = h.component('08-review-and-submit.html');
+  review.renderVals().rows[0].openDetails();
+  review.renderVals().changeDetailNote({ currentTarget: { value: 'Unsaved note' } });
+  const staleNote = review.renderVals().addDetailNote;
+  review.renderVals().addError();
+  review.renderVals().changeEditorNote({ currentTarget: { value: 'Unsaved error' } });
+  const staleSave = review.renderVals().saveEditor;
+  const other = harness(search, h.storage).component('08-review-and-submit.html');
+  other.renderVals().addError();
+  const otherSave = other.renderVals().saveEditor;
+
+  review.renderVals().submitTest();
+  let view = review.renderVals();
+  assert.equal(view.submissionLocked, true);
+  assert.equal(view.cannotAddDetailNote, true);
+  assert.equal(view.rows[0].actionText, 'View');
+  assert.equal(view.showEditor, true);
+  const locked = h.storage.get(record.testKey);
+  staleSave();
+  assert.match(review.renderVals().editorError, /cannot be changed/);
+  staleNote();
+  assert.match(review.renderVals().detailError, /cannot be changed/);
+  otherSave();
+  assert.match(other.renderVals().editorError, /cannot be changed/);
+  assert.equal(h.storage.get(record.testKey), locked);
+  assert.throws(() => h.model.makeReviewLine(h.model.read(), h.model.elements[0], ''), /cannot be changed/);
+  assert.throws(() => h.model.addNote(h.model.read(), error.id, 'Note', 'Examiner'), /cannot be changed/);
+});
+
+test('Review remains locked if the initial submission status cannot be saved', () => {
+  const h = harness('?testId=submission-lock-save-failure');
+  const active = h.model.create();
+  h.model.write(h.model.prepareReview({ ...active, reviewAt: active.startedAt }));
+  const review = h.component('08-review-and-submit.html');
+  review.renderVals().addError();
+  const staleSave = review.renderVals().saveEditor;
+  h.failWrites(true);
+  review.renderVals().submitTest();
+  h.failWrites(false);
+  assert.equal(review.renderVals().submissionLocked, true);
+  staleSave();
+  assert.match(review.renderVals().editorError, /cannot be changed/);
+  assert.equal(h.model.read().saved.length, 0);
+});
+
+test('retrying a failed portal submission reuses the ended test and restarts the steps', () => {
+  const search = '?testId=retry-portal-submission';
+  const h = harness(search);
+  let record = h.model.write(h.model.create());
+  const error = h.model.makeLines(record, [h.model.elements[0]], 'Recorded once')[0];
+  record = h.model.write(h.model.prepareReview({ ...record, saved: [error], reviewAt: record.startedAt }));
+  h.queueTimeouts();
+  const write = h.model.write;
+  let failures = 2;
+  h.model.write = (value) => {
+    if (value.submissionSteps?.[0] === 'in-progress' && failures > 0) {
+      failures--;
+      throw new Error('Simulated submission failure');
+    }
+    return write(value);
+  };
+  const review = h.component('08-review-and-submit.html');
+  review.renderVals().submitTest();
+  const firstAttempt = h.model.read();
+  const endEvent = firstAttempt.events.find((event) => event.type === 'test-ended');
+  assert.ok(endEvent);
+
+  for (let attempt = 0; attempt < 2; attempt++) {
+    let view = review.renderVals();
+    assert.equal(view.submitLabel, 'Retry submission');
+    assert.equal(view.showRetryIcon, true);
+    assert.equal(view.showSaveRetry, false);
+    assert.equal(view.cannotSubmit, false);
+    assert.deepEqual(Array.from(view.submissionSteps, (step) => step.statusLabel), ['Failed', 'Not started', 'Not started']);
+    if (attempt === 0) {
+      const restored = harness(search, h.storage).component('08-review-and-submit.html').renderVals();
+      assert.equal(restored.submitLabel, 'Retry submission');
+      assert.equal(restored.showRetryIcon, true);
+    }
+    h.advance(5000);
+    view.submitTest();
+    if (attempt === 0) assert.equal(h.pendingTimeouts(), 0, 'Another failed retry must halt progression');
+    else {
+      view = review.renderVals();
+      assert.deepEqual(Array.from(view.submissionSteps, (step) => step.statusLabel), ['In progress', 'Not started', 'Not started']);
+      assert.equal(view.cannotSubmit, true);
+      assert.equal(view.showRetryIcon, false);
+    }
+  }
+  while (h.pendingTimeouts()) h.runTimeout();
+  const submitted = h.model.read();
+  assert.equal(submitted.endedAt, firstAttempt.endedAt);
+  assert.deepEqual(Array.from(submitted.events.filter((event) => event.type === 'test-ended'), (event) => event.id), [endEvent.id]);
+  assert.deepEqual(Array.from(submitted.submission.payload.errors, (item) => item.id), [error.id]);
+  assert.equal(submitted.submission.payload.testKey, record.testKey);
+  assert.equal(submitted.submission.payload.endedAt, firstAttempt.endedAt);
+  assert.equal(h.storage.has(record.testKey), true);
+  assert.equal(h.navigations.length, 1);
+});
+
+test('a failed or interrupted submission stops and indicates the step that needs retry', () => {
+  for (const failedIndex of [0, 1, 2]) {
+    const search = '?testId=submission-failure-' + failedIndex;
+    const h = harness(search);
+    const active = h.model.create();
+    h.model.write(h.model.prepareReview({ ...active, reviewAt: active.startedAt }));
+    h.queueTimeouts();
+    const review = h.component('08-review-and-submit.html');
+    review.renderVals();
+    if (failedIndex === 0) h.failWrites(true);
+    const calculate = h.model.calculateResult, submit = h.model.submit;
+    if (failedIndex === 1) h.model.calculateResult = () => { throw new Error('Calculation failed'); };
+    if (failedIndex === 2) h.model.submit = () => { throw new Error('Result delivery failed'); };
+    review.renderVals().submitTest();
+    const expectedEnd = active.startedAt;
+    for (let i = 0; i < failedIndex + (failedIndex ? 1 : 0); i++) h.runTimeout();
+    let view = review.renderVals();
+    assert.equal(view.submissionSteps[failedIndex].statusLabel, 'Failed');
+    assert.ok(view.submissionSteps.slice(failedIndex + 1).every((step) => step.statusLabel === 'Not started'));
+    assert.equal(h.pendingTimeouts(), 0);
+    assert.equal(h.navigations.length, 0);
+    assert.equal(h.model.read().submission, undefined);
+    assert.equal(view.submissionSteps[failedIndex].label, [
+      'Test submission to portal failed', 'Result calculation failed', 'Send result to tablet failed'
+    ][failedIndex]);
+    if (failedIndex === 0) assert.match(view.saveError, /status could not be saved/);
+    else {
+      const restored = harness(search, h.storage).component('08-review-and-submit.html').renderVals();
+      assert.equal(restored.submissionSteps[failedIndex].statusLabel, 'Failed');
+      assert.match(restored.saveError, /Try again/);
+    }
+    h.failWrites(false);
+    h.model.calculateResult = calculate;
+    h.model.submit = submit;
+    h.advance(5000);
+    if (failedIndex === 0) view.submitTest();
+    else view.retrySave();
+    while (h.pendingTimeouts()) h.runTimeout();
+    assert.equal(h.model.read().submission.outcome, 'pass');
+    assert.equal(h.model.read().endedAt, expectedEnd);
+    assert.equal(h.navigations.length, 1);
+  }
+  const h = harness('?testId=submission-interrupted');
+  const active = h.model.create();
+  h.model.write(h.model.prepareReview({ ...active, reviewAt: active.startedAt }));
+  h.queueTimeouts();
+  h.component('08-review-and-submit.html').renderVals().submitTest();
+  const reopened = harness('?testId=submission-interrupted', h.storage).component('08-review-and-submit.html').renderVals();
+  assert.equal(reopened.submissionSteps[0].statusLabel, 'Failed');
+  assert.match(reopened.saveError, /interrupted/);
+});
+
 test('review is disabled for unsaved selections and opens an active test with a per-instance timestamp', () => {
   const h = harness();
   h.session.save('west-loop-a');
@@ -739,8 +995,9 @@ test('review is disabled for unsaved selections and opens an active test with a 
   const view = review.renderVals();
   assert.equal(view.isActiveReview, true);
   assert.equal(view.endTime, 'Not captured');
-  assert.match(view.reviewTimestamp, /^\d{2}\/\d{2}\/\d{4} \d{2}:\d{2}:\d{2} [AP]M$/);
-  assert.equal(view.statusLabel, 'Test in progress · prototype review');
+  assert.equal(view.hasEndTimestamp, false);
+  assert.equal(view.endDate, 'Not captured');
+  assert.match(view.reviewDate + ' ' + view.reviewTime, /^\d{2}\/\d{2}\/\d{4} \d{2}:\d{2}:\d{2} [AP]M$/);
   assert.equal(h.model.read().endedAt, null);
   h.advance(2000);
   view.submitTest();
@@ -959,6 +1216,41 @@ test('index review entry starts an isolated active review and does not recreate 
   assert.equal(h.model.read(), null);
 });
 
+test('submission failure demo opens an isolated completed test and retries without recreating it', () => {
+  const search = '?testId=DEMO-retry&demoStart=review&demoSubmission=failed';
+  const h = harness(search);
+  h.queueTimeouts();
+  const review = h.component('08-review-and-submit.html');
+  let view = review.renderVals();
+  const failed = h.model.read();
+  assert.ok(failed.endedAt);
+  assert.equal(failed.routeId, 'west-loop-a');
+  assert.equal(view.submitLabel, 'Retry submission');
+  assert.equal(view.isActiveReview, false);
+  assert.match(view.saveError, /Demo: Submission failed/);
+  assert.deepEqual(Array.from(view.submissionSteps, (step) => step.statusLabel), ['Failed', 'Not started', 'Not started']);
+  assert.equal(harness(search, h.storage).component('08-review-and-submit.html').renderVals().submitLabel, 'Retry submission');
+  view.submitTest();
+  view = review.renderVals();
+  assert.deepEqual(Array.from(view.submissionSteps, (step) => step.statusLabel), ['In progress', 'Not started', 'Not started']);
+  while (h.pendingTimeouts()) h.runTimeout();
+  const submitted = h.model.read();
+  assert.equal(submitted.endedAt, failed.endedAt);
+  assert.equal(submitted.events.filter((event) => event.type === 'test-ended').length, 1);
+  assert.equal(submitted.submission.payload.testKey, failed.testKey);
+  assert.equal(h.navigations.length, 1);
+  h.model.discard();
+  assert.equal(h.component('08-review-and-submit.html').renderVals().showMessage, true);
+  assert.equal(h.model.read(), null);
+
+  const existing = harness('?testId=DEMO-existing&demoStart=review&demoSubmission=failed');
+  const active = existing.model.create();
+  existing.model.write({ ...active, reviewAt: active.startedAt });
+  assert.equal(existing.component('08-review-and-submit.html').renderVals().submitLabel, 'End and submit test');
+  assert.equal(existing.model.read().endedAt, null);
+  assert.equal(harness('?testId=ordinary&demoStart=review&demoSubmission=failed').component('08-review-and-submit.html').renderVals().showMessage, true);
+});
+
 test('index paused-tests entry includes a resumable demo test', () => {
   const h = harness('?testId=DEMO-paused&demoStart=paused&customerId=DEMO-C-paused&firstName=Jordan&lastName=Reyes&testType=nc');
   const instance = JSON.parse(h.storage.get(h.session.instanceKey));
@@ -1097,6 +1389,7 @@ test('Review marker after an ended test preserves the actual Result duration', (
   review.renderVals().saveEditor();
   assert.equal(review.renderVals().markers.find((entry) => entry.isError).position, 100);
   review.renderVals().submitTest();
+  assert.equal(h.model.read().endedAt, active.startedAt + 90000);
   const result = harness('?testId=rubric-test&result=1', h.storage).component('08-review-and-submit.html').renderVals();
   assert.equal(result.timelineDuration, '01:30');
   assert.equal(result.ticks.at(-1).label, '01:40');
@@ -1277,6 +1570,32 @@ test('canceling after pre-test checks preserves the previously saved checklist',
   const result = harness('?testId=rubric-test&result=1', h.storage).component('08-review-and-submit.html').renderVals();
   assert.equal(result.checkSections[0].items[0].value, 'True');
   assert.equal(result.checkSections[1].items[0].value, 'Pass');
+});
+
+test('canceled result displays recorded checks in selectable tabs', () => {
+  const h = harness('?testId=checks-canceled&result=1');
+  h.storage.set(h.session.statusKey, JSON.stringify({
+    status: 'Canceled', canceledAt: Date.now(),
+    checks: { registration: true, insurance: false, status: { 'understanding-stop': 'pass', 'understanding-slow-down': 'na', tires: 'fail' } }
+  }));
+  const result = h.component('08-review-and-submit.html');
+  let view = result.renderVals();
+  assert.equal(view.selectedChecksTabId, 'checks-tab-vehicle');
+  assert.equal(view.selectedCheckItems[0].value, 'True');
+  assert.match(view.selectedCheckItems[0].valueClass, /is-pass/);
+  assert.equal(view.selectedCheckItems[1].value, 'False');
+  assert.match(view.selectedCheckItems[1].valueClass, /is-fail/);
+  view.checkSections[1].select();
+  view = result.renderVals();
+  assert.equal(view.selectedChecksTabId, 'checks-tab-understanding');
+  assert.equal(view.selectedCheckItems[0].value, 'Pass');
+  assert.equal(view.selectedCheckItems[1].value, 'N/A');
+  assert.equal(view.selectedCheckItems[2].value, 'Not checked');
+  assert.doesNotMatch(view.selectedCheckItems[1].valueClass, /is-pass|is-fail/);
+  view.checkSections[2].select();
+  view = result.renderVals();
+  assert.equal(view.selectedCheckItems[0].value, 'Fail');
+  assert.match(view.selectedCheckItems[0].valueClass, /is-fail/);
 });
 
 test('Review still lists legacy errors that lack GPS and cannot appear on the timeline', () => {

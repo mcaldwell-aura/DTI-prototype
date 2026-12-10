@@ -13,7 +13,6 @@
   html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; background: #e5e7eb; }
   #screen-root { position: absolute; width: 1280px; height: 800px; transform-origin: top left; }
   .stage { position: relative; display: flex; width: 1280px; height: 800px; flex-direction: column; overflow: hidden; background: var(--color-background); color: var(--color-charcoal); font-family: var(--font-sans); }
-  .header { display: flex; height: 64px; flex: 0 0 64px; align-items: center; gap: var(--space-16); padding: 0 var(--space-24); border-bottom: 1px solid var(--color-line); background: var(--color-white); }
   .page { position: relative; display: flex; min-height: 0; flex: 1; flex-direction: column; margin: var(--space-16) var(--space-24) var(--space-24); overflow: hidden; border: 1px solid var(--color-line); border-radius: 14px; background: var(--color-white); }
   .columns { display: grid; min-height: 0; flex: 1; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: 30px; padding: 28px 32px 20px; }
   .acknowledgement, .signature { display: flex; min-width: 0; min-height: 0; flex-direction: column; }
@@ -66,12 +65,10 @@
 <body>
 <div id="screen-root">
   <div class="stage">
-    <header class="header">
-      <button type="button" class="pre-road-back" id="back-to-customer" aria-label="Back to customer information">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg>
-      </button>
-      <div class="test-context" data-test-context></div>
-    </header>
+    <div data-test-header></div>
+    <button type="button" class="pre-road-back test-header-back" id="back-to-customer" aria-label="Back to customer information">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg>
+    </button>
     <main class="page" aria-labelledby="acknowledgement-title">
       <div class="columns">
         <section class="acknowledgement" aria-labelledby="acknowledgement-title">

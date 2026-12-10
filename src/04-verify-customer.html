@@ -13,12 +13,10 @@
 <body>
 <x-dc>
 <div style="width: 1280px; height: 800px; position: relative; display: flex; flex-direction: column; font-family: var(--font-sans); color: var(--color-charcoal); background: var(--color-background); overflow: hidden">
-  <header style="display: flex; height: 64px; flex: 0 0 64px; align-items: center; gap: var(--space-16); padding: 0 var(--space-24); border-bottom: 1px solid var(--color-line); background: var(--color-white)">
-    <button type="button" class="pre-road-back" aria-label="Back to customer lookup" sc-camel-on-click="{{goBack}}">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg>
-    </button>
-    <div class="test-context" data-test-context></div>
-  </header>
+  <div data-test-header></div>
+  <button type="button" class="pre-road-back test-header-back" aria-label="Back to customer lookup" sc-camel-on-click="{{goBack}}">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg>
+  </button>
   <main style="flex: 1; min-height: 0; display: flex; padding: var(--space-24)">
   <section style="flex: 1; min-width: 0; box-sizing: border-box; display: flex; flex-direction: column; border: 1px solid var(--color-line); border-radius: 14px; background: var(--color-white); overflow: hidden">
     <div style="flex: 1; min-height: 0; display: grid; grid-template-columns: 400px minmax(0, 1fr); gap: 32px; padding: 32px 36px 20px">

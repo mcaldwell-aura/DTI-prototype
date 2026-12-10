@@ -83,6 +83,7 @@
   }
 
   function init() {
+    if (!new URLSearchParams(window.location.search).has('demoStart')) return;
     const demo = document.createElement('button');
     demo.type = 'button';
     demo.className = 'motion-alert-demo';
@@ -92,13 +93,12 @@
     // For demos, the pill always simulates motion before the road test timer starts, so it skips the Start Time check.
     demo.addEventListener('click', show);
     document.body.appendChild(demo);
-    // Keep the pill in the empty middle of the scaled 1280×800 screen's header.
     const place = () => {
       const root = document.querySelector('body > #dc-root, body > x-dc, #screen-root');
       if (!root) return;
       const rect = root.getBoundingClientRect();
       const scale = rect.width / 1280;
-      demo.style.top = rect.top + 16 * scale + 'px';
+      demo.style.top = rect.top + 80 * scale + 'px';
       demo.style.left = rect.left + 640 * scale + 'px';
       demo.style.transform = 'translateX(-50%) scale(' + scale + ')';
     };
