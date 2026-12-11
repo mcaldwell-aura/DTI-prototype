@@ -27,8 +27,6 @@
   .review-stats { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-12); margin: 0; font-size: 14px; }
   .review-stats dt { color: var(--color-slate); }
   .review-stats dd { min-width: 0; margin: 0; overflow-wrap: anywhere; font: 600 13px var(--font-mono); text-align: right; }
-  .summary-timestamp { display: inline-block; text-align: right; white-space: nowrap; }
-  .summary-timestamp-time { display: block; }
   .canceled-stats .cancel-reason-label, .canceled-stats .cancel-reason { grid-column: 1 / -1; }
   .canceled-stats .cancel-reason { margin-top: calc(-1 * var(--space-8)); text-align: left; white-space: pre-wrap; font: 600 13px/1.5 var(--font-sans); }
   .review-note { margin-top: var(--space-16); padding: var(--space-12); border-radius: 12px; background: var(--color-indigo-pale); color: var(--color-indigo-dark); font-size: 12px; line-height: 1.5; }
@@ -158,7 +156,7 @@
 <body>
 <x-dc>
 <div class="review-screen">
-  <sc-if value="{{isReview}}"><div data-test-header data-customer="{{customerName}}" data-test-type="{{testTypeLabel}}" data-route-name="{{headerRouteName}}" data-start-time="{{headerStartTime}}"></div></sc-if>
+  <sc-if value="{{isReview}}"><div data-test-header data-customer="{{customerName}}" data-test-type="{{testTypeLabel}}"></div></sc-if>
   <sc-if value="{{isResult}}"><div data-test-header data-customer="{{customerName}}" data-test-type="{{testTypeLabel}}" data-result="{{headerResult}}"></div></sc-if>
   <sc-if value="{{isActiveReview}}"><a class="pre-road-back test-header-back review-back" href="{{roadTestUrl}}" aria-label="Back to road test"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg></a></sc-if>
   <sc-if value="{{isResult}}"><button type="button" class="result-close test-header-back" aria-label="Close result and return home" sc-camel-on-click="{{closeResult}}">&times;</button></sc-if>
@@ -175,11 +173,10 @@
             <dt>Error points</dt><dd id="review-points">{{points}}</dd>
             <dt>Automatic failures</dt><dd>{{failureCount}}</dd>
             <dt>Test date</dt><dd>{{testDate}}</dd>
-            <dt>Start time</dt><dd>{{startTime}}</dd>
-            <sc-if value="{{isReview}}"><dt>End Timestamp</dt><dd id="review-end-time"><span class="summary-timestamp"><span>{{endDate}}</span><sc-if value="{{hasEndTimestamp}}"> <span class="summary-timestamp-time">{{endTime}}</span></sc-if></span></dd></sc-if>
-            <sc-if value="{{isResult}}"><dt>End time</dt><dd id="review-end-time">{{endTime}}</dd></sc-if>
-            <sc-if value="{{hasReviewTimestamp}}"><dt>Review timestamp</dt><dd><span class="summary-timestamp"><span>{{reviewDate}}</span> <span class="summary-timestamp-time">{{reviewTime}}</span></span></dd></sc-if>
-            <sc-if value="{{isResult}}"><dt>Duration</dt><dd>{{duration}}</dd></sc-if>
+            <dt>Test start</dt><dd>{{startTime}}</dd>
+            <dt>Test end</dt><dd id="review-end-time">{{endTime}}</dd>
+            <dt>Duration</dt><dd>{{duration}}</dd>
+            <sc-if value="{{hasSummaryRoute}}"><dt>Route</dt><dd>{{summaryRoute}}</dd></sc-if>
             <sc-if value="{{hasCancelReason}}"><dt class="cancel-reason-label">Cancel reason</dt><dd class="cancel-reason">{{cancelReason}}</dd></sc-if>
           </dl>
           <sc-if value="{{isResult}}"><div class="review-note">Prototype only. {{simulationNote}}</div></sc-if>
@@ -391,10 +388,12 @@ class Component extends DCLogic {
       this.cancel = this.preview ? null : JSON.parse(window.sessionStorage.getItem(window.DTIRouteSession.statusKey) || 'null');
       if (this.preview === 'canceled') {
         this.exam = null;
+        this.previewCreatedAt = Date.now() - 5 * 60 * 1000;
         this.cancel = { status: 'Canceled', canceledAt: Date.now(), cancelReason: 'Vehicle inspection not passed',
           checks: { registration: true, insurance: true, status: { 'understanding-stop': 'pass', tires: 'fail' } } };
       } else if (this.preview) {
         const model = window.DTIRoadTest;
+        this.previewCreatedAt = Date.now() - 20 * 60 * 1000;
         const active = { ...model.create(), routeId: window.DTIRouteSession.eligibleRoutes[0]?.id || null, startedAt: Date.now() - 15 * 60 * 1000 };
         active.saved = model.makeLines(active, [model.elements.find((element) => element.id === 'brakes')], 'Simulated example')
           .map((error) => ({ ...error, id: 'preview-' + this.preview + '-error' }));
@@ -411,6 +410,10 @@ class Component extends DCLogic {
       }
       if (this.isResult && this.exam?.submission) this.cancel = null;
       const session = window.DTIRouteSession;
+      const instance = !this.preview && session.instanceKey
+        ? JSON.parse(window.sessionStorage.getItem(session.instanceKey) || 'null') : null;
+      if (instance?.createdAt != null && (!Number.isFinite(instance.createdAt) || instance.createdAt <= 0)) throw new Error('Invalid test creation time.');
+      this.createdAt = this.preview ? this.previewCreatedAt : (instance?.createdAt ?? null);
       try {
         if (this.preview && this.preview !== 'canceled') {
           this.checks = {
@@ -550,7 +553,6 @@ class Component extends DCLogic {
     };
     const common = {
       isResult, isReview: !isResult, pageLabel: isResult ? 'Test result' : 'Review road test', customerName: identity.customerName, testTypeLabel: identity.testTypeLabel,
-      headerRouteName: 'No assigned route', headerStartTime: 'Not started',
       headerResult: isCanceled ? 'Canceled' : record?.submission?.outcome === 'pass' ? 'Pass' : record?.submission?.outcome === 'fail' ? 'Fail' : '',
       statsClass: isCanceled ? 'review-stats canceled-stats' : 'review-stats',
       closeResult, showSaveError: !!this.state?.closeError, showSaveRetry: true, saveError: this.state?.closeError || '',
@@ -587,8 +589,10 @@ class Component extends DCLogic {
     if (isCanceled) {
       return {
         ...common, hasEnded: true, isCanceled: true, outcome: 'CANCELED', outcomeStyle: 'color: var(--color-red)',
-        errorCount: '-', points: '-', failureCount: '-', testDate: model.formatDate(this.cancel.canceledAt),
-        startTime: '-', endTime: model.formatTime(this.cancel.canceledAt), duration: '-',
+        errorCount: '-', points: '-', failureCount: '-', testDate: this.createdAt === null ? '-' : model.formatDate(this.createdAt),
+        startTime: this.createdAt === null ? '-' : model.formatTime(this.createdAt),
+        endTime: this.cancel.canceledAt == null ? '-' : model.formatTime(this.cancel.canceledAt),
+        duration: this.createdAt === null || this.cancel.canceledAt == null || this.cancel.canceledAt < this.createdAt ? '-' : model.elapsed(this.createdAt, this.cancel.canceledAt),
         hasCancelReason: !!this.cancel.cancelReason, cancelReason: this.cancel.cancelReason,
         simulationNote: this.preview ? 'Sample cancellation; no data was saved or uploaded.' : 'Cancellation was saved locally; no data was uploaded.'
       };
@@ -696,8 +700,6 @@ class Component extends DCLogic {
     return {
       ...common, hasEnded: true, hasRoadResult: true,
       summary: record.customerName + ' · ' + record.testTypeLabel + ' · ' + (route ? route.name : 'No assigned route'),
-      headerRouteName: route ? route.name : 'No assigned route',
-      headerStartTime: record.startedAt ? new Date(record.startedAt).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true }) : 'Not started',
       isActiveReview: !isResult && record.endedAt === null && !this.submissionSteps?.some((step) => step !== 'not-started'), roadTestUrl: session.url('07-road-test.html'),
       outcome: isResult ? submittedOutcome.toUpperCase() : (failures.length ? 'Automatic fail' : 'Result pending'),
       outcomeStyle: 'color: ' + (isResult ? (submittedOutcome === 'pass' ? 'var(--color-green)' : 'var(--color-red)') : failures.length ? 'var(--color-red)' : 'var(--color-indigo)'),
@@ -705,10 +707,11 @@ class Component extends DCLogic {
       errorCount: record.saved.length, failureCount: failures.length, hasFailure: failures.length > 0, failureReason: failures.map((event) => event.reason).join('; '),
       errorCountLabel: record.saved.length + (record.saved.length === 1 ? ' error' : ' errors'),
       points: record.totalErrorPoints === null ? 'Not captured' : record.totalErrorPoints,
-      testDate: model.formatDate(record.startedAt), startTime: model.formatTime(record.startedAt), endTime: model.formatTime(record.endedAt),
-      hasEndTimestamp: record.endedAt !== null, endDate: record.endedAt === null ? 'Not captured' : model.formatDate(record.endedAt),
-      hasReviewTimestamp: !!record.reviewAt, reviewDate: record.reviewAt ? model.formatDate(record.reviewAt) : '', reviewTime: record.reviewAt ? model.formatTime(record.reviewAt) : '',
-      duration: model.elapsed(record.startedAt, record.endedAt ?? record.reviewAt),
+      testDate: this.createdAt === null ? '-' : model.formatDate(this.createdAt),
+      startTime: this.createdAt === null ? '-' : model.formatTime(this.createdAt),
+      endTime: record.endedAt === null ? '-' : model.formatTime(record.endedAt),
+      duration: this.createdAt === null || record.endedAt === null || record.endedAt < this.createdAt ? '-' : model.elapsed(this.createdAt, record.endedAt),
+      hasSummaryRoute: !!route, summaryRoute: route?.name || '',
       timelineLabel: isResult ? 'Road Test Duration' : 'Elapsed at Review',
       timelineDuration: model.timelineTime(((isResult ? record.endedAt : (record.reviewAt ?? record.endedAt)) - record.startedAt) / 1000), rows, noRows: rows.length === 0, evidenceClass: 'review-card evidence' + (rows.length === 0 ? ' is-empty' : ''), markers,
       showErrorGroup: !!selectedGroup && selectedGroup.entries.length > 1,

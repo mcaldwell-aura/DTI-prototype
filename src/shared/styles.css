@@ -194,7 +194,7 @@ a:hover { color: var(--color-indigo-dark); }
 .motion-alert-actions { display: flex; justify-content: flex-end; margin-top: var(--space-24); }
 .motion-alert-ok { min-width: 130px; min-height: 52px; border: 1px solid var(--color-red); border-radius: 10px; background: var(--color-red); color: var(--color-white); font: 700 16px var(--font-sans); cursor: pointer; }
 .motion-alert-ok:hover { border-color: var(--color-red-dark); background: var(--color-red-dark); }
-.motion-alert-demo { position: fixed; z-index: 150; top: 8px; left: 50%; transform-origin: top center; min-height: 32px; padding: 0 var(--space-12); border: 1px dashed var(--color-gray-dark); border-radius: 16px; background: var(--color-off-white); color: var(--color-slate-dark); font: 600 12px var(--font-sans); white-space: nowrap; cursor: pointer; }
+.motion-alert-demo { position: fixed; z-index: 150; top: 8px; left: 50%; transform-origin: top center; min-height: 44px; padding: 0 var(--space-12); border: 1px dashed var(--color-gray-dark); border-radius: 16px; background: var(--color-off-white); color: var(--color-slate-dark); font: 600 12px var(--font-sans); white-space: nowrap; cursor: pointer; }
 
 /* Shared "Cancel test?" / "Pause test?" modal (shared/test-actions.js) and the footer buttons that open it. */
 .test-action-trigger { display: flex; min-width: 130px; min-height: 52px; box-sizing: border-box; align-items: center; justify-content: center; padding: 0 var(--space-20); border: 1px solid var(--color-line-dark); border-radius: 10px; background: var(--color-white); color: var(--color-charcoal); font: 700 15px var(--font-sans); cursor: pointer; }

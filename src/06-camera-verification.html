@@ -14,7 +14,7 @@
   #screen-root { position: absolute; width: 1280px; height: 800px; transform-origin: top left; font-family: var(--font-sans); color: var(--color-charcoal); }
   .camera-screen { position: relative; display: flex; width: 1280px; height: 800px; flex-direction: column; background: var(--color-background); }
   .site-name { font-size: 14px; color: var(--color-slate); }
-  .camera-body { display: grid; min-height: 0; flex: 1; grid-template-columns: 440px minmax(0, 1fr); gap: var(--space-24); padding: var(--space-24); }
+  .camera-body { display: grid; min-height: 0; flex: 1; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-24); padding: var(--space-24); }
   .instructions { min-height: 0; overflow-y: auto; padding: var(--space-24); border: 1px solid var(--color-line); border-radius: 14px; background: var(--color-white); }
   h1 { margin: 0 0 var(--space-20); font-size: 25px; }
   h2 { margin: 0 0 var(--space-12); font-size: 19px; }
@@ -43,6 +43,11 @@
   .primary:disabled { border-color: var(--color-line); background: var(--color-line); color: var(--color-slate-dark); cursor: not-allowed; }
   #recheck { min-width: auto; min-height: 44px; font-size: 14px; }
   .camera-message { color: var(--color-red); font-size: 14px; }
+  .camera-dialog { box-sizing: border-box; width: 580px; max-width: none; padding: var(--space-32); border: 0; border-radius: 14px; background: var(--color-white); color: var(--color-charcoal); font-family: var(--font-sans); transform: scale(var(--fit-scale, 1)); }
+  .camera-dialog::backdrop { background: rgba(20,24,29,0.5); }
+  .camera-dialog h2 { margin: 0 0 var(--space-16); font-size: 24px; }
+  .camera-dialog p { margin: 0; font-size: 16px; line-height: 1.5; }
+  .camera-dialog-actions { display: flex; justify-content: flex-end; gap: var(--space-12); margin-top: var(--space-24); }
   [hidden] { display: none !important; }
 </style>
 </head>
@@ -55,23 +60,23 @@
       <section class="instructions" aria-labelledby="camera-title">
         <h1 id="camera-title">Camera Verification</h1>
         <p class="site-name" id="site-name"></p>
-        <h2>Check Camera</h2>
+        <h2>Camera Checks</h2>
         <h2>Mount your camera</h2>
         <ul class="mounting">
           <li>Hang the camera over the rearview mirror.</li>
-          <li>Plug it into the USB port or cigarette lighter.</li>
+          <li>Plug the camera into the USB port or cigarette lighter.</li>
           <li>Confirm all three checks below turn green before you begin.</li>
         </ul>
-        <h2>Automatic checks</h2>
+        <h2>Verification Checklist</h2>
         <ul class="check-list" aria-live="polite">
           <li class="check" data-status="pending"><span class="check-icon" aria-hidden="true">&#9888;</span><span class="check-label">The camera can see the road.</span><span class="check-status">Pending</span></li>
           <li class="check" data-status="pending"><span class="check-icon" aria-hidden="true">&#9888;</span><span class="check-label">The driver's hands are visible.</span><span class="check-status">Pending</span></li>
           <li class="check" data-status="pending"><span class="check-icon" aria-hidden="true">&#9888;</span><span class="check-label">The driver's face is visible.</span><span class="check-status">Pending</span></li>
         </ul>
       </section>
-      <section class="feed-section" aria-label="Combined camera preview">
+      <section class="feed-section" aria-label="Camera Feed">
         <div class="mock-feed" role="img" aria-label="Mock combined camera video feed showing road and driver views. No real video is captured.">
-          <div class="feed-header"><span>Combined camera feed</span><span>PROTOTYPE</span></div>
+          <div class="feed-header"><span>Camera Feed</span><span>PROTOTYPE</span></div>
           <div class="feed-preview">
             <svg viewBox="0 0 720 300" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M280 250L235 65H125L80 250M180 235v-35m0-45v-30m0-30V75"></path>
@@ -96,9 +101,17 @@
     <footer class="camera-footer">
       <button type="button" class="test-action-trigger" data-test-action="cancel" style="margin-right: auto">Cancel</button>
       <span class="camera-message" id="camera-error" role="alert" hidden></span>
-      <span id="camera-gate">All camera checks must pass to continue.</span>
-      <button type="button" class="action primary" id="camera-next" disabled>Next</button>
+      <span id="camera-gate">Camera checks are in progress.</span>
+      <button type="button" class="action primary" id="camera-next" disabled>Start Road Test</button>
     </footer>
+    <dialog class="camera-dialog" id="camera-warning" aria-labelledby="camera-warning-title" aria-describedby="camera-warning-message">
+      <h2 id="camera-warning-title">Camera checks not passed</h2>
+      <p id="camera-warning-message">Some camera checks have not passed. The camera may not fully capture the road and driver. Adjust the camera to resolve the failed checks, or continue if you are ready to begin the road test.</p>
+      <div class="camera-dialog-actions">
+        <button type="button" class="action" id="camera-warning-back">Back</button>
+        <button type="button" class="action primary" id="camera-warning-continue">Continue anyway</button>
+      </div>
+    </dialog>
   </div>
 </div>
 <script>
@@ -112,6 +125,7 @@
   const errorMessage = document.getElementById('camera-error');
   const checks = Array.from(document.querySelectorAll('.check'));
   const position = document.getElementById('camera-position');
+  const warning = document.getElementById('camera-warning');
   let timers = [];
   const saveFields = () => ({ position: position.value });
   const persistFields = (fields) => actions.saveFields(screen, fields);
@@ -143,21 +157,32 @@
     check.dataset.status = status;
     check.querySelector('.check-status').textContent = status.charAt(0).toUpperCase() + status.slice(1);
     check.querySelector('.check-icon').textContent = status === 'passed' ? '\u2713' : status === 'failed' ? '\u00d7' : '\u26a0';
-    next.disabled = !checks.every((item) => item.dataset.status === 'passed');
+    next.disabled = !session.cameraConnected || checks.some((item) => item.dataset.status === 'pending');
     gate.hidden = !next.disabled;
   }
   function evaluateCamera() {
     timers.forEach(clearTimeout);
+    gate.textContent = session.cameraConnected ? 'Camera checks are in progress.' : 'Camera is not connected. Connect it before continuing.';
     checks.forEach((check) => setStatus(check, 'pending'));
-    if (!session.cameraConnected) {
-      gate.textContent = 'Camera is not connected. Connect it before continuing.';
-      return;
-    }
+    if (!session.cameraConnected) return;
     const results = position.value === 'aligned' ? ['passed', 'passed', 'passed'] : ['passed', 'failed', 'failed'];
     timers = checks.map((check, index) => setTimeout(() => setStatus(check, results[index]), 400 * (index + 1)));
   }
   next.addEventListener('click', () => {
-    if (!next.disabled && checks.every((check) => check.dataset.status === 'passed')) saveAndNavigate('07-road-test.html');
+    if (next.disabled) return;
+    if (checks.some((check) => check.dataset.status === 'failed')) warning.showModal();
+    else saveAndNavigate('07-road-test.html');
+  });
+  document.getElementById('camera-warning-back').addEventListener('click', () => warning.close());
+  warning.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      warning.close();
+    }
+  });
+  document.getElementById('camera-warning-continue').addEventListener('click', () => {
+    warning.close();
+    saveAndNavigate('07-road-test.html');
   });
   position.addEventListener('change', evaluateCamera);
   document.getElementById('recheck').addEventListener('click', evaluateCamera);
@@ -171,6 +196,7 @@
   function fit() {
     const scale = Math.max(0, Math.min((window.innerWidth - 32) / 1280, (window.innerHeight - 32) / 800));
     root.style.transform = 'scale(' + scale + ')';
+    document.getElementById('camera-warning').style.setProperty('--fit-scale', scale);
     root.style.left = (window.innerWidth - 1280 * scale) / 2 + 'px';
     root.style.top = (window.innerHeight - 800 * scale) / 2 + 'px';
   }

@@ -91,6 +91,11 @@
             status: 'Paused', createdAt: now, pausedAt: now, pauseScreen: 'Customer Information',
             verificationQuery: params.toString()
           }));
+        } else if (window.sessionStorage.getItem(window.DTIRouteSession.instanceKey) === null) {
+          window.sessionStorage.setItem(window.DTIRouteSession.instanceKey, JSON.stringify({
+            testId: params.get('testId'), testType: context.testType, customerId: params.get('customerId'),
+            status: 'New', createdAt: Date.now(), verificationQuery: params.toString()
+          }));
         }
         window.sessionStorage.setItem(demoKey, 'initialized');
       }

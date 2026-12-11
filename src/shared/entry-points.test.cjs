@@ -68,3 +68,138 @@ test('portal test detail switches between the pre-test check sections', () => {
   assert.equal(view.selectedChecksTabId, focused);
   assert.equal(view.selectedCheckItems.length, context.window.DTIPreTestChecks.checklists[1].items.length);
 });
+
+test('motion demo follows the shared header as it renders and resizes', () => {
+  let observerCallback, resize, header = null, demo;
+  const body = { appendChild(element) { demo = element; } };
+  const document = {
+    body,
+    createElement() { return { style: {}, addEventListener() {} }; },
+    querySelector() { return header; },
+    addEventListener() {}
+  };
+  const window = {
+    location: { search: '?demoStart=camera' },
+    DTIRouteSession: { roadTestStorageKey: 'test' },
+    addEventListener(type, callback) { if (type === 'resize') resize = callback; }
+  };
+  const context = vm.createContext({
+    window, document, URLSearchParams,
+    MutationObserver: class {
+      constructor(callback) { observerCallback = callback; }
+      observe() {}
+    }
+  });
+  vm.runInContext(read(join(root, 'shared', 'motion-alert.js')), context);
+  assert.equal(demo.hidden, true);
+  header = {
+    getBoundingClientRect: () => ({ top: 100, height: 36 }),
+    querySelectorAll: () => [
+      { getBoundingClientRect: () => ({ left: 200 }) },
+      { getBoundingClientRect: () => ({ right: 340 }) }
+    ]
+  };
+  observerCallback([{ target: body }]);
+  assert.equal(demo.hidden, false);
+  assert.equal(demo.style.top, '107px');
+  assert.equal(demo.style.left, '270px');
+  assert.equal(demo.style.transform, 'translateX(-50%) scale(0.5)');
+  header = null;
+  resize();
+  assert.equal(demo.hidden, true);
+});
+
+test('camera checks gate pending and disconnected states, and failed checks require confirmation', () => {
+  function camera(connected = true) {
+    const listeners = new Map();
+    const element = (id) => ({
+      id, value: '', dataset: {}, hidden: false, disabled: false, textContent: '',
+      addEventListener(type, handler) { listeners.set(id + ':' + type, handler); },
+      click() { if (!this.disabled) listeners.get(id + ':click')?.({ preventDefault() {} }); }
+    });
+    const ids = ['site-name', 'camera-next', 'camera-gate', 'camera-error', 'camera-position', 'camera-warning', 'camera-warning-back', 'camera-warning-continue', 'recheck'];
+    const elements = Object.fromEntries(ids.map((id) => [id, element(id)]));
+    const back = element('route-back');
+    const checks = Array.from({ length: 3 }, (_, index) => {
+      const check = element('check-' + index);
+      check.dataset.status = 'pending';
+      const status = element('status-' + index), icon = element('icon-' + index);
+      check.querySelector = (selector) => selector === '.check-status' ? status : icon;
+      return check;
+    });
+    elements['camera-position'].value = 'aligned';
+    const warning = elements['camera-warning'];
+    warning.showModal = () => { warning.open = true; };
+    warning.close = () => { warning.open = false; };
+    const navigations = [], timers = new Map();
+    let timerId = 0, failSave = false;
+    const window = {
+      DTIRouteSession: { context: { siteName: 'Demo site' }, cameraConnected: connected, url: (destination) => destination + '?testId=demo' },
+      DTITestActions: { configure() {}, readFields() { return null; }, saveFields() { if (failSave) throw new Error('Storage unavailable'); } },
+      location: { assign: (url) => navigations.push(url) },
+      addEventListener() {}
+    };
+    const document = {
+      getElementById: (id) => elements[id],
+      querySelectorAll: () => checks,
+      querySelector: () => back
+    };
+    const context = vm.createContext({
+      window, document,
+      setTimeout: (callback) => { const id = ++timerId; timers.set(id, callback); return id; },
+      clearTimeout: (id) => timers.delete(id)
+    });
+    const html = read(join(root, '06-camera-verification.html'));
+    const script = html.match(/<script>\s*(\(\(\) => \{[\s\S]*?)<\/script>/)[1];
+    vm.runInContext(script, context);
+    return {
+      elements, checks, navigations,
+      finishChecks() { for (const [id, callback] of timers) { timers.delete(id); callback(); } },
+      setPosition(value) { elements['camera-position'].value = value; listeners.get('camera-position:change')(); },
+      failSave() { failSave = true; }
+    };
+  }
+  const c = camera();
+  const { elements: e } = c;
+  assert.equal(e['camera-next'].disabled, true);
+  c.finishChecks();
+  assert.equal(e['camera-next'].disabled, false);
+  c.setPosition('obstructed');
+  assert.equal(e['camera-next'].disabled, true);
+  c.finishChecks();
+  assert.deepEqual(c.checks.map((check) => check.dataset.status), ['passed', 'failed', 'failed']);
+  e['camera-next'].click();
+  assert.equal(e['camera-warning'].open, true);
+  assert.deepEqual(c.navigations, []);
+  e['camera-warning-back'].click();
+  assert.equal(e['camera-warning'].open, false);
+  assert.deepEqual(c.navigations, []);
+  e['camera-next'].click();
+  e['camera-warning-continue'].click();
+  assert.deepEqual(c.navigations, ['07-road-test.html?testId=demo']);
+
+  const passing = camera();
+  passing.finishChecks();
+  passing.elements['camera-next'].click();
+  assert.deepEqual(passing.navigations, ['07-road-test.html?testId=demo']);
+  const disconnected = camera(false);
+  disconnected.finishChecks();
+  disconnected.elements['camera-next'].click();
+  assert.equal(disconnected.elements['camera-next'].disabled, true);
+  assert.deepEqual(disconnected.navigations, []);
+  const failedSave = camera();
+  failedSave.finishChecks();
+  failedSave.failSave();
+  failedSave.elements['camera-next'].click();
+  assert.equal(failedSave.elements['camera-error'].hidden, false);
+  assert.deepEqual(failedSave.navigations, []);
+  const failedOverride = camera();
+  failedOverride.setPosition('obstructed');
+  failedOverride.finishChecks();
+  failedOverride.failSave();
+  failedOverride.elements['camera-next'].click();
+  failedOverride.elements['camera-warning-continue'].click();
+  assert.equal(failedOverride.elements['camera-warning'].open, false);
+  assert.equal(failedOverride.elements['camera-error'].hidden, false);
+  assert.deepEqual(failedOverride.navigations, []);
+});

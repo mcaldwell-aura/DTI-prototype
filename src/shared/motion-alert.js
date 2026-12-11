@@ -89,18 +89,24 @@
     demo.className = 'motion-alert-demo';
     demo.style.position = 'fixed';
     demo.style.zIndex = '150';
+    demo.hidden = true;
     demo.textContent = 'Demo: simulate vehicle motion (' + simulatedSpeedMph + ' mph)';
     // For demos, the pill always simulates motion before the road test timer starts, so it skips the Start Time check.
     demo.addEventListener('click', show);
     document.body.appendChild(demo);
     const place = () => {
-      const root = document.querySelector('body > #dc-root, body > x-dc, #screen-root');
-      if (!root) return;
-      const rect = root.getBoundingClientRect();
-      const scale = rect.width / 1280;
-      demo.style.top = rect.top + 80 * scale + 'px';
-      demo.style.left = rect.left + 640 * scale + 'px';
+      const header = document.querySelector('.test-header');
+      const fields = header?.querySelectorAll('.test-header-field');
+      if (!header || fields.length < 2) {
+        demo.hidden = true;
+        return;
+      }
+      const rect = header.getBoundingClientRect();
+      const scale = rect.height / 72;
+      demo.style.top = rect.top + (rect.height - 44 * scale) / 2 + 'px';
+      demo.style.left = (fields[0].getBoundingClientRect().left + fields[1].getBoundingClientRect().right) / 2 + 'px';
       demo.style.transform = 'translateX(-50%) scale(' + scale + ')';
+      demo.hidden = false;
     };
     new MutationObserver((records) => {
       if (!records.every((record) => record.target === demo)) place();

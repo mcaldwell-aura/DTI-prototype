@@ -72,6 +72,41 @@ function select(component, id) {
   element.pick();
 }
 
+function saveCreationTime(h, createdAt = h.model.create().startedAt) {
+  h.storage.set(h.session.instanceKey, JSON.stringify({ createdAt }));
+}
+
+test('test summary uses creation through end, including cancellation, without inventing missing times', () => {
+  const h = harness();
+  const createdAt = h.model.create().startedAt;
+  saveCreationTime(h, createdAt);
+  h.session.save('west-loop-a');
+  h.advance(120000);
+  const road = h.model.write(h.model.create());
+  h.advance(30000);
+  h.model.write({ ...road, reviewAt: road.startedAt + 30000 });
+  let view = h.component('08-review-and-submit.html').renderVals();
+  assert.equal(view.startTime, h.model.formatTime(createdAt));
+  assert.equal(view.endTime, '-');
+  assert.equal(view.duration, '-');
+  assert.equal(view.hasSummaryRoute, true);
+  assert.equal(view.summaryRoute, 'West Loop A');
+  h.advance(30000);
+  h.model.write(h.model.end(h.model.read()));
+  view = h.component('08-review-and-submit.html').renderVals();
+  assert.equal(view.endTime, h.model.formatTime(road.startedAt + 60000));
+  assert.equal(view.duration, '03:00');
+  h.window.DTITestActions.cancelTest('Customer request');
+  view = harness('?testId=rubric-test&result=1', h.storage).component('08-review-and-submit.html').renderVals();
+  assert.equal(view.startTime, h.model.formatTime(createdAt));
+  assert.equal(view.duration, '03:00');
+  assert.ok(!view.hasSummaryRoute);
+  h.storage.delete(h.session.instanceKey);
+  view = harness('?testId=rubric-test&result=1', h.storage).component('08-review-and-submit.html').renderVals();
+  assert.equal(view.startTime, '-');
+  assert.equal(view.duration, '-');
+});
+
 test('every rubric element saves its weight and separate, shared-batch evidence; repeat occurrences remain separate', () => {
   const h = harness();
   const model = h.model;
@@ -588,6 +623,7 @@ test('the second full-stop error automatically records a failure without ending 
 
 test('normal ending near the route end records an official end and mock handoff, and survives reload', () => {
   const h = harness();
+  saveCreationTime(h);
   h.session.save('west-loop-b');
   const c = h.component('07-road-test.html');
   assert.equal(c.renderVals().cannotSaveSafety, true);
@@ -633,6 +669,7 @@ test('earlier prototype records retain evidence without inventing timestamps or 
 
 test('Review projects chronological errors without evaluation points onto elapsed time with three-minute ticks', () => {
   const h = harness();
+  saveCreationTime(h);
   let record = h.model.write(h.model.create());
   h.advance(120000);
   const first = h.model.makeLines(record, [h.model.elements.find((element) => element.id === 'brakes')], 'First note');
@@ -789,8 +826,7 @@ test('submission progresses in order, preserves the end time, and opens Result a
   assert.equal(view.isActiveReview, false);
   assert.equal(h.model.read().endedAt, active.startedAt + 5000);
   assert.equal(h.model.read().handoff.payload.endedAt, active.startedAt + 5000);
-  assert.equal(view.hasEndTimestamp, true);
-  assert.match(view.endDate + ' ' + view.endTime, /^\d{2}\/\d{2}\/\d{4} \d{2}:\d{2}:\d{2} [AP]M$/);
+  assert.match(view.endTime, /^\d{2}:\d{2}:\d{2} [AP]M$/);
   assert.equal(h.pendingTimeouts(), 1);
   h.advance(2000);
   h.runTimeout();
@@ -995,10 +1031,8 @@ test('review is disabled for unsaved selections and opens an active test with a 
   const review = h.component('08-review-and-submit.html');
   const view = review.renderVals();
   assert.equal(view.isActiveReview, true);
-  assert.equal(view.endTime, 'Not captured');
-  assert.equal(view.hasEndTimestamp, false);
-  assert.equal(view.endDate, 'Not captured');
-  assert.match(view.reviewDate + ' ' + view.reviewTime, /^\d{2}\/\d{2}\/\d{4} \d{2}:\d{2}:\d{2} [AP]M$/);
+  assert.equal(view.endTime, '-');
+  assert.equal(view.duration, '-');
   assert.equal(h.model.read().endedAt, null);
   h.advance(2000);
   view.submitTest();
@@ -1011,6 +1045,7 @@ test('review is disabled for unsaved selections and opens an active test with a 
 
 test('Review groups added errors beside the frozen Review marker; Result retains the completed duration', () => {
   const h = harness();
+  saveCreationTime(h);
   const road = h.component('07-road-test.html');
   road.renderVals();
   h.advance(120000);
@@ -1208,6 +1243,7 @@ test('index review entry starts an isolated active review and does not recreate 
   const review = h.component('08-review-and-submit.html');
   const view = review.renderVals();
   assert.equal(view.isActiveReview, true);
+  assert.notEqual(view.startTime, '-');
   assert.equal(view.cannotSubmit, false);
   assert.equal(h.model.read().routeId, 'west-loop-a');
   assert.equal(h.model.read().endedAt, null);
@@ -1517,11 +1553,13 @@ test('sample result details are read-only and canceled results have no timeline'
   assert.equal(reopened.renderVals().errorDetails.notes.length, 0);
   const canceled = harness('?result=1&preview=canceled').component('08-review-and-submit.html').renderVals();
   assert.equal(canceled.isCanceled, true);
+  assert.equal(canceled.duration, '05:00');
   assert.equal(!!canceled.hasRoadResult, false);
 });
 
 test('automatic failure opens a simulated FAIL result and durations change format after an hour', () => {
   const h = harness();
+  saveCreationTime(h);
   let record = h.model.write(h.model.create());
   h.advance(3600000);
   record = h.model.write(h.model.end(h.model.recordFailure(record, [h.model.manualFailureReasons[0]])));
