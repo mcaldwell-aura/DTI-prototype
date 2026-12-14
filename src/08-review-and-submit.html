@@ -184,7 +184,7 @@
         </div></div>
         <sc-if value="{{isReview}}">
         <div class="review-card submission-card">
-          <h2>Submission Status</h2>
+          <h2>Submission status</h2>
           <ul class="submission-steps" aria-live="polite">
             <sc-for list="{{submissionSteps}}" as="step">
               <li class="submission-step"><span class="{{step.iconClass}}" role="img" aria-label="{{step.statusLabel}}">{{step.symbol}}</span><span>{{step.label}}</span></li>
@@ -198,9 +198,9 @@
       </aside>
       <div class="review-column review-details">
       <sc-if value="{{hasRoadResult}}">
-        <section class="review-card timeline-card" aria-label="Test Timeline">
+        <section class="review-card timeline-card" aria-label="Test timeline">
           <div class="timeline-heading">
-            <div><strong class="timeline-duration">{{timelineLabel}} - {{timelineDuration}}</strong><h2>Test Timeline</h2></div>
+            <div><strong class="timeline-duration">{{timelineLabel}} - {{timelineDuration}}</strong><h2>Test timeline</h2></div>
             <div class="timeline-legend" aria-label="Timeline legend">
               <span class="legend-item"><span class="error-diamond" aria-hidden="true"></span>Error</span>
               <span class="legend-item"><span class="failure-icon" aria-hidden="true">&times;</span>Automatic failure</span>
@@ -213,7 +213,7 @@
               <sc-if value="{{hasReviewMarker}}"><span class="review-marker" style="{{reviewMarkerStyle}}" title="{{reviewMarkerLabel}}" aria-label="{{reviewMarkerLabel}}" role="img"></span></sc-if>
               <sc-for list="{{markers}}" as="marker">
                 <sc-if value="{{marker.showConnector}}"><div class="timeline-connector" style="{{marker.connectorStyle}}"></div></sc-if>
-                <sc-if value="{{marker.addedInReview}}"><span class="timeline-review-label" style="{{marker.reviewLabelStyle}}">Added during Review</span></sc-if>
+                <sc-if value="{{marker.addedInReview}}"><span class="timeline-review-label" style="{{marker.reviewLabelStyle}}">Added during review</span></sc-if>
                 <sc-if value="{{marker.isError}}"><button type="button" class="timeline-marker timeline-error-button" id="{{marker.triggerId}}" style="{{marker.style}}" title="{{marker.description}}" aria-label="{{marker.detailsLabel}}" aria-haspopup="dialog" sc-camel-on-click="{{marker.openDetails}}"><sc-if value="{{marker.showCount}}"><span class="error-count-symbol" aria-hidden="true"><span class="error-count-number">{{marker.count}}</span></span></sc-if><sc-if value="{{marker.showDiamond}}"><span class="error-diamond" aria-hidden="true"></span></sc-if></button></sc-if>
                 <sc-if value="{{marker.isFailure}}"><button type="button" class="timeline-marker timeline-error-button" id="{{marker.triggerId}}" style="{{marker.style}}" title="{{marker.description}}" aria-label="{{marker.detailsLabel}}" aria-haspopup="dialog" sc-camel-on-click="{{marker.openDetails}}"><span class="failure-icon" aria-hidden="true">&times;</span></button></sc-if>
               </sc-for>
@@ -221,12 +221,12 @@
             </div>
           </div>
           <p class="timeline-caption">Select an error or automatic failure to view details.</p>
-          <sc-if value="{{hasReviewMarker}}"><p class="timeline-caption">Errors added during Review are grouped beside the Review marker; their occurrence times are unknown.</p></sc-if>
-          <sc-if value="{{hasReviewFallback}}"><p class="timeline-caption">Review time was not captured. Errors added during Review are grouped beside the test end; their occurrence times are unknown.</p></sc-if>
+          <sc-if value="{{hasReviewMarker}}"><p class="timeline-caption">Errors added during review are grouped beside the review marker; their occurrence times are unknown.</p></sc-if>
+          <sc-if value="{{hasReviewFallback}}"><p class="timeline-caption">Review time was not captured. Errors added during review are grouped beside the test end; their occurrence times are unknown.</p></sc-if>
           <sc-if value="{{hasUnplotted}}"><p class="timeline-caption">{{unplottedCount}} entries have an unknown time or fall outside the displayed timeline.</p></sc-if>
         </section>
         <section class="{{evidenceClass}}" aria-labelledby="evidence-title">
-          <div class="evidence-header"><h2 id="evidence-title">Test Errors</h2><div class="evidence-actions"><span class="evidence-count" id="test-errors-count">{{errorCountLabel}}</span><sc-if value="{{isReview}}"><button type="button" id="add-review-error" class="details-button primary-details-button" aria-haspopup="dialog" disabled="{{submissionLocked}}" sc-camel-on-click="{{addError}}">Add Error</button></sc-if></div></div>
+          <div class="evidence-header"><h2 id="evidence-title">Test errors</h2><div class="evidence-actions"><span class="evidence-count" id="test-errors-count">{{errorCountLabel}}</span><sc-if value="{{isReview}}"><button type="button" id="add-review-error" class="details-button primary-details-button" aria-haspopup="dialog" disabled="{{submissionLocked}}" sc-camel-on-click="{{addError}}">Add error</button></sc-if></div></div>
           <div class="error-list">
             <sc-if value="{{noRows}}"><p>No errors recorded.</p></sc-if>
             <sc-for list="{{rows}}" as="entry">
@@ -245,7 +245,7 @@
         </section>
       </sc-if>
         <section class="review-card checks-summary" aria-labelledby="checks-summary-title">
-          <h2 id="checks-summary-title">Pre-test Checks Summary</h2>
+          <h2 id="checks-summary-title">Pre-test checks summary</h2>
           <div class="checks-tabs" role="tablist" aria-label="Pre-test check sections">
             <sc-for list="{{checkSections}}" as="section">
               <button type="button" class="checks-tab" role="tab" id="{{section.tabId}}" aria-selected="{{section.selected}}" aria-controls="checks-panel" tabindex="{{section.tabIndex}}" sc-camel-on-click="{{section.select}}" sc-camel-on-key-down="{{section.keyDown}}">{{section.label}}</button>
@@ -319,7 +319,7 @@
           <sc-for list="{{errorDetails.notes}}" as="note"><div class="detail-note"><p class="error-details-note">{{note.text}}</p><div class="detail-note-meta">{{note.metadata}}</div></div></sc-for>
           <sc-if value="{{errorDetails.noNotes}}"><p>No notes recorded.</p></sc-if>
           <sc-if value="{{isReview}}"><div class="detail-note-editor">
-            <h3><label for="detail-add-note">Add Note</label></h3>
+            <h3><label for="detail-add-note">Add note</label></h3>
             <textarea id="detail-add-note" class="detail-note-input" maxlength="256" value="{{detailNote}}" disabled="{{submissionLocked}}" sc-camel-on-input="{{changeDetailNote}}"></textarea>
             <div class="detail-counter">{{detailNoteCount}} / 256</div>
             <sc-if value="{{showDetailError}}"><p class="save-error" role="alert">{{detailError}}</p></sc-if>
@@ -328,7 +328,7 @@
         </div>
         <footer class="error-details-footer">
           <sc-if value="{{isReview}}"><span class="detail-footer-note">Notes are saved with the error, your name, and the time. The original error record isn't changed</span></sc-if>
-          <div class="detail-footer-actions"><button type="button" class="details-button" sc-camel-on-click="{{closeErrorDetails}}">Close</button><sc-if value="{{isReview}}"><button type="button" class="details-button primary-details-button" disabled="{{cannotAddDetailNote}}" sc-camel-on-click="{{addDetailNote}}">Add Note</button></sc-if></div>
+          <div class="detail-footer-actions"><button type="button" class="details-button" sc-camel-on-click="{{closeErrorDetails}}">Close</button><sc-if value="{{isReview}}"><button type="button" class="details-button primary-details-button" disabled="{{cannotAddDetailNote}}" sc-camel-on-click="{{addDetailNote}}">Add note</button></sc-if></div>
         </footer>
       </section>
     </div>
@@ -563,7 +563,7 @@ class Component extends DCLogic {
       const checks = this.checks || {};
       const selectedCheckId = this.state?.selectedCheckId || 'vehicle';
       const checkSections = [
-        { id: 'vehicle', label: 'Vehicle Information', items: window.DTIPreTestChecks.documents.map(([id, label]) => ({ label, value: checks[id] === true ? 'True' : checks[id] === false ? 'False' : 'Not checked', valueClass: 'checks-value' + (checks[id] === true ? ' is-pass' : checks[id] === false ? ' is-fail' : '') })) },
+        { id: 'vehicle', label: 'Vehicle information', items: window.DTIPreTestChecks.documents.map(([id, label]) => ({ label, value: checks[id] === true ? 'True' : checks[id] === false ? 'False' : 'Not checked', valueClass: 'checks-value' + (checks[id] === true ? ' is-pass' : checks[id] === false ? ' is-fail' : '') })) },
         ...window.DTIPreTestChecks.checklists.map((section) => ({
           id: section.id, label: section.label, items: section.items.map(([id, label]) => {
             const value = checks.status?.[id];
@@ -613,9 +613,9 @@ class Component extends DCLogic {
     const detailNote = this.state?.detailNote || '';
     const errorDetails = selectedError ? {
       label: selectedError.label, isError: selectedError.kind === 'error', isFailure: selectedError.kind === 'failure',
-      severity: selectedError.kind === 'failure' ? 'Automatic Failure' : selectedError.source === 'safety' ? 'Basic Safety'
+      severity: selectedError.kind === 'failure' ? 'Automatic failure' : selectedError.source === 'safety' ? 'Basic safety'
         : ({ 10: 'Severe', 4: 'Moderate', 2: 'Minor' }[selectedError.points] || 'Not captured'),
-      section: selectedError.source === 'safety' ? 'Basic Safety' : 'Road test',
+      section: selectedError.source === 'safety' ? 'Basic safety' : 'Road test',
       points: selectedError.points === null ? 'Not captured' : selectedError.points,
       elapsed: hasVideoTime ? model.timelineTime((selectedError.savedAt - record.startedAt) / 1000) : 'Not captured',
       videoTimestamp: hasVideoTime ? model.timelineTime((selectedError.savedAt - record.startedAt) / 1000) + ' test clock' : 'Not captured',
@@ -636,21 +636,21 @@ class Component extends DCLogic {
     const detailsAction = (entry, origin = 'marker') => entry.kind === 'error' || entry.kind === 'failure' ? {
       triggerId: (entry.kind === 'error' ? 'error-' : 'failure-') + origin + '-' + entry.id,
       detailsLabel: 'View ' + (entry.kind === 'error' ? 'error' : 'automatic failure') + ' details: ' + entry.label
-        + (entry.addedInReview ? ', added in Review' : ' at ' + entry.elapsed),
+        + (entry.addedInReview ? ', added in review' : ' at ' + entry.elapsed),
       openDetails: () => this.setState({ selectedErrorId: entry.id, detailNote: '', detailError: '', showVideo: false })
     } : {};
     const rows = data.rows.filter((entry) => entry.kind === 'error' || entry.kind === 'failure')
       .sort((a, b) => (a.recordedAt ?? a.savedAt ?? Infinity) - (b.recordedAt ?? b.savedAt ?? Infinity))
       .map((entry) => ({
         ...entry, ...detailsAction(entry, 'row'), isError: entry.kind === 'error', isFailure: entry.kind === 'failure',
-        section: entry.kind === 'failure' ? 'Automatic failure' : entry.source === 'safety' ? 'Basic Safety' : 'Driving & Parking',
-        name: entry.kind === 'error' && entry.source === 'safety' ? entry.label.replace(/^Basic Safety · /, '') : entry.label,
+        section: entry.kind === 'failure' ? 'Automatic failure' : entry.source === 'safety' ? 'Basic safety' : 'Driving & parking',
+        name: entry.kind === 'error' && entry.source === 'safety' ? entry.label.replace(/^Basic safety · /, '') : entry.label,
         hasPoints: entry.kind === 'error' && entry.points !== null,
         pointsLabel: entry.points + (entry.points === 1 ? ' point' : ' points'),
         hasNote: !!entry.note, timestamp: model.formatTime(entry.recordedAt ?? entry.savedAt),
         actionText: isResult || submissionLocked ? 'View' : 'Edit', actionLabel: (isResult || submissionLocked ? 'View' : 'Edit') + ' details: ' + entry.label
       }));
-    const editorOptions = model.elements.map((element) => ({ ...element, source: 'road' })).concat(model.safetyLabels.map((label, index) => ({ id: 'safety-' + index, label: 'Basic Safety · ' + label, points: 1, source: 'safety' })));
+    const editorOptions = model.elements.map((element) => ({ ...element, source: 'road' })).concat(model.safetyLabels.map((label, index) => ({ id: 'safety-' + index, label: 'Basic safety · ' + label, points: 1, source: 'safety' })));
     const showEditor = !isResult && !!this.state?.editorId;
     const editorElement = this.state?.editorElement || editorOptions[0].id;
     const saveEditor = () => {
@@ -670,7 +670,7 @@ class Component extends DCLogic {
           saved = current.saved.map((error) => error.id === this.state.editorId ? model.updateOriginalNote({ ...error, source: element.source, elementId: element.id, label: element.source === 'safety' ? model.safetyLabels[Number(element.id.slice(7))] : element.label, points: element.points }, note) : error);
         }
         const duplicateSafety = saved.some((error, index) => error.source === 'safety' && saved.findIndex((other) => other.source === 'safety' && other.elementId === error.elementId) !== index);
-        if (duplicateSafety) throw new Error('This Basic Safety error is already recorded.');
+        if (duplicateSafety) throw new Error('This basic safety error is already recorded.');
         this.exam = model.write({ ...current, saved });
         this.setState({ editorId: null, editorError: '' });
       } catch (error) {
@@ -682,9 +682,9 @@ class Component extends DCLogic {
       const grouped = count > 1;
       const left = entry.addedInReview ? 'calc(' + entry.position + '% + 48px)' : entry.position + '%';
       const description = grouped
-        ? count + ' errors ' + (entry.addedInReview ? 'added during Review; occurrence times unknown' : 'recorded at ' + entry.elapsed)
+        ? count + ' errors ' + (entry.addedInReview ? 'added during review; occurrence times unknown' : 'recorded at ' + entry.elapsed)
         : (entry.kind === 'error' ? 'Error' : 'Automatic failure') + ': ' + entry.label
-          + (entry.addedInReview ? ' (added during Review; occurrence time unknown)' : ' at ' + entry.elapsed);
+          + (entry.addedInReview ? ' (added during review; occurrence time unknown)' : ' at ' + entry.elapsed);
       return {
         ...entry, ...detailsAction(entry), isError: entry.kind === 'error', isFailure: entry.kind === 'failure',
         count, showCount: grouped || (entry.kind === 'error' && entry.addedInReview), showDiamond: !grouped && !entry.addedInReview,
@@ -704,7 +704,7 @@ class Component extends DCLogic {
       outcome: isResult ? submittedOutcome.toUpperCase() : (failures.length ? 'Automatic fail' : 'Result pending'),
       outcomeStyle: 'color: ' + (isResult ? (submittedOutcome === 'pass' ? 'var(--color-green)' : 'var(--color-red)') : failures.length ? 'var(--color-red)' : 'var(--color-indigo)'),
       simulationNote: 'The result is simulated, not calculated by the portal.',
-      errorCount: record.saved.length, failureCount: failures.length, hasFailure: failures.length > 0, failureReason: failures.map((event) => event.reason).join('; '),
+      errorCount: record.saved.length, failureCount: failures.length, hasFailure: failures.length > 0, failureReason: failures.map((event) => model.failureReasonLabel(event.reason)).join('; '),
       errorCountLabel: record.saved.length + (record.saved.length === 1 ? ' error' : ' errors'),
       points: record.totalErrorPoints === null ? 'Not captured' : record.totalErrorPoints,
       testDate: this.createdAt === null ? '-' : model.formatDate(this.createdAt),
@@ -712,11 +712,11 @@ class Component extends DCLogic {
       endTime: record.endedAt === null ? '-' : model.formatTime(record.endedAt),
       duration: this.createdAt === null || record.endedAt === null || record.endedAt < this.createdAt ? '-' : model.elapsed(this.createdAt, record.endedAt),
       hasSummaryRoute: !!route, summaryRoute: route?.name || '',
-      timelineLabel: isResult ? 'Road Test Duration' : 'Elapsed at Review',
+      timelineLabel: isResult ? 'Road test duration' : 'Elapsed at review',
       timelineDuration: model.timelineTime(((isResult ? record.endedAt : (record.reviewAt ?? record.endedAt)) - record.startedAt) / 1000), rows, noRows: rows.length === 0, evidenceClass: 'review-card evidence' + (rows.length === 0 ? ' is-empty' : ''), markers,
       showErrorGroup: !!selectedGroup && selectedGroup.entries.length > 1,
-      errorGroupTitle: selectedGroup?.addedInReview ? 'Errors added during Review' : 'Errors recorded at ' + (selectedGroup?.elapsed || ''),
-      errorGroupCaption: selectedGroup?.addedInReview ? 'These errors were added during Review. Their occurrence times are unknown.' : 'These errors were recorded together.',
+      errorGroupTitle: selectedGroup?.addedInReview ? 'Errors added during review' : 'Errors recorded at ' + (selectedGroup?.elapsed || ''),
+      errorGroupCaption: selectedGroup?.addedInReview ? 'These errors were added during review. Their occurrence times are unknown.' : 'These errors were recorded together.',
       errorGroupEntries: (selectedGroup?.entries || []).map((entry) => ({
         ...entry, triggerId: 'group-error-' + entry.id, timestamp: model.formatTime(entry.savedAt),
         detailsLabel: 'View error details: ' + entry.label,
@@ -769,7 +769,7 @@ class Component extends DCLogic {
         const seconds = Math.min(this.state.videoEndSeconds, this.state.videoSeconds + 10);
         this.setState({ videoSeconds: seconds, videoPlaying: seconds < this.state.videoEndSeconds && this.state.videoPlaying, videoAnchorSeconds: seconds, videoAnchorAt: Date.now() });
       },
-      showEditor, editorTitle: this.state?.editorId === 'new' ? 'Add Error' : 'Edit Error',
+      showEditor, editorTitle: this.state?.editorId === 'new' ? 'Add error' : 'Edit error',
       addingError: this.state?.editorId === 'new',
       editorElement, editorNote: this.state?.editorNote || '',
       editorOptions: editorOptions.map((option) => ({ ...option, selected: option.id === editorElement })),

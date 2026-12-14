@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>DTI Examiner - Select Route</title>
+<title>DTI Examiner - Select route</title>
 <script src="shared/route-session.js"></script>
 <script src="shared/test-actions.js"></script>
 <script src="shared/test-header.js"></script>
@@ -43,7 +43,7 @@
   </button>
   <main class="route-body">
     <section class="route-list" aria-labelledby="choose-route-title">
-      <h1 id="choose-route-title">Choose a Route</h1>
+      <h1 id="choose-route-title">Choose a route</h1>
       <p class="route-context">{{testTypeLabel}} · {{siteName}}</p>
       <sc-for list="{{routes}}" as="route">
         <button type="button" class="route-card" aria-pressed="{{route.selected}}" sc-camel-on-click="{{route.select}}">
@@ -66,7 +66,7 @@
   <footer class="route-footer">
     <button type="button" class="test-action-trigger" data-test-action="cancel">Cancel</button>
     <button type="button" class="test-action-trigger" data-test-action="pause" style="margin-right: auto">Pause</button>
-    <button type="button" class="action primary" id="verify-camera" disabled="{{cannotContinue}}" sc-camel-on-click="{{verifyCamera}}">Verify Camera</button>
+    <button type="button" class="action primary" id="verify-camera" disabled="{{cannotContinue}}" sc-camel-on-click="{{verifyCamera}}">Verify camera</button>
   </footer>
   <sc-if value="{{showError}}"><div class="route-error" role="alert">{{errorMessage}}</div></sc-if>
 </div>

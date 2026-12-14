@@ -101,7 +101,7 @@ test('home heading changes with the demo role without changing examiner cards', 
   const home = screenHarness().component('02-start-a-test.html');
   assert.equal(home.renderVals().homeTitle, 'Start a road test');
   home.renderVals().changeRole({ currentTarget: { value: 'routeManager' } });
-  assert.equal(home.renderVals().homeTitle, 'Tablet Home-With Route Management');
+  assert.equal(home.renderVals().homeTitle, 'Tablet home with route management');
   assert.equal(home.renderVals().showRouteManagement, true);
   home.renderVals().changeRole({ currentTarget: { value: 'examiner' } });
   assert.equal(home.renderVals().homeTitle, 'Start a road test');
@@ -113,7 +113,7 @@ test('role selection survives reloading the home history entry without losing si
   const home = h.component('02-start-a-test.html');
   home.renderVals().changeRole({ currentTarget: { value: 'routeManager' } });
   const restored = h.component('02-start-a-test.html');
-  assert.equal(restored.renderVals().homeTitle, 'Tablet Home-With Route Management');
+  assert.equal(restored.renderVals().homeTitle, 'Tablet home with route management');
   assert.equal(restored.renderVals().showRouteManagement, true);
   assert.equal(new URLSearchParams(h.window.location.search).get('siteId'), 'site-a');
   assert.equal(new URLSearchParams(h.window.location.search).get('location'), 'Demo Site');

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>DTI Examiner - Pre-Test Checks</title>
+<title>DTI Examiner - Pre-test checks</title>
 <script src="shared/runtime.js"></script>
 <script src="shared/route-session.js"></script>
 <script src="shared/test-actions.js"></script>
@@ -89,7 +89,7 @@
   </button>
   <main class="workspace">
     <section class="checks-panel" aria-labelledby="pre-test-title">
-      <div class="panel-header"><h1 id="pre-test-title">Pre-Test Checks</h1></div>
+      <div class="panel-header"><h1 id="pre-test-title">Pre-test checks</h1></div>
       <div class="checks-layout">
         <nav class="section-cards" aria-label="Pre-test check sections">
           <sc-for list="{{sections}}" as="section">
@@ -112,7 +112,7 @@
                 </button>
               </sc-for>
             </sc-if>
-            <sc-if value="{{showChecklist}}"><p class="checklist-subheader">Every Item Must Pass</p></sc-if>
+            <sc-if value="{{showChecklist}}"><p class="checklist-subheader">Every item must pass</p></sc-if>
             <sc-if value="{{showUnderstandingDetails}}">
               <p class="checklist-note">For speedometer and seat belt: Pass means the equipment works; Fail means it does not.</p>
             </sc-if>
@@ -133,7 +133,7 @@
         <button type="button" id="session-back-footer" class="test-action-trigger" data-test-action="cancel">Cancel</button>
         <button type="button" class="test-action-trigger" data-test-action="pause" style="margin-right: auto">Pause</button>
         <sc-if value="{{showFailed}}"><span class="gate-message failed" role="status">One or more items are marked Fail.</span></sc-if>
-        <button type="button" id="continue-to-route" class="{{continueClass}}" disabled="{{cannotContinue}}" sc-camel-on-click="{{continueToRoute}}">Continue to Route</button>
+        <button type="button" id="continue-to-route" class="{{continueClass}}" disabled="{{cannotContinue}}" sc-camel-on-click="{{continueToRoute}}">Continue to route</button>
       </footer>
     </section>
     <aside class="device-readiness" aria-labelledby="device-title">
@@ -142,7 +142,7 @@
         <li class="device-row" id="camera-connection"><span class="device-dot" aria-hidden="true"></span><span class="device-name">Camera connection</span><span class="device-detail"></span></li>
         <li class="device-row" id="camera-signal"><span class="device-dot" aria-hidden="true"></span><span class="device-name">Camera signal</span><span class="device-detail"></span></li>
         <li class="device-row" id="gps"><span class="device-dot" aria-hidden="true"></span><span class="device-name">GPS</span><span class="device-detail"></span></li>
-        <li class="device-row" id="network"><span class="device-dot" aria-hidden="true"></span><span class="device-name">Network Connection</span><span class="device-detail"></span></li>
+        <li class="device-row" id="network"><span class="device-dot" aria-hidden="true"></span><span class="device-name">Network connection</span><span class="device-detail"></span></li>
       </ul>
       <div id="device-warning" class="device-warning" role="status" aria-live="polite" hidden>
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l9 16H3z"></path><path d="M12 10v4M12 17h.01"></path></svg>
@@ -155,10 +155,10 @@
     <div class="modal-overlay">
       <section class="requirements-dialog" role="dialog" aria-modal="true" aria-labelledby="requirements-title" aria-describedby="requirements-message">
         <button type="button" class="close-dialog" aria-label="Close" sc-camel-on-click="{{closeDialog}}">×</button>
-        <h2 id="requirements-title">Pre-Test Requirements Not Met</h2>
+        <h2 id="requirements-title">Pre-test requirements not met</h2>
         <p id="requirements-message">The customer did not meet all pre-test requirements and cannot proceed with the road test. The customer must return at a later time to complete the test.</p>
         <div class="dialog-actions">
-          <button type="button" id="cancel-test" class="action cancel-test" sc-camel-on-click="{{cancelTest}}">Cancel Test</button>
+          <button type="button" id="cancel-test" class="action cancel-test" sc-camel-on-click="{{cancelTest}}">Cancel test</button>
         </div>
       </section>
     </div>
@@ -226,7 +226,7 @@ class Component extends DCLogic {
       toggle: () => this.setState({ [id]: !state[id] })
     }));
     sections.unshift({
-      label: 'Vehicle Information',
+      label: 'Vehicle information',
       passedCount: documents.filter((document) => document.checked).length,
       total: documents.length,
       counterLabel: 'verified', completionLabel: 'Vehicle documents verified',
@@ -254,7 +254,7 @@ class Component extends DCLogic {
     window.DTITestActions.configure({ screen: 'Pre-test Checks', saveFields, persistFields });
     return {
       sections, documents,
-      selectedTitle: selectedId === 'vehicle' ? 'Vehicle Information' : selected.label,
+      selectedTitle: selectedId === 'vehicle' ? 'Vehicle information' : selected.label,
       sessionInformationUrl: '04-session-information.html' + window.location.search,
       showChecklist: selectedId !== 'vehicle',
       showUnderstandingDetails: selectedId === 'understanding',

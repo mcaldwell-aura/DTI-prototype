@@ -93,16 +93,16 @@
           <h2 id="create-route-title">Create route</h2>
           <form sc-camel-on-submit="{{saveRoute}}" sc-camel-no-validate>
             <div class="route-field">
-              <label for="route-name">Route Name <span class="test-action-required">*</span></label>
+              <label for="route-name">Route name <span class="test-action-required">*</span></label>
               <input class="route-input" id="route-name" type="text" maxlength="256" required value="{{name}}" aria-invalid="{{nameInvalid}}" aria-describedby="route-name-error" sc-camel-on-input="{{changeName}}">
               <p class="route-error" id="route-name-error" role="alert">{{nameError}}</p>
             </div>
             <div class="route-field">
-              <label for="route-location">Route Location</label>
+              <label for="route-location">Route location</label>
               <input class="route-input" id="route-location" type="text" readonly value="{{siteName}}">
             </div>
             <div class="route-field">
-              <span class="route-field-label" id="route-types-label">Test Type <span class="test-action-required">*</span></span>
+              <span class="route-field-label" id="route-types-label">Test type <span class="test-action-required">*</span></span>
               <button class="route-type-toggle" id="route-types-toggle" type="button" aria-labelledby="route-types-label route-types-selection" aria-expanded="{{typesOpen}}" aria-controls="route-type-options" aria-invalid="{{typesInvalid}}" aria-describedby="route-types-error" sc-camel-on-click="{{toggleTypes}}">
                 <span id="route-types-selection">{{typesLabel}}</span><span aria-hidden="true">&#9662;</span>
               </button>
@@ -217,7 +217,7 @@ class Component extends DCLogic {
     const name = this.state.name.trim();
     const selectedTypes = this.state.selectedTypes;
     let nameError = name ? '' : 'Route Name required';
-    const typesError = selectedTypes.length ? '' : 'At least one Test Type required.';
+    const typesError = selectedTypes.length ? '' : 'At least one test type required.';
     let savedRoutes;
     try {
       savedRoutes = this.readRoutes();

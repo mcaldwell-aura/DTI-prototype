@@ -5,17 +5,17 @@
       ['insurance', 'Applicant provided a valid insurance proof for the present vehicle.']
     ],
     checklists: [
-      { id: 'understanding', label: 'Basic Understanding', items: [
+      { id: 'understanding', label: 'Basic understanding', items: [
         ['understanding-stop', 'Stop'],
-        ['understanding-slow-down', 'Slow Down'],
-        ['understanding-straight', 'Drive Straight Ahead'],
-        ['understanding-lanes', 'Change Lanes left / right'],
+        ['understanding-slow-down', 'Slow down'],
+        ['understanding-straight', 'Drive straight ahead'],
+        ['understanding-lanes', 'Change lanes left / right'],
         ['understanding-turn', 'Turn left / right at the next street'],
-        ['understanding-corner', 'Corner Stop sign or traffic light'],
+        ['understanding-corner', 'Corner stop sign or traffic light'],
         ['understanding-speedometer', 'Does your speedometer work?'],
         ['understanding-seat-belt', 'Does your seat belt work?']
       ] },
-      { id: 'inspection', label: 'Vehicle Inspection', items: [
+      { id: 'inspection', label: 'Vehicle inspection', items: [
         ['tires', 'Tire condition check'],
         ['inspection-speedometer', 'Speedometer'],
         ['mirrors', 'Two operational mirrors'],

@@ -111,9 +111,9 @@ test('every rubric element saves its weight and separate, shared-batch evidence;
   const h = harness();
   const model = h.model;
   assert.deepEqual(Array.from(model.rubric, (group) => group.name), [
-    'Severe - 10 Points Each',
-    'Moderate - 4 Points Each',
-    'Minor - 2 Points Each'
+    'Severe - 10 points each',
+    'Moderate - 4 points each',
+    'Minor - 2 points each'
   ]);
   let record = model.write(model.create());
   h.advance(1000);
@@ -176,9 +176,9 @@ test('Road Test opens on Basic Safety and exposes the three ordered sections wit
   assert.equal(view.isRecord, false);
   assert.equal(view.isList, false);
   assert.deepEqual(Array.from(view.groups, (group) => group.name), [
-    'Severe - 10 Points Each',
-    'Moderate - 4 Points Each',
-    'Minor - 2 Points Each'
+    'Severe - 10 points each',
+    'Moderate - 4 points each',
+    'Minor - 2 points each'
   ]);
   view.showRecord();
   assert.equal(c.renderVals().isRecord, true);
@@ -505,7 +505,7 @@ test('automatic failure supports multiple reasons, cancellation, retry, and cont
   const c = h.component('07-road-test.html');
   c.renderVals().openFail();
   let view = c.renderVals();
-  assert.deepEqual(Array.from(view.failReasons, (reason) => reason.label), ['Major Violation', 'Dangerous Action', 'Vehicle Accident', 'Mechanical Failure']);
+  assert.deepEqual(Array.from(view.failReasons, (reason) => reason.label), ['Major violation', 'Dangerous action', 'Vehicle accident', 'Mechanical failure']);
   assert.equal(view.cannotSaveFailure, true);
   view.failReasons[0].pick();
   assert.equal(c.renderVals().cannotSaveFailure, false);
@@ -533,6 +533,7 @@ test('automatic failure supports multiple reasons, cancellation, retry, and cont
   assert.equal(record.endedAt, null);
   assert.equal(record.events.length, 1);
   assert.deepEqual(Array.from(record.events[0].reasons), ['Major Violation', 'Vehicle Accident']);
+  assert.equal(h.model.reviewData(record).rows[0].label, 'Major violation, vehicle accident');
   assert.equal(record.result.outcome, 'fail');
   assert.equal(h.navigations.length, 0);
   assert.throws(() => h.model.recordFailure(record, []), /Select one or more/);
@@ -1052,7 +1053,7 @@ test('Review groups added errors beside the frozen Review marker; Result retains
   road.renderVals().reviewTest();
   const review = h.component('08-review-and-submit.html');
   let view = review.renderVals();
-  assert.equal(view.timelineLabel, 'Elapsed at Review');
+  assert.equal(view.timelineLabel, 'Elapsed at review');
   assert.equal(view.timelineDuration, '02:00');
   assert.equal(view.hasReviewMarker, true);
   assert.equal(view.reviewMarkerLabel, 'Review at 02:00');
@@ -1093,7 +1094,7 @@ test('Review groups added errors beside the frozen Review marker; Result retains
   assert.equal(review.renderVals().ticks.at(-1).label, '02:00');
   view.submitTest();
   const result = harness('?testId=rubric-test&result=1', h.storage).component('08-review-and-submit.html').renderVals();
-  assert.equal(result.timelineLabel, 'Road Test Duration');
+  assert.equal(result.timelineLabel, 'Road test duration');
   assert.equal(result.timelineDuration, '03:50');
   assert.equal(result.duration, '03:50');
   assert.equal(result.markers.filter((marker) => marker.isError).length, 1);
@@ -1355,7 +1356,7 @@ test('Review lists chronological errors and opens the exact occurrence from the 
   const before = h.storage.get(record.testKey);
   assert.equal(view.showErrorDetails, false);
   assert.deepEqual(Array.from(view.rows, (row) => row.id), [first[0].id, second[0].id]);
-  assert.equal(view.rows[0].section, 'Driving & Parking');
+  assert.equal(view.rows[0].section, 'Driving & parking');
   assert.equal(view.rows[0].pointsLabel, '4 points');
   assert.equal(view.rows[0].note, 'First occurrence note');
   assert.equal(view.rows[0].actionText, 'Edit');
@@ -1522,7 +1523,7 @@ test('timeline details save notes on Review and are read-only on Result', () => 
   assert.equal(failure.position, 100);
   failure.openDetails();
   view = result.renderVals();
-  assert.equal(view.errorDetails.severity, 'Automatic Failure');
+  assert.equal(view.errorDetails.severity, 'Automatic failure');
   assert.equal(view.errorDetails.locationClass, 'event-location failure');
   assert.equal(view.rows.length, 2);
   assert.equal(view.rows[1].isFailure, true);

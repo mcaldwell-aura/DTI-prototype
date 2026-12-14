@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head>
 <meta charset="utf-8">
-<title>DTI Examiner – Start New Test</title>
+<title>DTI Examiner – Start new test</title>
 <script src="shared/runtime.js"></script>
 <script src="shared/route-session.js"></script>
 <script src="shared/customer-lookup.js"></script>
@@ -80,11 +80,11 @@
           <p>Choose the test type, then look up the customer in MAX by DL ID or SSN with DOB.</p>
         </div>
         <a class="test-home-action" href="03-start-walk-in-test.html">
-          Start New Test
+          Start new test
           <svg width="18" height="18" sc-camel-view-box="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>
         </a>
       </section>
-      <section class="test-home-card" aria-label="Paused Tests">
+      <section class="test-home-card" aria-label="Paused tests">
         <span class="test-home-icon" aria-hidden="true">
           <svg width="28" height="28" sc-camel-view-box="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"></circle><path d="M9 8v8M15 8v8"></path></svg>
         </span>
@@ -101,9 +101,9 @@
   </div>
   <div style="position: absolute; inset: 0; background: rgba(20,24,29,0.55)"></div>
 
-  <section role="dialog" aria-modal="true" aria-label="Start New Test" style="position: absolute; left: 100px; top: 56px; width: 1080px; height: 688px; box-sizing: border-box; background: var(--color-white); border-radius: 18px; box-shadow: 0 12px 40px rgba(20,24,29,0.3); display: flex; flex-direction: column; overflow: hidden">
+  <section role="dialog" aria-modal="true" aria-label="Start new test" style="position: absolute; left: 100px; top: 56px; width: 1080px; height: 688px; box-sizing: border-box; background: var(--color-white); border-radius: 18px; box-shadow: 0 12px 40px rgba(20,24,29,0.3); display: flex; flex-direction: column; overflow: hidden">
     <div style="height: 72px; flex-shrink: 0; display: flex; align-items: center; gap: var(--space-12); padding: 0 var(--space-16) 0 var(--space-28); border-bottom: 1px solid var(--color-line)">
-      <h1 style="margin: 0; font-size: 22px; font-weight: 700; flex: 1">Start New Test</h1>
+      <h1 style="margin: 0; font-size: 22px; font-weight: 700; flex: 1">Start new test</h1>
       <a href="02-start-a-test.html" aria-label="Close" style="width: 44px; height: 44px; border-radius: 10px; border: 1px solid var(--color-line); display: flex; align-items: center; justify-content: center">
         <svg width="20" height="20" sc-camel-view-box="0 0 24 24" fill="none" stroke="var(--color-charcoal)" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>
       </a>
@@ -112,7 +112,7 @@
     <div class="lookup-body">
       <div class="lookup-column lookup-type">
         <fieldset style="margin: 0; padding: 0; border: none; display: flex; flex-direction: column; gap: var(--space-10)">
-          <legend class="lookup-heading">1 - Test Type</legend>
+          <legend class="lookup-heading">1 - Test type</legend>
           <label for="test-type" style="font-size: var(--space-13); font-weight: 600; color: var(--color-slate-dark)">Choose a test type</label>
           <select id="test-type" name="testType" required value="{{type}}" sc-camel-on-change="{{changeType}}" style="height: 48px; padding: 0 var(--space-14); border: 1px solid var(--color-line-dark); border-radius: 10px; background: var(--color-white); font: 600 15px var(--font-sans); color: var(--color-charcoal)">
             <option value="" disabled>Choose a test type</option>
@@ -125,9 +125,9 @@
           <label for="lookup-scenario">Prototype search scenario</label>
           <select id="lookup-scenario" value="{{scenario}}" sc-camel-on-change="{{changeScenario}}">
             <option value="eligible">Eligible customer</option>
-            <option value="new">Existing New test</option>
-            <option value="in-progress">Existing In Progress test</option>
-            <option value="paused">Existing Paused test</option>
+            <option value="new">Existing new test</option>
+            <option value="in-progress">Existing in progress test</option>
+            <option value="paused">Existing paused test</option>
             <option value="failed-today">Failed today at another site</option>
             <option value="passed-today">Passed today at another site</option>
             <option value="failed-earlier">Failed on a previous day</option>
@@ -143,7 +143,7 @@
           <h2 class="lookup-heading">2 - Find customer in MAX</h2>
           <fieldset style="display: flex; flex-direction: column; gap: var(--space-12); min-width: 0; margin: 0; padding: 0; border: 0">
             <div style="display: flex; flex-direction: column; gap: var(--space-6)">
-              <span id="search-criteria-label" style="font-size: var(--space-13); font-weight: 600; color: var(--color-slate-dark)">Search Criteria</span>
+              <span id="search-criteria-label" style="font-size: var(--space-13); font-weight: 600; color: var(--color-slate-dark)">Search criteria</span>
               <div id="search-criteria" class="lookup-criteria" role="radiogroup" aria-labelledby="search-criteria-label">
                 <label><input type="radio" name="search-criteria" value="dl" checked="{{isDl}}" sc-camel-on-change="{{changeMethod}}"><span>DL ID + DOB</span></label>
                 <label><input type="radio" name="search-criteria" value="ssn" checked="{{isSsn}}" sc-camel-on-change="{{changeMethod}}"><span>SSN + DOB</span></label>
@@ -157,7 +157,7 @@
             </sc-if>
             <sc-if value="{{isSsn}}" hint-placeholder-val="{{ false }}">
               <div style="display: flex; flex-direction: column; gap: var(--space-6)">
-                <label for="ssn" style="font-size: var(--space-13); font-weight: 600; color: var(--color-slate-dark)">Social Security Number</label>
+                <label for="ssn" style="font-size: var(--space-13); font-weight: 600; color: var(--color-slate-dark)">Social Security number</label>
                 <input id="ssn" type="text" required value="{{ssnDisplay}}" sc-camel-on-input="{{updateSsn}}" inputmode="numeric" maxlength="11" autocomplete="off" spellcheck="false" placeholder="XXX-XX-XXXX" aria-describedby="ssn-hint" style="height: 48px; border: 1px solid var(--color-line-dark); border-radius: 10px; padding: 0 var(--space-14); font: 500 16px var(--font-mono); color: var(--color-charcoal)">
                 <span id="ssn-hint" style="font-size: 12px; color: var(--color-slate)">Digits are hidden as you type. {{ssnCount}} of 9 entered.</span>
               </div>
@@ -168,7 +168,7 @@
               <sc-if value="{{invalidDob}}"><p class="lookup-no-record" role="alert">Enter a valid date of birth that is not in the future.</p></sc-if>
             </div>
             <button type="button" id="search-max" class="lookup-button lookup-find" sc-camel-on-click="{{searchMax}}" disabled="{{searchDisabled}}">
-              <svg width="18" height="18" sc-camel-view-box="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg>Find Customer in MAX</button>
+              <svg width="18" height="18" sc-camel-view-box="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg>Find customer in MAX</button>
             <sc-if value="{{showTypeError}}"><p class="lookup-no-record" role="alert">Please select a test type.</p></sc-if>
             <sc-if value="{{showNoRecord}}"><p class="lookup-no-record" role="alert">No customer record found.</p></sc-if>
             <sc-if value="{{showCustomerMatch}}" hint-placeholder-val="{{ false }}">

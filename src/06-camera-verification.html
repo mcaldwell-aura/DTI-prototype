@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>DTI Examiner - Camera Verification</title>
+<title>DTI Examiner - Camera verification</title>
 <script src="shared/route-session.js"></script>
 <script src="shared/test-actions.js"></script>
 <script src="shared/test-header.js"></script>
@@ -58,25 +58,25 @@
     <a class="pre-road-back test-header-back route-back" href="06-select-route.html" aria-label="Back to route selection"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg></a>
     <main class="camera-body">
       <section class="instructions" aria-labelledby="camera-title">
-        <h1 id="camera-title">Camera Verification</h1>
+        <h1 id="camera-title">Camera verification</h1>
         <p class="site-name" id="site-name"></p>
-        <h2>Camera Checks</h2>
+        <h2>Camera checks</h2>
         <h2>Mount your camera</h2>
         <ul class="mounting">
           <li>Hang the camera over the rearview mirror.</li>
           <li>Plug the camera into the USB port or cigarette lighter.</li>
           <li>Confirm all three checks below turn green before you begin.</li>
         </ul>
-        <h2>Verification Checklist</h2>
+        <h2>Verification checklist</h2>
         <ul class="check-list" aria-live="polite">
           <li class="check" data-status="pending"><span class="check-icon" aria-hidden="true">&#9888;</span><span class="check-label">The camera can see the road.</span><span class="check-status">Pending</span></li>
           <li class="check" data-status="pending"><span class="check-icon" aria-hidden="true">&#9888;</span><span class="check-label">The driver's hands are visible.</span><span class="check-status">Pending</span></li>
           <li class="check" data-status="pending"><span class="check-icon" aria-hidden="true">&#9888;</span><span class="check-label">The driver's face is visible.</span><span class="check-status">Pending</span></li>
         </ul>
       </section>
-      <section class="feed-section" aria-label="Camera Feed">
+      <section class="feed-section" aria-label="Camera feed">
         <div class="mock-feed" role="img" aria-label="Mock combined camera video feed showing road and driver views. No real video is captured.">
-          <div class="feed-header"><span>Camera Feed</span><span>PROTOTYPE</span></div>
+          <div class="feed-header"><span>Camera feed</span><span>Prototype</span></div>
           <div class="feed-preview">
             <svg viewBox="0 0 720 300" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M280 250L235 65H125L80 250M180 235v-35m0-45v-30m0-30V75"></path>
@@ -102,7 +102,7 @@
       <button type="button" class="test-action-trigger" data-test-action="cancel" style="margin-right: auto">Cancel</button>
       <span class="camera-message" id="camera-error" role="alert" hidden></span>
       <span id="camera-gate">Camera checks are in progress.</span>
-      <button type="button" class="action primary" id="camera-next" disabled>Start Road Test</button>
+      <button type="button" class="action primary" id="camera-next" disabled>Start road test</button>
     </footer>
     <dialog class="camera-dialog" id="camera-warning" aria-labelledby="camera-warning-title" aria-describedby="camera-warning-message">
       <h2 id="camera-warning-title">Camera checks not passed</h2>

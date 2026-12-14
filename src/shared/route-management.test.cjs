@@ -39,12 +39,12 @@ test('requires at least one test type, including after deselecting the last one'
   const { form, navigations } = formHarness();
   const submit = { preventDefault() {} };
   form.saveRoute(submit);
-  assert.equal(form.state.typesError, 'At least one Test Type required.');
+  assert.equal(form.state.typesError, 'At least one test type required.');
   form.renderVals().typeOptions[0].change();
   assert.equal(form.state.typesError, '');
   form.renderVals().typeOptions[0].change();
   form.saveRoute(submit);
-  assert.equal(form.state.typesError, 'At least one Test Type required.');
+  assert.equal(form.state.typesError, 'At least one test type required.');
   assert.equal(navigations.length, 0);
 });
 

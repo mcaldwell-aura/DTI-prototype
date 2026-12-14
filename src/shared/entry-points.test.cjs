@@ -69,6 +69,49 @@ test('portal test detail switches between the pre-test check sections', () => {
   assert.equal(view.selectedCheckItems.length, context.window.DTIPreTestChecks.checklists[1].items.length);
 });
 
+test('test detail tables paginate independently only above ten rows', () => {
+  class Logic {
+    constructor() { this.state = {}; }
+    setState(patch) { this.state = { ...this.state, ...patch }; }
+  }
+  const html = read(join(root, 'portal', '11-test-detail.html'));
+  const script = html.match(/<script type="text\/x-dc"[^>]*>([\s\S]*?)<\/script>/)[1];
+  const context = vm.createContext({ DCLogic: Logic });
+  const Component = vm.runInContext('(function () {' + script + '; return Component; })()', context);
+  const page = new Component();
+  for (const count of [0, 1, 10]) {
+    const result = page.paginate(Array.from({ length: count }, (_, i) => i), 'errorsPage');
+    assert.equal(result.show, false);
+    assert.equal(result.rows.length, count);
+  }
+  const errors = Array.from({ length: 21 }, (_, i) => i);
+  const uploads = Array.from({ length: 11 }, (_, i) => i);
+  let first = page.paginate(errors, 'errorsPage');
+  assert.equal(first.show, true);
+  assert.equal(first.label, 'Page 1 of 3');
+  assert.equal(first.previousDisabled, true);
+  assert.equal(first.nextDisabled, false);
+  assert.deepEqual(Array.from(first.rows), [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
+  first.next();
+  let second = page.paginate(errors, 'errorsPage');
+  assert.equal(second.label, 'Page 2 of 3');
+  assert.deepEqual(Array.from(second.rows), [10, 11, 12, 13, 14, 15, 16, 17, 18, 19]);
+  assert.equal(page.paginate(uploads, 'uploadsPage').label, 'Page 1 of 2');
+  second.next();
+  let last = page.paginate(errors, 'errorsPage');
+  assert.deepEqual(Array.from(last.rows), [20]);
+  assert.equal(last.nextDisabled, true);
+  last.next();
+  assert.equal(page.paginate(errors, 'errorsPage').label, 'Page 3 of 3');
+  last.previous();
+  assert.equal(page.paginate(errors, 'errorsPage').label, 'Page 2 of 3');
+  assert.equal(page.paginate(errors.slice(0, 10), 'errorsPage').label, 'Page 1 of 1');
+  const uploadPage = page.paginate(uploads, 'uploadsPage');
+  uploadPage.next();
+  assert.deepEqual(Array.from(page.paginate(uploads, 'uploadsPage').rows), [10]);
+  assert.equal(page.paginate(errors, 'errorsPage').label, 'Page 2 of 3');
+});
+
 test('motion demo follows the shared header as it renders and resizes', () => {
   let observerCallback, resize, header = null, demo;
   const body = { appendChild(element) { demo = element; } };

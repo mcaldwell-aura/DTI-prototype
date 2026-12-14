@@ -21,7 +21,7 @@
   <section style="flex: 1; min-width: 0; box-sizing: border-box; display: flex; flex-direction: column; border: 1px solid var(--color-line); border-radius: 14px; background: var(--color-white); overflow: hidden">
     <div style="flex: 1; min-height: 0; display: grid; grid-template-columns: 400px minmax(0, 1fr); gap: 32px; padding: 32px 36px 20px">
       <section aria-labelledby="verify-title" style="display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-16); min-width: 0">
-        <h1 id="verify-title" style="margin: 0; font-size: 24px; line-height: 1.25; font-weight: 700">Verify Customer Information</h1>
+        <h1 id="verify-title" style="margin: 0; font-size: 24px; line-height: 1.25; font-weight: 700">Verify customer information</h1>
         <div role="img" aria-label="Customer image from MAX" style="width: 112px; height: 112px; margin-bottom: var(--space-12); border-radius: 10px; background: var(--color-off-white-alt); display: flex; align-items: center; justify-content: center; overflow: hidden">
           <img id="max-customer-image" alt="Customer image from MAX" style="display: none; width: 100%; height: 100%; object-fit: cover">
           <svg id="max-customer-placeholder" width="64" height="64" viewBox="0 0 64 64" aria-hidden="true">
@@ -62,9 +62,9 @@
       </section>
 
       <section aria-labelledby="photo-title" style="display: flex; flex-direction: column; align-items: stretch; gap: var(--space-16); min-width: 0">
-        <h2 id="photo-title" style="margin: 0; font-size: 24px; line-height: 1.25; font-weight: 700">Take Photo</h2>
+        <h2 id="photo-title" style="margin: 0; font-size: 24px; line-height: 1.25; font-weight: 700">Take photo</h2>
         <div style="{{photoCardStyle}}">
-          <div style="{{photoFrameStyle}}" role="group" aria-label="Customer Photo image field">
+          <div style="{{photoFrameStyle}}" role="group" aria-label="Customer photo image field">
             <sc-if value="{{noPhoto}}" hint-placeholder-val="{{ true }}">
               <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="var(--color-slate)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M4 8h3l2-3h6l2 3h3v11H4z"></path>
@@ -83,7 +83,7 @@
           </div>
           <div style="display: flex; flex-direction: column; gap: var(--space-8)">
             <div style="display: flex; align-items: center; gap: var(--space-10)">
-              <span style="font-size: 17px; font-weight: 700">Customer Photo</span>
+              <span style="font-size: 17px; font-weight: 700">Customer photo</span>
               <span style="font-size: 12px; font-weight: 700; color: var(--color-amber); background: var(--color-amber-light); padding: var(--space-4) var(--space-10); border-radius: 12px">Required</span>
             </div>
             <p style="margin: 0; font-size: 14px; line-height: 1.45; color: var(--color-slate-dark)">Take the photo with the tablet camera. The photo will be saved to this test as identity evidence.</p>
@@ -98,8 +98,8 @@
             </button>
             <sc-if value="{{photoMenuOpen}}" hint-placeholder-val="{{ false }}">
               <div role="menu" aria-label="Choose a photo source" style="position: absolute; z-index: 5; right: 0; bottom: calc(100% + 8px); width: 240px; padding: var(--space-6); border: 1px solid var(--color-line); border-radius: 12px; background: var(--color-white); box-shadow: 0 8px 24px rgba(20,24,29,0.18)">
-                <button type="button" role="menuitem" sc-camel-on-click="{{takePicture}}" style="width: 100%; min-height: 48px; padding: 0 var(--space-12); border: 0; border-radius: 8px; background: var(--color-white); color: var(--color-charcoal); text-align: left; font: 600 15px var(--font-sans); cursor: pointer">Take Picture</button>
-                <button type="button" role="menuitem" sc-camel-on-click="{{selectFromPhotos}}" style="width: 100%; min-height: 48px; padding: 0 var(--space-12); border: 0; border-radius: 8px; background: var(--color-white); color: var(--color-charcoal); text-align: left; font: 600 15px var(--font-sans); cursor: pointer">Select From Photos</button>
+                <button type="button" role="menuitem" sc-camel-on-click="{{takePicture}}" style="width: 100%; min-height: 48px; padding: 0 var(--space-12); border: 0; border-radius: 8px; background: var(--color-white); color: var(--color-charcoal); text-align: left; font: 600 15px var(--font-sans); cursor: pointer">Take picture</button>
+                <button type="button" role="menuitem" sc-camel-on-click="{{selectFromPhotos}}" style="width: 100%; min-height: 48px; padding: 0 var(--space-12); border: 0; border-radius: 8px; background: var(--color-white); color: var(--color-charcoal); text-align: left; font: 600 15px var(--font-sans); cursor: pointer">Select from photos</button>
               </div>
             </sc-if>
           </div>
@@ -181,7 +181,7 @@ class Component extends DCLogic {
       hasPhoto,
       noPhoto: !hasPhoto,
       photoMenuOpen: showPhotoMenu,
-      photoButtonText: hasPhoto ? 'Retake Photo' : 'Take Photo',
+      photoButtonText: hasPhoto ? 'Retake photo' : 'Take photo',
       verifyAcknowledgementStyle: 'width: 100%; box-sizing: border-box; display: flex; align-items: flex-start; gap: var(--space-14); margin-bottom: var(--space-12); padding: var(--space-14); border: 1px solid ' + (verified ? '#B9DCC9' : 'var(--color-line-dark)') + '; border-radius: 12px; background: ' + (verified ? 'var(--color-green-light)' : 'var(--color-white)') + ';',
       verifyCheckboxStyle: 'width: 44px; height: 44px; flex: 0 0 44px; display: flex; align-items: center; justify-content: center; border: 0; border-radius: 4px; padding: 0; background: transparent; cursor: pointer;',
       verifyCheckboxMarkStyle: 'width: 22px; height: 22px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; border: 2px solid ' + (verified ? 'var(--color-green)' : 'var(--color-line-dark)') + '; border-radius: 3px; background: ' + (verified ? 'var(--color-green)' : 'var(--color-white)') + '; color: var(--color-white);',

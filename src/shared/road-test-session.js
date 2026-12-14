@@ -12,7 +12,7 @@
     'When active emergency vehicles approach you, what side of the road must you yield to?'
   ];
   const rubric = [
-    { name: 'Severe - 10 Points Each', items: [
+    { name: 'Severe - 10 points each', items: [
       { id: 'full-stop', label: 'Fails to make full stop at sign/light', points: 10 },
       { id: 'yield', label: 'Fails to yield', points: 10 },
       { id: 'following', label: 'Following distance', points: 10 },
@@ -20,7 +20,7 @@
       { id: 'impeding', label: 'Impeding the flow of traffic', points: 10 },
       { id: 'speeding', label: 'Speeding (5-9) mph', points: 10 }
     ] },
-    { name: 'Moderate - 4 Points Each', items: [
+    { name: 'Moderate - 4 points each', items: [
       { id: 'seat-belt', label: 'Not wearing a seat belt', points: 4 },
       { id: 'signaling', label: 'Signaling', points: 4 },
       { id: 'brakes', label: 'Improper use of brakes', points: 4 },
@@ -30,7 +30,7 @@
       { id: 'curb-distance', label: 'Parking too far from the curb', points: 4 },
       { id: 'parking-space', label: 'Vehicle outside of parking space', points: 4 }
     ] },
-    { name: 'Minor - 2 Points Each', items: [
+    { name: 'Minor - 2 points each', items: [
       { id: 'operation', label: 'Operation of motor vehicle', points: 2 },
       { id: 'stop-position', label: 'Position after stopping', points: 2 },
       { id: 'waits', label: 'Waits too long', points: 2 },
@@ -43,6 +43,9 @@
   const elements = rubric.flatMap((group) => group.items);
   const stopFailureReason = 'Two failures to make a full stop at a sign/light';
   const manualFailureReasons = ['Major Violation', 'Dangerous Action', 'Vehicle Accident', 'Mechanical Failure'];
+  const failureReasonLabel = (reason) => reason.split(', ').map((part, index) =>
+    manualFailureReasons.includes(part) ? (index ? part.toLowerCase() : part.charAt(0) + part.slice(1).toLowerCase()) : part
+  ).join(', ');
   const middleName = (params.get('middleName') || (params.has('firstName') || params.has('lastName') ? '' : 'A')).trim();
   const examinerFirst = (params.get('examinerFirstName') || '').trim() || 'Morgan';
   const examinerLast = (params.get('examinerLastName') || '').trim() || 'Alvarez';
@@ -269,11 +272,11 @@
       return stops.length >= 2 ? stops[1] : null;
     };
     const rows = record.saved.map((error) => ({
-      ...error, kind: 'error', label: (error.source === 'safety' ? 'Basic Safety · ' : '') + error.label,
+      ...error, kind: 'error', label: (error.source === 'safety' ? 'Basic safety · ' : '') + error.label,
       addedInReview: addedInReview(record, error),
       locationLabel: error.location ? error.loc + ' (simulated GPS)' : 'GPS not captured', simulated: false
     })).concat(record.events.filter((event) => event.type === 'automatic-failure').map((event) => ({
-      ...event, recordedAt: event.savedAt, savedAt: failureTime(event), kind: 'failure', label: event.reason,
+      ...event, recordedAt: event.savedAt, savedAt: failureTime(event), kind: 'failure', label: failureReasonLabel(event.reason),
       locationLabel: event.location ? event.loc + ' (simulated GPS)' : 'GPS not captured', simulated: false
     }))).sort((a, b) => (a.savedAt ?? Infinity) - (b.savedAt ?? Infinity));
     const plottable = rows.map((entry) => ({
@@ -341,7 +344,7 @@
     }
   }
   window.DTIRoadTest = {
-    rubric, elements, safetyLabels, identity, examinerName, manualFailureReasons, stopFailureReason,
+    rubric, elements, safetyLabels, identity, examinerName, manualFailureReasons, failureReasonLabel, stopFailureReason,
     create, read, write, validate, addNote, makeLines, makeReviewLine, updateOriginalNote, assertReviewEditable, recordFailure, end, assertActive, isEarlyTermination, elapsed, timelineTime,
     calculateResult, prepareReview, reviewData, submit, discard,
     formatDate: (timestamp) => timestamp === null ? 'Not captured' : new Date(timestamp).toLocaleDateString('en-US', { month: '2-digit', day: '2-digit', year: 'numeric' }),
