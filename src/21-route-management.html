@@ -66,7 +66,7 @@
     <!-- TODO: Confirm this page layout and the route list columns with BAs. -->
     <!-- TODO: BA confirmed save-to-record flow; stories do not define how to leave without recording. -->
     <sc-if value="{{loadFailed}}">
-      <p class="route-error" role="alert">Unable to load saved routes or recordings. Try again before creating a route.</p>
+      <p class="route-error" role="alert">Unable to load or update saved routes and recordings. Try again before creating a route.</p>
       <button type="button" class="paused-resume" sc-camel-on-click="{{retryLoad}}">Try again</button>
     </sc-if>
     <sc-if value="{{hasRoutes}}">
@@ -171,26 +171,33 @@ class Component extends DCLogic {
   readRoutes() {
     const raw = window.sessionStorage.getItem('dtiCreatedRoutes:' + window.DTIRouteSession.context.siteId);
     const routes = raw === null ? [] : JSON.parse(raw);
-    if (!Array.isArray(routes) || routes.some((route) => !route || typeof route.name !== 'string' || !Array.isArray(route.testTypes) || route.testTypes.some((type) => typeof type !== 'string') || route.status !== 'Inactive')) {
+    if (!Array.isArray(routes) || routes.some((route) => !route || typeof route.name !== 'string' || !Array.isArray(route.testTypes) || route.testTypes.some((type) => typeof type !== 'string') || route.status !== 'Inactive' || (route.recorded !== undefined && typeof route.recorded !== 'boolean'))) {
       throw new Error('Invalid saved routes');
     }
     return routes;
   }
   loadRoutes() {
     try {
-      const savedRoutes = this.readRoutes();
-      this.sampleRoutes().concat(savedRoutes).forEach((route) => {
-        window.DTIRouteRecording.loadFor(route.name, route.testTypes.join(', '));
-      });
-      this.setState({ savedRoutes, loadFailed: false });
+      const withRecording = (route) => {
+        const recording = window.DTIRouteRecording.loadFor(route.name, route.testTypes.join(', '));
+        return { ...route, recorded: route.recorded === true || recording?.status === 'complete' };
+      };
+      const samples = this.sampleRoutes().map(withRecording);
+      const saved = this.readRoutes();
+      const savedRoutes = saved.map(withRecording);
+      if (savedRoutes.some((route, index) => route.recorded !== saved[index].recorded)) {
+        window.sessionStorage.setItem('dtiCreatedRoutes:' + window.DTIRouteSession.context.siteId, JSON.stringify(savedRoutes));
+      }
+      this.setState({ sampleRoutes: samples, savedRoutes, loadFailed: false });
     } catch (error) {
       this.setState({ loadFailed: true });
     }
   }
   sampleRoutes() {
     return window.DTIRouteSession.context.siteId === 'west-phoenix' ? [
-      { name: 'Primary, 51st and Indian School', testTypes: ['Non-commercial'], status: 'Active' },
-      { name: 'Secondary, 51st and Indian School', testTypes: ['Non-commercial'], status: 'Inactive' }
+      { name: 'Primary, 51st and Indian School', testTypes: ['Non-commercial'], status: 'Active', recorded: true },
+      { name: 'Secondary, 51st and Indian School', testTypes: ['Non-commercial'], status: 'Inactive', recorded: false },
+      { name: 'Practice route', testTypes: ['Non-commercial'], status: 'Inactive', recorded: true }
     ] : [];
   }
   recordUrl(route) {
@@ -231,7 +238,7 @@ class Component extends DCLogic {
       this.setState({ nameError, typesError, saveError: '' }, () => document.getElementById(nameError ? 'route-name' : 'route-types-toggle').focus());
       return;
     }
-    const route = { name, testTypes: selectedTypes, status: 'Inactive' };
+    const route = { name, testTypes: selectedTypes, status: 'Inactive', recorded: false };
     const next = savedRoutes.concat(route);
     try {
       window.sessionStorage.setItem('dtiCreatedRoutes:' + window.DTIRouteSession.context.siteId, JSON.stringify(next));
@@ -245,11 +252,11 @@ class Component extends DCLogic {
     const session = window.DTIRouteSession;
     const state = this.state || {};
     const selectedTypes = state.selectedTypes || [];
-    const routes = this.sampleRoutes().concat(state.savedRoutes || []).map((route) => {
+    const routes = (state.sampleRoutes || this.sampleRoutes()).concat(state.savedRoutes || []).map((route) => {
       return {
         ...route,
         testTypes: route.testTypes.join(', '),
-        canRecord: route.status === 'Inactive',
+        canRecord: route.status === 'Inactive' && !route.recorded,
         recordUrl: this.recordUrl(route)
       };
     });

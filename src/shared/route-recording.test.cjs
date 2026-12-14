@@ -140,6 +140,7 @@ test('saving a valid route opens recording only after storage succeeds', () => {
   const routes = JSON.parse(h.storage.get('dtiCreatedRoutes:site-a'));
   assert.equal(routes[0].name, 'Demo & Route');
   assert.equal(routes[0].status, 'Inactive');
+  assert.equal(routes[0].recorded, false);
   assert.equal(form.state.formOpen, false);
   const url = new URL(h.navigations[0], 'https://example.test/');
   assert.equal(url.pathname, '/22-record-route.html');
@@ -150,7 +151,7 @@ test('saving a valid route opens recording only after storage succeeds', () => {
   assert.equal(form.renderVals().routes[0].recordUrl, h.navigations[0]);
 });
 
-test('completed recordings remain inactive in review and the route list, including sample routes', () => {
+test('finished recordings become recorded only on return to the inactive route list', () => {
   for (const sample of [false, true]) {
     const h = screenHarness('?siteId=west-phoenix&location=West+Phoenix+MVD');
     const form = h.component('21-route-management.html');
@@ -166,12 +167,23 @@ test('completed recordings remain inactive in review and the route list, includi
     }
 
     h.loadRecordingModel();
+    const list = h.component('21-route-management.html');
+    list.loadRoutes();
+    let routes = list.renderVals().routes;
+    assert.equal(routes.find((route) => route.name === 'Primary, 51st and Indian School').canRecord, false);
+    assert.equal(routes.find((route) => route.name === 'Practice route').recorded, true);
+    assert.equal(routes.find((route) => route.name === 'Practice route').canRecord, false);
+    assert.equal(routes.find((route) => route.name === routeName).recorded, false);
+    assert.equal(routes.find((route) => route.name === routeName).canRecord, true);
+
     const recording = h.component('22-record-route.html');
     recording.gpsAvailable = true;
     recording.loadRecording();
     assert.equal(recording.renderVals().routeStatus, 'Inactive');
     recording.start();
     recording.advance();
+    list.loadRoutes();
+    assert.equal(list.renderVals().routes.find((route) => route.name === routeName).canRecord, true);
     recording.end();
     assert.equal(recording.renderVals().review, true);
     assert.equal(recording.renderVals().routeStatus, 'Inactive');
@@ -179,13 +191,35 @@ test('completed recordings remain inactive in review and the route list, includi
     recording.back();
     assert.match(h.navigations.at(-1), /^21-route-management\.html/);
 
-    const list = h.component('21-route-management.html');
     list.loadRoutes();
     assert.equal(list.renderVals().loadFailed, false);
-    const routes = list.renderVals().routes;
+    routes = list.renderVals().routes;
     assert.equal(routes.find((route) => route.name === routeName).status, 'Inactive');
-    assert.equal(routes.find((route) => route.name === routeName).canRecord, true);
+    assert.equal(routes.find((route) => route.name === routeName).recorded, true);
+    assert.equal(routes.find((route) => route.name === routeName).canRecord, false);
     assert.equal(routes.find((route) => route.name === 'Primary, 51st and Indian School').status, 'Active');
-    if (!sample) assert.equal(JSON.parse(h.storage.get('dtiCreatedRoutes:west-phoenix'))[0].status, 'Inactive');
+    if (!sample) {
+      const saved = JSON.parse(h.storage.get('dtiCreatedRoutes:west-phoenix'))[0];
+      assert.equal(saved.status, 'Inactive');
+      assert.equal(saved.recorded, true);
+    }
+    const reloaded = h.component('21-route-management.html');
+    reloaded.loadRoutes();
+    assert.equal(reloaded.renderVals().routes.find((route) => route.name === routeName).canRecord, false);
   }
+});
+
+test('legacy saved routes gain a recorded flag and storage errors are reported', () => {
+  const h = screenHarness();
+  h.storage.set('dtiCreatedRoutes:site-a', JSON.stringify([{ name: 'Legacy route', testTypes: ['Motorcycle'], status: 'Inactive' }]));
+  h.loadRecordingModel();
+  const list = h.component('21-route-management.html');
+  h.failWrites(true);
+  list.loadRoutes();
+  assert.equal(list.renderVals().loadFailed, true);
+  h.failWrites(false);
+  list.loadRoutes();
+  assert.equal(list.renderVals().loadFailed, false);
+  assert.equal(list.renderVals().routes[0].canRecord, true);
+  assert.equal(JSON.parse(h.storage.get('dtiCreatedRoutes:site-a'))[0].recorded, false);
 });
