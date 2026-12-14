@@ -52,6 +52,15 @@ test('portal test detail switches between the pre-test check sections', () => {
   const Component = vm.runInContext('(function () {' + script + '; return Component; })()', context);
   const page = new Component();
   let view = page.renderVals();
+  assert.equal(view.errorCount, 12);
+  assert.equal(view.errorsPage.show, true);
+  assert.equal(view.errorsPage.rows.length, 10);
+  view.errorsPage.next();
+  view = page.renderVals();
+  assert.equal(view.errorsPage.label, 'Page 2 of 2');
+  assert.equal(view.errorsPage.rows.length, 2);
+  view.errorsPage.previous();
+  view = page.renderVals();
   assert.equal(view.selectedChecksTabId, 'portal-checks-tab-vehicle');
   assert.equal(view.selectedCheckItems.length, 2);
   assert.equal(view.selectedCheckItems[0].value, 'True');
