@@ -179,11 +179,10 @@ class Component extends DCLogic {
   loadRoutes() {
     try {
       const savedRoutes = this.readRoutes();
-      const activeRecordings = this.sampleRoutes().concat(savedRoutes).filter((route) => {
-        const recording = window.DTIRouteRecording.loadFor(route.name, route.testTypes.join(', '));
-        return recording && recording.status === 'complete';
-      }).map((route) => route.name);
-      this.setState({ savedRoutes, activeRecordings, loadFailed: false });
+      this.sampleRoutes().concat(savedRoutes).forEach((route) => {
+        window.DTIRouteRecording.loadFor(route.name, route.testTypes.join(', '));
+      });
+      this.setState({ savedRoutes, loadFailed: false });
     } catch (error) {
       this.setState({ loadFailed: true });
     }
@@ -247,11 +246,10 @@ class Component extends DCLogic {
     const state = this.state || {};
     const selectedTypes = state.selectedTypes || [];
     const routes = this.sampleRoutes().concat(state.savedRoutes || []).map((route) => {
-      const status = (state.activeRecordings || []).includes(route.name) ? 'Active' : route.status;
       return {
-        ...route, status,
+        ...route,
         testTypes: route.testTypes.join(', '),
-        canRecord: status === 'Inactive',
+        canRecord: route.status === 'Inactive',
         recordUrl: this.recordUrl(route)
       };
     });

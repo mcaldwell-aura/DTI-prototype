@@ -43,7 +43,7 @@ test('recordings are scoped by location and route, and invalid saved data is rep
   assert.throws(() => missing.start(), /missing/);
 });
 
-test('completed recordings can be looked up for route status, including older multi-type recordings', () => {
+test('completed recordings can be looked up, including older multi-type recordings', () => {
   const storage = new Map();
   const original = harness('?routeName=Demo&routeTestTypes=Non-commercial%2C+Motorcycle', storage);
   const draft = original.save(original.start());
@@ -56,7 +56,7 @@ test('completed recordings can be looked up for route status, including older mu
   assert.throws(() => management.loadFor('Demo', 'Three-wheel motorcycle'), /Invalid saved route recording/);
 });
 
-function screenHarness() {
+function screenHarness(search = '?siteId=site-a&location=Demo+Site') {
   const storage = new Map();
   const navigations = [];
   let failWrites = false;
@@ -68,7 +68,7 @@ function screenHarness() {
     }
   }
   const window = {
-    location: { pathname: '/02-start-a-test.html', search: '?siteId=site-a&location=Demo+Site', hash: '#demo', assign: (url) => navigations.push(url) },
+    location: { pathname: '/02-start-a-test.html', search, hash: '#demo', assign: (url) => navigations.push(url) },
     sessionStorage: {
       getItem: (key) => storage.get(key) ?? null,
       setItem: (key, value) => {
@@ -87,14 +87,15 @@ function screenHarness() {
     }
   };
   const document = { getElementById: () => ({ focus() {} }) };
-  const context = vm.createContext({ window, document, URLSearchParams, DCLogic: Logic });
+  const context = vm.createContext({ window, document, URLSearchParams, DCLogic: Logic, setInterval: () => 1, clearInterval: () => {} });
   vm.runInContext(readFileSync(join(__dirname, 'route-session.js'), 'utf8'), context);
+  const loadRecordingModel = () => vm.runInContext(readFileSync(join(__dirname, 'route-recording.js'), 'utf8'), context);
   const component = (file) => {
     const html = readFileSync(join(__dirname, '..', file), 'utf8');
     const script = html.match(/<script type="text\/x-dc"[^>]*>([\s\S]*?)<\/script>/)[1];
     return new (vm.runInContext('(function () {' + script + '; return Component; })()', context))();
   };
-  return { component, storage, navigations, window, failWrites: (value) => { failWrites = value; } };
+  return { component, storage, navigations, window, loadRecordingModel, failWrites: (value) => { failWrites = value; } };
 }
 
 test('home heading changes with the demo role without changing examiner cards', () => {
@@ -147,4 +148,44 @@ test('saving a valid route opens recording only after storage succeeds', () => {
   assert.equal(url.searchParams.get('siteId'), 'site-a');
   assert.equal(url.searchParams.get('location'), 'Demo Site');
   assert.equal(form.renderVals().routes[0].recordUrl, h.navigations[0]);
+});
+
+test('completed recordings remain inactive in review and the route list, including sample routes', () => {
+  for (const sample of [false, true]) {
+    const h = screenHarness('?siteId=west-phoenix&location=West+Phoenix+MVD');
+    const form = h.component('21-route-management.html');
+    let routeName;
+    if (sample) {
+      routeName = 'Secondary, 51st and Indian School';
+      h.window.location.search = '?routeName=' + encodeURIComponent(routeName) + '&routeTestTypes=Non-commercial';
+    } else {
+      routeName = 'Demo route';
+      form.state = { name: routeName, selectedTypes: ['Non-commercial'], formOpen: true };
+      form.saveRoute({ preventDefault() {} });
+      h.window.location.search = new URL(h.navigations[0], 'https://example.test').search;
+    }
+
+    h.loadRecordingModel();
+    const recording = h.component('22-record-route.html');
+    recording.gpsAvailable = true;
+    recording.loadRecording();
+    assert.equal(recording.renderVals().routeStatus, 'Inactive');
+    recording.start();
+    recording.advance();
+    recording.end();
+    assert.equal(recording.renderVals().review, true);
+    assert.equal(recording.renderVals().routeStatus, 'Inactive');
+    assert.equal(h.window.DTIRouteRecording.load().status, 'complete');
+    recording.back();
+    assert.match(h.navigations.at(-1), /^21-route-management\.html/);
+
+    const list = h.component('21-route-management.html');
+    list.loadRoutes();
+    assert.equal(list.renderVals().loadFailed, false);
+    const routes = list.renderVals().routes;
+    assert.equal(routes.find((route) => route.name === routeName).status, 'Inactive');
+    assert.equal(routes.find((route) => route.name === routeName).canRecord, true);
+    assert.equal(routes.find((route) => route.name === 'Primary, 51st and Indian School').status, 'Active');
+    if (!sample) assert.equal(JSON.parse(h.storage.get('dtiCreatedRoutes:west-phoenix'))[0].status, 'Inactive');
+  }
 });

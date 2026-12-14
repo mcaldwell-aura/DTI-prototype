@@ -16,7 +16,6 @@
   .record-heading .record-eyebrow { margin: 0; }
   .record-details h1 { min-width: 0; margin: var(--space-8) 0 0; font-size: 24px; line-height: 1.2; overflow-wrap: anywhere; }
   .record-badge { display: inline-flex; flex-shrink: 0; align-items: center; min-height: 24px; padding: 0 var(--space-10); border: 1px solid var(--color-line-dark); border-radius: 12px; background: var(--color-line-dark); color: var(--color-charcoal); font-size: 12px; font-weight: 600; }
-  .record-badge.is-active { border-color: var(--color-green-light); background: var(--color-green-light); color: var(--color-green-dark); }
   .record-context { margin: var(--space-8) 0 var(--space-16); color: var(--color-slate); font-size: 15px; overflow-wrap: anywhere; }
   .record-route-context { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .record-stats { display: flex; gap: var(--space-24); margin: var(--space-16) 0; }
@@ -68,7 +67,7 @@
   <sc-if value="{{validRoute}}">
     <main class="record-body">
       <section class="record-details" aria-labelledby="record-title">
-        <div class="record-heading"><p class="record-eyebrow">{{title}}</p><span class="{{routeBadgeClass}}">{{routeStatus}}</span></div>
+        <div class="record-heading"><p class="record-eyebrow">{{title}}</p><span class="record-badge">{{routeStatus}}</span></div>
         <h1 id="record-title">{{routeName}}</h1>
         <p class="record-context record-route-context" title="{{siteName}} · {{testTypes}}">{{siteName}} &middot; {{testTypes}}</p>
         <sc-if value="{{showStatus}}"><div class="{{statusClass}}" role="status">{{statusLabel}}</div></sc-if>
@@ -99,7 +98,8 @@
             <sc-if value="{{showMarker}}"><circle sc-camel-cx="{{markerX}}" sc-camel-cy="{{markerY}}" r="12" fill="var(--color-indigo)" stroke="var(--color-white)" stroke-width="4"></circle></sc-if>
           </svg>
         </div>
-        <p class="record-caption">Demo only: GPS, map, and directions are simulated. Route approval is not part of this demo. The marker shows the last available location.</p>
+        <sc-if value="{{review}}"><p class="record-caption">Demo only: GPS, map, and directions are simulated. Route activation happens in the Management Portal.</p></sc-if>
+        <sc-if value="{{notReview}}"><p class="record-caption">Demo only: GPS, map, and directions are simulated. The marker shows the last available location.</p></sc-if>
       </section>
     </main>
     <footer class="record-footer">
@@ -267,7 +267,7 @@ class Component extends DCLogic {
     }));
     return {
       validRoute: model.validRoute, missingRoute: !model.validRoute, siteName: window.DTIRouteSession.context.siteName,
-      routeName: model.routeName, testTypes: model.testTypes, title: review ? 'Review recorded route' : 'Record route', routeStatus: review ? 'Active' : 'Inactive', routeBadgeClass: review ? 'record-badge is-active' : 'record-badge',
+      routeName: model.routeName, testTypes: model.testTypes, title: review ? 'Review recorded route' : 'Record route', routeStatus: 'Inactive',
       review, notReview: !review, showDemoControl: model.validRoute && !review && !state.loadError,
       signalLostAtEnd: review && record.signalLostAtEnd,
       demoGpsLabel: this.gpsAvailable === false ? 'Demo: restore GPS signal' : 'Demo: simulate GPS unavailable',
