@@ -34,6 +34,8 @@
   .record-footer { display: flex; min-height: 88px; box-sizing: border-box; align-items: center; gap: var(--space-12); padding: var(--space-16) var(--space-24); border-top: 1px solid var(--color-line); background: var(--color-white); }
   .record-button { display: inline-flex; min-height: 52px; box-sizing: border-box; align-items: center; justify-content: center; padding: 0 var(--space-20); border: 1px solid var(--color-line-dark); border-radius: 10px; background: var(--color-white); color: var(--color-charcoal); font: 700 15px var(--font-sans); text-decoration: none; cursor: pointer; }
   .record-button.primary { border-color: var(--color-indigo); background: var(--color-indigo); color: var(--color-white); }
+  .record-button.danger { border-color: var(--color-red); background: var(--color-red); color: var(--color-white); }
+  .record-button.danger:hover { border-color: var(--color-red-dark); background: var(--color-red-dark); }
   .record-button:disabled { border-color: var(--color-line); background: var(--color-line); color: var(--color-slate-dark); cursor: not-allowed; }
   .record-button:focus-visible, .record-demo:focus-visible { outline: 3px solid var(--color-indigo-light); outline-offset: var(--space-2); }
   .record-demo { min-height: 44px; padding: 0 var(--space-12); border: 1px dashed var(--color-gray-dark); border-radius: 16px; background: var(--color-off-white); color: var(--color-slate-dark); font: 600 12px var(--font-sans); cursor: pointer; }
@@ -46,6 +48,7 @@
   .record-dialog-overlay { position: absolute; z-index: 20; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(20,24,29,0.55); }
   .record-dialog { width: 560px; box-sizing: border-box; padding: var(--space-32); border-radius: 14px; background: var(--color-white); box-shadow: 0 12px 40px rgba(20,24,29,0.18); }
   .record-dialog h2 { margin: 0 0 var(--space-16); font-size: 24px; }
+  .record-dialog .record-alert { line-height: 1.5; }
   .record-dialog-actions { display: flex; justify-content: flex-end; gap: var(--space-12); margin-top: var(--space-20); }
 </style>
 </head>
@@ -58,7 +61,7 @@
     </button>
     <div style="font-weight: 700; font-size: 16px">DTI Examiner</div>
     <div style="height: 24px; width: 1px; background: var(--color-line)"></div>
-    <div style="font-size: 14px; color: var(--color-slate)">{{siteName}} [placeholder]</div>
+    <div style="font-size: 14px; color: var(--color-slate)">{{siteName}}</div>
     <div style="flex: 1"></div>
     <sc-if value="{{showDemoControl}}"><button type="button" class="record-demo" sc-camel-on-click="{{toggleGps}}">{{demoGpsLabel}}</button></sc-if>
     <div style="display: flex; align-items: center; gap: var(--space-8); height: 32px; padding: 0 var(--space-12); border-radius: 16px; background: var(--color-green-light); color: var(--color-green); font-size: 13px; font-weight: 600"><svg width="14" height="14" sc-camel-view-box="0 0 24 24" fill="none" stroke="var(--color-green)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"></path></svg>Connected to DTI</div>
@@ -103,13 +106,13 @@
       </section>
     </main>
     <footer class="record-footer">
-      <button type="button" class="record-button" sc-camel-on-click="{{back}}">Cancel</button>
+      <button type="button" class="record-button danger" sc-camel-on-click="{{cancelRecording}}">Cancel</button>
+      <button type="button" class="record-button" sc-camel-on-click="{{startOver}}">Start Over</button>
       <div style="flex: 1"></div>
       <sc-if value="{{showRetryLoad}}"><button type="button" class="record-button" sc-camel-on-click="{{retryLoad}}">Try again</button></sc-if>
       <sc-if value="{{showRetrySave}}"><button type="button" class="record-button primary" sc-camel-on-click="{{retrySave}}">Retry saving</button></sc-if>
       <sc-if value="{{showRetryGps}}"><button type="button" class="record-button" sc-camel-on-click="{{retryGps}}">Retry GPS</button></sc-if>
-      <sc-if value="{{showAdvance}}"><button type="button" class="record-demo" sc-camel-on-click="{{advance}}">Demo: advance route</button></sc-if>
-      <sc-if value="{{showStart}}"><button type="button" class="record-button primary" disabled="{{cannotStart}}" sc-camel-on-click="{{start}}">{{startLabel}}</button></sc-if>
+      <sc-if value="{{showStart}}"><button id="record-start" type="button" class="record-button primary" disabled="{{cannotStart}}" sc-camel-on-click="{{start}}">{{startLabel}}</button></sc-if>
       <sc-if value="{{showEnd}}"><button type="button" class="record-button primary" disabled="{{savePending}}" sc-camel-on-click="{{end}}">End recording</button></sc-if>
       <sc-if value="{{review}}"><button type="button" class="record-button primary" sc-camel-on-click="{{back}}">Save Route</button></sc-if>
     </footer>
@@ -127,6 +130,19 @@
       </section>
     </div>
   </sc-if>
+  <sc-if value="{{confirmDiscard}}">
+    <div class="record-dialog-overlay">
+      <section class="record-dialog" role="alertdialog" aria-modal="true" aria-labelledby="record-discard-title" aria-describedby="record-discard-message">
+        <h2 id="record-discard-title">{{discardTitle}}</h2>
+        <p id="record-discard-message">{{discardMessage}}</p>
+        <sc-if value="{{discardError}}"><p class="record-alert record-error" role="alert">{{discardError}}</p></sc-if>
+        <div class="record-dialog-actions">
+          <button id="record-keep-reviewing" type="button" class="record-button" sc-camel-on-click="{{stay}}">Keep Reviewing</button>
+          <button type="button" class="record-button {{discardButtonClass}}" sc-camel-on-click="{{discardRecording}}">{{discardLabel}}</button>
+        </div>
+      </section>
+    </div>
+  </sc-if>
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script="" data-props="{&quot;$preview&quot;:{&quot;width&quot;:1280,&quot;height&quot;:800}}">
@@ -136,7 +152,7 @@ class Component extends DCLogic {
     this.active = false;
     this.loadRecording();
     this.onKeyDown = (event) => {
-      if (!this.state.confirmBack) return;
+      if (!this.state.confirmBack && !this.state.confirmAction) return;
       if (event.key === 'Escape') { event.preventDefault(); this.stay(); }
       if (event.key === 'Tab') {
         const dialog = document.querySelector('.record-dialog');
@@ -157,7 +173,7 @@ class Component extends DCLogic {
     };
     this.onPageHide = () => { this.stopTimer(); this.active = false; };
     this.onPageShow = (event) => {
-      if (event.persisted) this.setState({ started: false, confirmBack: false });
+      if (event.persisted) this.setState({ started: false, confirmBack: false, confirmAction: '', discardError: '' });
     };
     window.addEventListener('beforeunload', this.onBeforeUnload);
     window.addEventListener('pagehide', this.onPageHide);
@@ -240,7 +256,32 @@ class Component extends DCLogic {
       this.setState({ confirmBack: true }, () => document.getElementById('record-stay').focus());
     } else this.leave();
   }
-  stay() { this.setState({ confirmBack: false }, () => { if (this.previousFocus && this.previousFocus.isConnected) this.previousFocus.focus(); }); }
+  openDiscard(action) {
+    this.previousFocus = document.activeElement;
+    this.setState({ confirmAction: action, discardError: '' }, () => document.getElementById('record-keep-reviewing').focus());
+  }
+  stay() { this.setState({ confirmBack: false, confirmAction: '', discardError: '' }, () => { if (this.previousFocus && this.previousFocus.isConnected) this.previousFocus.focus(); }); }
+  discardRecording() {
+    try {
+      window.DTIRouteRecording.discard();
+    } catch (error) {
+      this.setState({ discardError: 'Unable to discard the recording. Try again.' });
+      return;
+    }
+    const exit = this.state.confirmAction === 'cancel';
+    this.stopTimer();
+    this.active = false;
+    this.pending = null;
+    this.record = null;
+    if (exit) {
+      this.leave();
+    } else {
+      this.setState({ confirmAction: '', discardError: '', errorMessage: '', savePending: false, started: false, loaded: true, loadError: false }, () => {
+        const start = document.getElementById('record-start');
+        if (start && !start.disabled) start.focus();
+      });
+    }
+  }
   leave() {
     this.stopTimer();
     this.active = false;
@@ -278,7 +319,6 @@ class Component extends DCLogic {
       showRetryGps: !!state.gpsUnavailable && !review && !this.active, showStart: !review && !!state.loaded && !state.loadError && !state.savePending && !this.active,
       cannotStart: !!state.gpsUnavailable, startLabel: record ? 'Resume recording' : 'Start recording',
       showEnd: !!this.active && !review, savePending: !!state.savePending,
-      showAdvance: !!this.active && !state.gpsUnavailable && !state.savePending && points.length < model.maxPoints,
       showCurrent: !state.gpsUnavailable && !state.loadError, currentCoordinates: model.coordinates(current),
       pointCount: points.length, distance: model.distanceMiles(points).toFixed(2), pointDetails,
       mapPath, markerX: marker.x, markerY: marker.y, showMarker: points.length > 0 || !state.gpsUnavailable,
@@ -286,7 +326,13 @@ class Component extends DCLogic {
       mapLabel: points.length || !state.gpsUnavailable ? 'Illustrative demo map with ' + points.length + ' recorded points and the last simulated location.' : 'Illustrative demo map. GPS location is unavailable.',
       confirmBack: !!state.confirmBack,
       back: () => this.back(), stay: () => this.stay(), leave: () => this.leave(),
-      start: () => this.start(), advance: () => this.advance(), end: () => this.end(),
+      confirmDiscard: !!state.confirmAction, discardError: state.discardError || '',
+      discardTitle: state.confirmAction === 'cancel' ? 'Cancel Route Recording?' : 'Start Over?',
+      discardMessage: state.confirmAction === 'cancel' ? 'Are you sure you want to cancel? Your current recording will be discarded. You can record this route again later.' : "Starting over will discard your current recording. You'll need to record the route again from the beginning.",
+      discardLabel: state.confirmAction === 'cancel' ? 'Discard & Exit' : 'Start Over',
+      discardButtonClass: state.confirmAction === 'cancel' ? 'danger' : 'primary',
+      cancelRecording: () => this.openDiscard('cancel'), startOver: () => this.openDiscard('restart'), discardRecording: () => this.discardRecording(),
+      start: () => this.start(), end: () => this.end(),
       toggleGps: () => this.toggleGps(), retryGps: () => this.setState({ gpsUnavailable: !this.gpsAvailable }),
       retryLoad: () => this.loadRecording(), retrySave: () => this.retrySave()
     };

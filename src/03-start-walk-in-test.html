@@ -21,7 +21,7 @@
   .lookup-demo label { display: block; margin-bottom: var(--space-8); font-size: 13px; font-weight: 700; }
   .lookup-demo select { box-sizing: border-box; width: 100%; min-height: 44px; padding: 0 var(--space-8); border: 1px solid var(--color-line-dark); border-radius: 8px; background: var(--color-white); font: 13px var(--font-sans); }
   .lookup-help { margin: var(--space-12) 0 0; font-size: 13px; line-height: 1.5; color: var(--color-slate); }
-  .lookup-paused { display: flex; align-items: center; gap: var(--space-10); padding: var(--space-12); border: 1px solid var(--color-amber-border); border-radius: 10px; background: var(--color-amber-light); color: var(--color-amber-dark); font-size: 14px; font-weight: 700; line-height: 1.4; }
+  .lookup-paused { display: flex; align-items: center; gap: var(--space-10); padding: var(--space-12); border: 1px solid var(--color-amber-border); border-radius: 10px; background: var(--color-amber-light); color: var(--color-amber-dark); font-size: 14px; font-weight: 700; line-height: 1.5; }
   .lookup-paused svg { flex: 0 0 22px; }
   .lookup-no-record { margin: 0; padding: var(--space-12); border: 1px solid #EBB8B2; border-radius: 10px; background: #FCEDEB; color: var(--color-red); font-size: 14px; font-weight: 700; text-align: left; }
   .lookup-match { display: flex; align-items: center; gap: var(--space-8); margin: 0; padding: var(--space-12); border-radius: 10px; background: var(--color-green-light); color: var(--color-green); font-size: 14px; }
@@ -58,7 +58,7 @@
         <div style="font-weight: 700; font-size: 16px">DTI Examiner</div>
       </div>
       <div style="height: 24px; width: 1px; background: var(--color-line)"></div>
-      <div style="font-size: 14px; color: var(--color-slate)">West Phoenix MVD [placeholder] · Tue, Oct 20</div>
+      <div style="font-size: 14px; color: var(--color-slate)">{{siteName}} · Tue, Oct 20</div>
       <div style="flex: 1"></div>
       <div style="display: flex; align-items: center; gap: var(--space-8); height: 32px; padding: 0 var(--space-12); border-radius: 16px; background: var(--color-green-light); color: var(--color-green); font-size: 13px; font-weight: 600">
         <svg width="14" height="14" sc-camel-view-box="0 0 24 24" fill="none" stroke="var(--color-green)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"></path></svg>
@@ -104,7 +104,7 @@
   <section role="dialog" aria-modal="true" aria-label="Start new test" style="position: absolute; left: 100px; top: 56px; width: 1080px; height: 688px; box-sizing: border-box; background: var(--color-white); border-radius: 18px; box-shadow: 0 12px 40px rgba(20,24,29,0.3); display: flex; flex-direction: column; overflow: hidden">
     <div style="height: 72px; flex-shrink: 0; display: flex; align-items: center; gap: var(--space-12); padding: 0 var(--space-16) 0 var(--space-28); border-bottom: 1px solid var(--color-line)">
       <h1 style="margin: 0; font-size: 22px; font-weight: 700; flex: 1">Start new test</h1>
-      <a href="02-start-a-test.html" aria-label="Close" style="width: 44px; height: 44px; border-radius: 10px; border: 1px solid var(--color-line); display: flex; align-items: center; justify-content: center">
+      <a href="{{homeUrl}}" aria-label="Close" style="width: 44px; height: 44px; border-radius: 10px; border: 1px solid var(--color-line); display: flex; align-items: center; justify-content: center">
         <svg width="20" height="20" sc-camel-view-box="0 0 24 24" fill="none" stroke="var(--color-charcoal)" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>
       </a>
     </div>
@@ -192,7 +192,7 @@
 
     <div class="lookup-footer">
       <span style="flex: 1; align-self: center; font-size: 14px; color: var(--color-slate-dark)">{{summary}}</span>
-      <a href="02-start-a-test.html" style="height: 52px; padding: 0 var(--space-22); border-radius: 10px; border: 1px solid var(--color-line-dark); display: flex; align-items: center; color: var(--color-charcoal); font-weight: 600; font-size: 15px; text-decoration: none">Cancel</a>
+      <a href="{{homeUrl}}" style="height: 52px; padding: 0 var(--space-22); border-radius: 10px; border: 1px solid var(--color-line-dark); display: flex; align-items: center; color: var(--color-charcoal); font-weight: 600; font-size: 15px; text-decoration: none">Cancel</a>
       <div class="lookup-final-action">
         <sc-if value="{{showCreate}}" hint-placeholder-val="{{ true }}">
           <button type="button" id="create-test" class="lookup-button lookup-create" disabled="{{createDisabled}}" sc-camel-on-click="{{createTest}}">Create test and check in
@@ -273,6 +273,8 @@ class Component extends DCLogic {
       if (event.currentTarget.value !== value) event.currentTarget.value = value;
     };
     return {
+      siteName: window.DTIRouteSession.context.siteName,
+      homeUrl: window.DTIRouteSession.siteUrl('02-start-a-test.html'),
       type,
       isDl: method === 'dl', isSsn: method === 'ssn',
       showNoRecord: !!st.showNoRecord, showTypeError: !!st.showTypeError,

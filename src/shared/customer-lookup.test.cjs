@@ -59,6 +59,16 @@ test('returning from customer verification prefills the lookup fields', () => {
   assert.equal(h.navigations.length, 0);
 });
 
+test('lookup displays the selected site and returns to the same site', () => {
+  const view = harness('?siteId=tucson&location=Tucson&testId=demo').component.renderVals();
+  assert.equal(view.siteName, 'Tucson');
+  const home = new URL(view.homeUrl, 'http://localhost');
+  assert.equal(home.pathname, '/02-start-a-test.html');
+  assert.equal(home.searchParams.get('siteId'), 'tucson');
+  assert.equal(home.searchParams.get('location'), 'Tucson');
+  assert.equal(home.searchParams.has('testId'), false);
+});
+
 test('eligible lookup finds the customer without navigating until Create test is selected', () => {
   const h = harness('?testId=demo-test&siteId=east-demo&appointmentDate=2026-11-16&cameraConnected=false');
   const c = h.component;

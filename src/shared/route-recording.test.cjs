@@ -10,7 +10,8 @@ function harness(search, storage = new Map(), siteId = 'site-a') {
     DTIRouteSession: { context: { siteId } },
     sessionStorage: {
       getItem: (key) => storage.get(key) ?? null,
-      setItem: (key, value) => storage.set(key, value)
+      setItem: (key, value) => storage.set(key, value),
+      removeItem: (key) => storage.delete(key)
     }
   };
   vm.runInNewContext(readFileSync(join(__dirname, 'route-recording.js'), 'utf8'), { window, URLSearchParams, Date });
@@ -74,6 +75,10 @@ function screenHarness(search = '?siteId=site-a&location=Demo+Site') {
       setItem: (key, value) => {
         if (failWrites) throw new Error('Storage unavailable');
         storage.set(key, value);
+      },
+      removeItem: (key) => {
+        if (failWrites) throw new Error('Storage unavailable');
+        storage.delete(key);
       }
     }
   };
@@ -222,4 +227,71 @@ test('legacy saved routes gain a recorded flag and storage errors are reported',
   assert.equal(list.renderVals().loadFailed, false);
   assert.equal(list.renderVals().routes[0].canRecord, true);
   assert.equal(JSON.parse(h.storage.get('dtiCreatedRoutes:site-a'))[0].recorded, false);
+});
+
+test('cancel discards recording, retains route details and permits recording again', () => {
+  const h = screenHarness('?siteId=site-a&routeName=Demo&routeTestTypes=Motorcycle');
+  const routesKey = 'dtiCreatedRoutes:site-a';
+  h.storage.set(routesKey, JSON.stringify([
+    { name: 'Demo', testTypes: ['Motorcycle'], status: 'Inactive', recorded: true },
+    { name: 'Other', testTypes: ['Motorcycle'], status: 'Inactive', recorded: true }
+  ]));
+  h.loadRecordingModel();
+  const screen = h.component('22-record-route.html');
+  screen.gpsAvailable = true;
+  screen.loadRecording();
+  screen.start();
+  screen.end();
+  screen.openDiscard('cancel');
+  assert.equal(screen.renderVals().discardTitle, 'Cancel Route Recording?');
+  screen.stay();
+  assert.equal(screen.renderVals().review, true);
+  assert.equal(h.window.DTIRouteRecording.load().status, 'complete');
+  screen.openDiscard('cancel');
+  screen.discardRecording();
+  assert.equal(h.window.DTIRouteRecording.load(), null);
+  const routes = JSON.parse(h.storage.get(routesKey));
+  assert.deepEqual(routes[0], { name: 'Demo', testTypes: ['Motorcycle'], status: 'Inactive', recorded: false });
+  assert.equal(routes[1].recorded, true);
+  assert.match(h.navigations.at(-1), /^21-route-management\.html/);
+  const list = h.component('21-route-management.html');
+  list.loadRoutes();
+  assert.equal(list.renderVals().routes.find((route) => route.name === 'Demo').canRecord, true);
+});
+
+test('start over discards points and returns to a fresh recording, including during tracking', () => {
+  const h = screenHarness('?siteId=site-a&routeName=Demo&routeTestTypes=Motorcycle');
+  h.loadRecordingModel();
+  const screen = h.component('22-record-route.html');
+  screen.gpsAvailable = true;
+  screen.loadRecording();
+  screen.start();
+  screen.advance();
+  screen.openDiscard('restart');
+  assert.equal(screen.renderVals().discardTitle, 'Start Over?');
+  screen.discardRecording();
+  assert.equal(h.window.DTIRouteRecording.load(), null);
+  assert.equal(screen.active, false);
+  assert.equal(screen.renderVals().pointCount, 0);
+  assert.equal(screen.renderVals().startLabel, 'Start recording');
+  assert.equal(h.navigations.length, 0);
+  screen.start();
+  assert.equal(screen.renderVals().pointCount, 1);
+});
+
+test('discard failures keep the user and recording in place with an error', () => {
+  const h = screenHarness('?siteId=site-a&routeName=Demo&routeTestTypes=Motorcycle');
+  h.loadRecordingModel();
+  const screen = h.component('22-record-route.html');
+  screen.gpsAvailable = true;
+  screen.loadRecording();
+  screen.start();
+  screen.end();
+  screen.openDiscard('cancel');
+  h.failWrites(true);
+  screen.discardRecording();
+  assert.match(screen.renderVals().discardError, /Unable to discard/);
+  assert.equal(screen.renderVals().review, true);
+  assert.equal(h.window.DTIRouteRecording.load().status, 'complete');
+  assert.equal(h.navigations.length, 0);
 });

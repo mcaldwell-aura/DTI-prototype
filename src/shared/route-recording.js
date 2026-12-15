@@ -40,6 +40,23 @@
     window.sessionStorage.setItem(keyFor(routeName), JSON.stringify(record));
     return record;
   }
+  function discard() {
+    if (!validRoute) throw new Error('Route details are missing');
+    const routesKey = 'dtiCreatedRoutes:' + session.context.siteId;
+    const raw = window.sessionStorage.getItem(routesKey);
+    if (raw !== null) {
+      const routes = JSON.parse(raw);
+      if (!Array.isArray(routes) || routes.some((route) => !route || typeof route.name !== 'string')) {
+        throw new Error('Invalid saved routes');
+      }
+      const route = routes.find((entry) => entry.name === routeName);
+      if (route && route.recorded === true) {
+        route.recorded = false;
+        window.sessionStorage.setItem(routesKey, JSON.stringify(routes));
+      }
+    }
+    window.sessionStorage.removeItem(keyFor(routeName));
+  }
   const capturedPoint = (index) => ({ ...demoPath[index], at: Date.now(), simulated: true });
   function start() {
     if (!validRoute) throw new Error('Route details are missing');
@@ -70,7 +87,7 @@
   });
   const coordinates = (point) => point.latitude.toFixed(4) + ', ' + point.longitude.toFixed(4);
   window.DTIRouteRecording = {
-    routeName, testTypes, validRoute, load, loadFor, save, start, next, finish, distanceMiles, plot, coordinates,
+    routeName, testTypes, validRoute, load, loadFor, save, discard, start, next, finish, distanceMiles, plot, coordinates,
     initialPoint: demoPath[0], maxPoints: demoPath.length
   };
 })();

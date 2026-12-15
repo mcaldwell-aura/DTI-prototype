@@ -68,6 +68,7 @@
 body { margin: 0; }
 a { color: var(--color-indigo); }
 a:hover { color: var(--color-indigo-dark); }
+dialog, [role="dialog"][aria-modal="true"], [role="alertdialog"][aria-modal="true"] { line-height: 1.5; }
 
 .pre-road-back {
   display: flex;

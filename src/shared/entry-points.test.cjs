@@ -25,6 +25,32 @@ test('entry points list their own screens and their targets exist', () => {
   }
 });
 
+test('location selection carries the city and its site into the start screen', () => {
+  const html = read(join(root, '01c-select-location.html'));
+  const options = Array.from(html.matchAll(/<option value="([^"]+)" data-site-id="([^"]+)">/g));
+  const form = { addEventListener(type, handler) { if (type === 'submit') this.submit = handler; } };
+  const city = { selectedOptions: [] };
+  const site = { value: '' };
+  const screen = { style: {} };
+  const elements = { 'location-screen': screen, 'location-form': form, location: city, 'site-id': site };
+  const document = { getElementById: (id) => elements[id], documentElement: { style: { setProperty() {} } } };
+  const window = { innerWidth: 1280, innerHeight: 800, addEventListener() {} };
+  const script = html.match(/<script>\s*([\s\S]*?)<\/script>/)[1];
+  vm.runInNewContext(script, { window, document });
+  for (const [name, expectedSite, hasRoutes] of [['Phoenix', 'west-phoenix', true], ['Tucson', 'tucson', false]]) {
+    const option = options.find((entry) => entry[1] === name);
+    assert.ok(option, `Missing ${name}`);
+    city.selectedOptions = [{ dataset: { siteId: option[2] } }];
+    form.submit();
+    assert.equal(site.value, expectedSite);
+    const query = new URLSearchParams({ location: name, siteId: site.value });
+    const sessionWindow = { location: { search: '?' + query } };
+    vm.runInNewContext(read(join(root, 'shared', 'route-session.js')), { window: sessionWindow, URLSearchParams });
+    assert.equal(sessionWindow.DTIRouteSession.context.siteName, name);
+    assert.equal(sessionWindow.DTIRouteSession.eligibleRoutes.length > 0, hasRoutes);
+  }
+});
+
 test('portal pages resolve local assets and do not link to tablet screens', () => {
   const directory = join(root, 'portal');
   for (const name of readdirSync(directory).filter((file) => file.endsWith('.html') && file !== 'index.html')) {
