@@ -103,7 +103,7 @@
       </section>
     </main>
     <footer class="record-footer">
-      <button type="button" class="record-button" sc-camel-on-click="{{back}}">Back</button>
+      <button type="button" class="record-button" sc-camel-on-click="{{back}}">Cancel</button>
       <div style="flex: 1"></div>
       <sc-if value="{{showRetryLoad}}"><button type="button" class="record-button" sc-camel-on-click="{{retryLoad}}">Try again</button></sc-if>
       <sc-if value="{{showRetrySave}}"><button type="button" class="record-button primary" sc-camel-on-click="{{retrySave}}">Retry saving</button></sc-if>
@@ -118,11 +118,11 @@
   <sc-if value="{{confirmBack}}">
     <div class="record-dialog-overlay">
       <section class="record-dialog" role="alertdialog" aria-modal="true" aria-labelledby="record-leave-title" aria-describedby="record-leave-message">
-        <h2 id="record-leave-title">Leave recording?</h2>
-        <p id="record-leave-message">Recording will stop. Saved points will remain as a draft. Any point that could not be saved will be lost.</p>
+        <h2 id="record-leave-title">Cancel recording?</h2>
+        <p id="record-leave-message">Recording will stop. Any point that could not be saved will be lost.</p>
         <div class="record-dialog-actions">
           <button id="record-stay" type="button" class="record-button" sc-camel-on-click="{{stay}}">Stay</button>
-          <button type="button" class="record-button primary" sc-camel-on-click="{{leave}}">Leave recording</button>
+          <button type="button" class="record-button primary" sc-camel-on-click="{{leave}}">Cancel recording</button>
         </div>
       </section>
     </div>
