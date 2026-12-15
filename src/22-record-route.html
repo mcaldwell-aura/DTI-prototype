@@ -111,7 +111,7 @@
       <sc-if value="{{showAdvance}}"><button type="button" class="record-demo" sc-camel-on-click="{{advance}}">Demo: advance route</button></sc-if>
       <sc-if value="{{showStart}}"><button type="button" class="record-button primary" disabled="{{cannotStart}}" sc-camel-on-click="{{start}}">{{startLabel}}</button></sc-if>
       <sc-if value="{{showEnd}}"><button type="button" class="record-button primary" disabled="{{savePending}}" sc-camel-on-click="{{end}}">End recording</button></sc-if>
-      <sc-if value="{{review}}"><button type="button" class="record-button primary" sc-camel-on-click="{{back}}">Return to route management</button></sc-if>
+      <sc-if value="{{review}}"><button type="button" class="record-button primary" sc-camel-on-click="{{back}}">Save Route</button></sc-if>
     </footer>
   </sc-if>
   <sc-if value="{{missingRoute}}"><main class="on-hold-main"><p role="alert">Route details are missing. Return to route management and select a route.</p></main></sc-if>
