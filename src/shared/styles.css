@@ -164,6 +164,17 @@ dialog, [role="dialog"][aria-modal="true"], [role="alertdialog"][aria-modal="tru
 .paused-resume:hover { background: var(--color-indigo-dark); }
 .paused-resume:focus-visible { outline: 3px solid var(--color-indigo-light); outline-offset: var(--space-2); }
 .paused-error { color: var(--color-red); font-size: 15px; }
+.paused-toolbar { display: flex; align-items: center; justify-content: space-between; gap: var(--space-16); }
+.paused-filter { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-8); }
+.paused-filter select { box-sizing: border-box; min-width: calc(45px / var(--fit-scale, 1)); min-height: calc(45px / var(--fit-scale, 1)); padding: 0 var(--space-12); border: 1px solid var(--color-line-dark); border-radius: 8px; background: var(--color-white); font: 600 15px var(--font-sans); color: var(--color-charcoal); }
+.paused-filter option { font-size: calc(15px * var(--fit-scale, 1)); }
+.paused-count { margin: 0; color: var(--color-slate); font-size: 15px; }
+.paused-sort { display: inline-flex; align-items: center; gap: var(--space-6); min-width: calc(45px / var(--fit-scale, 1)); min-height: calc(45px / var(--fit-scale, 1)); padding: 0; border: 0; background: transparent; color: inherit; font: inherit; letter-spacing: inherit; cursor: pointer; white-space: nowrap; }
+.paused-empty { padding: var(--space-20); text-align: center; }
+.paused-pagination { display: flex; align-items: center; justify-content: center; gap: var(--space-12); padding: var(--space-12) 0; font-size: 15px; }
+.paused-secondary { min-width: calc(90px / var(--fit-scale, 1)); min-height: calc(45px / var(--fit-scale, 1)); padding: 0 var(--space-12); border: 1px solid var(--color-line-dark); border-radius: 10px; background: var(--color-white); color: var(--color-charcoal); font: 600 15px var(--font-sans); cursor: pointer; }
+.paused-secondary:disabled { color: var(--color-slate); background: var(--color-surface); cursor: not-allowed; }
+.paused-filter select:focus-visible, .paused-sort:focus-visible, .paused-secondary:focus-visible { outline: 3px solid var(--color-indigo); outline-offset: var(--space-2); }
 
 /* Shared tablet test header. */
 [data-test-header] { flex: 0 0 72px; min-width: 0; }

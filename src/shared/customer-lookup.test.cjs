@@ -431,6 +431,15 @@ test('paused list includes only tests created and paused today at the current lo
   assert.equal(h.lookup.formatTimestamp(today.getTime()), '11/16/2026 03:30:45 PM');
 });
 
+function findResumable(screen) {
+  let view = screen.renderVals();
+  while (!view.tests.some((row) => row.resumable) && !view.nextDisabled) {
+    view.nextPage();
+    view = screen.renderVals();
+  }
+  return view.tests.find((row) => row.resumable);
+}
+
 test('paused list resumes the saved instance and restores pre-road fields', () => {
   const start = harness('?siteId=east-demo');
   fill(start.component);
@@ -446,10 +455,9 @@ test('paused list resumes the saved instance and restores pre-road fields', () =
   assert.match(verify.navigations.pop(), /^02-start-a-test\.html\?paused=examiner&siteId=east-demo$/);
   const list = harness('?siteId=east-demo', start.storage);
   const screen = list.load('02a-on-hold.html');
-  const view = screen.renderVals();
-  assert.equal(view.tests.filter((test) => test.resumable).length, 1);
-  assert.equal(view.tests[0].customer, 'Jordan Avery Reyes');
-  view.tests[0].resume();
+  const saved = findResumable(screen);
+  assert.equal(saved.customer, 'Jordan Avery Reyes');
+  saved.resume();
   assert.equal(list.navigations.pop(), '04-verify-customer.html?' + query);
   const resumed = harness('?' + query, start.storage);
   const record = JSON.parse(resumed.storage.get(resumed.window.DTIRouteSession.statusKey));
@@ -474,7 +482,7 @@ test('paused list reports load errors and refuses stale resume actions', () => {
   verify.load('04-verify-customer.html').renderVals();
   verify.window.DTITestActions.pauseTest('Break');
   const screen = h.load('02a-on-hold.html');
-  const row = screen.renderVals().tests[0];
+  const row = findResumable(screen);
   h.storage.delete('dtiTestInstance:' + row.testId);
   row.resume();
   assert.equal(h.navigations.length, 0);
@@ -492,22 +500,89 @@ test('a failed resume remains available to retry', () => {
   verify.window.DTITestActions.pauseTest('Break');
   const screen = h.load('02a-on-hold.html');
   h.failWritesFor(verify.window.DTIRouteSession.statusKey);
-  screen.renderVals().tests[0].resume();
+  findResumable(screen).resume();
   assert.equal(h.navigations.length, 0);
   assert.match(screen.renderVals().errorMessage, /Unable to resume/);
   assert.equal(h.lookup.listPaused('west-phoenix').length, 1);
   h.failWritesFor(null);
-  screen.renderVals().tests[0].resume();
+  findResumable(screen).resume();
   assert.match(h.navigations.pop(), /^04-verify-customer\.html\?/);
   assert.equal(h.lookup.listPaused('west-phoenix').length, 0);
 });
 
 test('paused list displays sample rows without saving or offering to resume them', () => {
   const h = harness();
-  const view = h.load('02a-on-hold.html').renderVals();
+  const screen = h.load('02a-on-hold.html');
+  const view = screen.renderVals();
   assert.equal(view.showTests, true);
-  assert.equal(view.tests.length, 2);
-  assert.ok(view.tests.every((row) => row.isSample && !row.resumable && !row.resume));
-  assert.ok(view.tests.every((row) => /^Sample - DEMO-/.test(row.detail)));
+  assert.equal(view.tests.length, 10);
+  assert.equal(view.showPagination, true);
+  assert.equal(view.pageLabel, 'Page 1 of 2');
+  view.nextPage();
+  const rows = [...view.tests, ...screen.renderVals().tests];
+  assert.equal(rows.length, 11);
+  assert.ok(rows.every((row) => row.isSample && !row.resumable && !row.resume));
+  assert.ok(rows.every((row) => /^Sample - DEMO-/.test(row.detail)));
   assert.equal(h.storage.size, 0);
+});
+
+test('paused list sorts underlying timestamps and keeps the direction when filtering or clearing', () => {
+  const screen = harness().load('02a-on-hold.html');
+  screen.tests = [
+    { customer: 'Noon', testLabel: 'Commercial', createdAt: new Date(2026, 10, 16, 12, 0).getTime() },
+    { customer: 'Morning', testLabel: 'Commercial', createdAt: new Date(2026, 10, 16, 8, 55).getTime() },
+    { customer: 'Midnight', testLabel: 'Other', createdAt: new Date(2026, 10, 16, 0, 10).getTime() },
+    { customer: 'Later', testLabel: 'Commercial', createdAt: new Date(2026, 10, 16, 9, 30).getTime() }
+  ];
+  screen.sampleTests = [];
+  let view = screen.renderVals();
+  assert.deepEqual(Array.from(view.tests, (row) => row.customer), ['Midnight', 'Morning', 'Later', 'Noon']);
+  assert.deepEqual(Array.from(view.testTypes, (type) => type.label), ['Commercial', 'Other']);
+  assert.equal(view.sortDirection, 'ascending');
+  view.toggleSort();
+  change(screen, 'changeFilter', 'Commercial');
+  view = screen.renderVals();
+  assert.deepEqual(Array.from(view.tests, (row) => row.customer), ['Noon', 'Later', 'Morning']);
+  assert.equal(view.sortDirection, 'descending');
+  assert.equal(view.resultMessage, 'Showing 3 of 4 paused tests');
+  change(screen, 'changeFilter', 'Missing');
+  view = screen.renderVals();
+  assert.equal(view.showEmpty, true);
+  assert.equal(view.resultMessage, 'Showing 0 of 4 paused tests');
+  view.clearFilter();
+  view = screen.renderVals();
+  assert.equal(view.filter, '');
+  assert.equal(view.showEmpty, false);
+  assert.equal(view.tests[0].customer, 'Noon');
+});
+
+test('paused list paginates filtered results and resets or clamps the page', () => {
+  const screen = harness().load('02a-on-hold.html');
+  screen.tests = Array.from({ length: 23 }, (_, i) => ({
+    customer: String(i), testLabel: i < 12 ? 'Commercial' : 'Other', createdAt: i
+  }));
+  screen.sampleTests = [];
+  let view = screen.renderVals();
+  assert.equal(view.tests.length, 10);
+  assert.equal(view.pageLabel, 'Page 1 of 3');
+  assert.equal(view.resultMessage, 'Showing 10 of 23 paused tests');
+  assert.equal(view.previousDisabled, true);
+  view.nextPage();
+  view = screen.renderVals();
+  assert.equal(view.tests[0].customer, '10');
+  view.nextPage();
+  view = screen.renderVals();
+  assert.equal(view.tests.length, 3);
+  assert.equal(view.nextDisabled, true);
+  assert.equal(view.resultMessage, 'Showing 3 of 23 paused tests');
+  change(screen, 'changeFilter', 'Commercial');
+  view = screen.renderVals();
+  assert.equal(view.pageLabel, 'Page 1 of 2');
+  view.nextPage();
+  assert.equal(screen.renderVals().tests.length, 2);
+  screen.tests = screen.tests.slice(0, 5);
+  view = screen.renderVals();
+  assert.equal(view.showPagination, false);
+  assert.equal(view.pageLabel, 'Page 1 of 1');
+  assert.equal(view.tests.length, 5);
 });

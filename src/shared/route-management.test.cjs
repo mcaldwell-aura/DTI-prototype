@@ -63,3 +63,34 @@ test('multiple test types can be selected, deselected, and saved', () => {
   const url = new URL(navigations[0], 'https://example.test');
   assert.equal(url.searchParams.get('routeTestTypes'), 'Non-commercial, Three-wheel motorcycle');
 });
+
+test('route list preserves route data and order', () => {
+  const { form } = formHarness();
+  form.setState({ sampleRoutes: [
+    { name: 'West loop', testTypes: ['Non-commercial', 'Motorcycle'], status: 'Active', recorded: true },
+    { name: 'East loop', testTypes: ['Motorcycle'], status: 'Inactive', recorded: false },
+    { name: 'West practice', testTypes: ['Non-commercial'], status: 'Inactive', recorded: false }
+  ] });
+  const view = form.renderVals();
+  assert.deepEqual(Array.from(view.routes, (route) => route.name), ['West loop', 'East loop', 'West practice']);
+  assert.equal(view.routes[0].testTypes, 'Non-commercial, Motorcycle');
+});
+
+test('route results paginate and clamp the page when the list shrinks', () => {
+  const { form } = formHarness();
+  form.setState({ sampleRoutes: Array.from({ length: 12 }, (_, i) => ({
+    name: 'Route ' + i, testTypes: ['Non-commercial'], status: 'Inactive', recorded: false
+  })) });
+  let view = form.renderVals();
+  assert.equal(view.showPagination, true);
+  assert.equal(view.pageLabel, 'Page 1 of 2');
+  view.nextPage();
+  view = form.renderVals();
+  assert.equal(view.pageLabel, 'Page 2 of 2');
+  assert.equal(view.routes.length, 2);
+  form.setState({ sampleRoutes: form.state.sampleRoutes.slice(0, 3) });
+  view = form.renderVals();
+  assert.deepEqual(Array.from(view.routes, (route) => route.name), ['Route 0', 'Route 1', 'Route 2']);
+  assert.equal(view.showPagination, false);
+  assert.equal(view.pageLabel, 'Page 1 of 1');
+});

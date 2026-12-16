@@ -36,13 +36,21 @@
       </a>
       <div>
         <h1 id="on-hold-title">Today's paused tests</h1>
-        <p>Prototype: saved tests and display-only sample rows.</p>
       </div>
     </div>
     <sc-if value="{{showError}}"><p class="paused-error" role="alert">{{errorMessage}}</p></sc-if>
     <sc-if value="{{showTests}}">
-      <sc-raw-table class="on-hold-table" aria-labelledby="on-hold-title">
-        <sc-raw-thead><sc-raw-tr><sc-raw-th scope="col">Customer</sc-raw-th><sc-raw-th scope="col">Test</sc-raw-th><sc-raw-th scope="col">Started at</sc-raw-th><sc-raw-th scope="col">Paused at</sc-raw-th><sc-raw-th scope="col">Action</sc-raw-th></sc-raw-tr></sc-raw-thead>
+      <div class="paused-toolbar">
+        <p class="paused-count" aria-live="polite" aria-atomic="true">{{resultMessage}}</p>
+        <div class="paused-filter">
+          <select id="paused-test-type" aria-label="Test type" value="{{filter}}" sc-camel-on-change="{{changeFilter}}">
+            <option value="" selected="{{allTypesSelected}}">All test types</option>
+            <sc-for list="{{testTypes}}" as="type"><option value="{{type.label}}" label="{{type.label}}" aria-label="{{type.label}}" selected="{{type.selected}}">{{type.label}}</option></sc-for>
+          </select>
+        </div>
+      </div>
+      <sc-raw-table id="paused-tests-table" class="on-hold-table" aria-labelledby="on-hold-title">
+        <sc-raw-thead><sc-raw-tr><sc-raw-th scope="col">Customer</sc-raw-th><sc-raw-th scope="col">Test</sc-raw-th><sc-raw-th scope="col" aria-sort="{{sortDirection}}"><button type="button" class="paused-sort" sc-camel-on-click="{{toggleSort}}">Started at <span aria-hidden="true">{{sortArrow}}</span></button></sc-raw-th><sc-raw-th scope="col">Paused at</sc-raw-th><sc-raw-th scope="col">Action</sc-raw-th></sc-raw-tr></sc-raw-thead>
         <sc-raw-tbody>
           <sc-for list="{{tests}}" as="test">
             <sc-raw-tr>
@@ -58,6 +66,8 @@
           </sc-for>
         </sc-raw-tbody>
       </sc-raw-table>
+      <sc-if value="{{showEmpty}}"><div class="paused-empty"><p>No paused tests match this filter.</p><button type="button" class="paused-secondary" sc-camel-on-click="{{clearFilter}}">Clear filter</button></div></sc-if>
+      <sc-if value="{{showPagination}}"><nav class="paused-pagination" aria-label="Paused test pages"><button type="button" class="paused-secondary" aria-controls="paused-tests-table" disabled="{{previousDisabled}}" sc-camel-on-click="{{previousPage}}">Previous</button><span aria-live="polite" aria-atomic="true">{{pageLabel}}</span><button type="button" class="paused-secondary" aria-controls="paused-tests-table" disabled="{{nextDisabled}}" sc-camel-on-click="{{nextPage}}">Next</button></nav></sc-if>
     </sc-if>
   </main>
 </div>
@@ -95,18 +105,24 @@ class Component extends DCLogic {
       const now = Date.now();
       const today = new Date(now);
       today.setHours(0, 0, 0, 0);
-      const sampleTime = (minutesAgo) => lookup.formatTime(Math.max(today.getTime(), now - minutesAgo * 60000));
+      const sampleTimestamp = (minutesAgo) => Math.max(today.getTime(), now - minutesAgo * 60000);
       this.sampleTests = [
-        { customer: 'Avery Morgan', detail: 'Sample - DEMO-1050', testLabel: 'Non-commercial road test', startedTime: sampleTime(45), pausedTime: sampleTime(30), isSample: true },
-        { customer: 'Casey Ellis', detail: 'Sample - DEMO-1051', testLabel: 'Non-commercial road test', startedTime: sampleTime(80), pausedTime: sampleTime(65), isSample: true }
-      ];
+        { customer: 'Avery Morgan', detail: 'Sample - DEMO-1050', testLabel: 'Non-commercial road test', createdAt: sampleTimestamp(45), pausedAt: sampleTimestamp(30), isSample: true },
+        { customer: 'Casey Ellis', detail: 'Sample - DEMO-1051', testLabel: 'Non-commercial road test', createdAt: sampleTimestamp(80), pausedAt: sampleTimestamp(65), isSample: true },
+        { customer: 'Riley Parker', detail: 'Sample - DEMO-1052', testLabel: 'Non-commercial road test', createdAt: sampleTimestamp(10), pausedAt: sampleTimestamp(5), isSample: true },
+        { customer: 'Taylor Quinn', detail: 'Sample - DEMO-1053', testLabel: 'Non-commercial road test', createdAt: sampleTimestamp(15), pausedAt: sampleTimestamp(8), isSample: true },
+        { customer: 'Cameron Lane', detail: 'Sample - DEMO-1054', testLabel: 'Non-commercial road test', createdAt: sampleTimestamp(20), pausedAt: sampleTimestamp(10), isSample: true },
+        { customer: 'Morgan Blake', detail: 'Sample - DEMO-1055', testLabel: 'Non-commercial road test', createdAt: sampleTimestamp(25), pausedAt: sampleTimestamp(12), isSample: true },
+        { customer: 'Jordan Bell', detail: 'Sample - DEMO-1056', testLabel: 'Non-commercial road test', createdAt: sampleTimestamp(30), pausedAt: sampleTimestamp(15), isSample: true },
+        { customer: 'Alex Rowan', detail: 'Sample - DEMO-1057', testLabel: 'Non-commercial road test', createdAt: sampleTimestamp(35), pausedAt: sampleTimestamp(18), isSample: true },
+        { customer: 'Drew Harper', detail: 'Sample - DEMO-1058', testLabel: 'Non-commercial road test', createdAt: sampleTimestamp(40), pausedAt: sampleTimestamp(20), isSample: true },
+        { customer: 'Peyton Brooks', detail: 'Sample - DEMO-1059', testLabel: 'Non-commercial road test', createdAt: sampleTimestamp(50), pausedAt: sampleTimestamp(25), isSample: true },
+        { customer: 'Quinn Taylor', detail: 'Sample - DEMO-1060', testLabel: 'Non-commercial road test', createdAt: sampleTimestamp(55), pausedAt: sampleTimestamp(27), isSample: true }
+      ].map((test) => ({ ...test, startedTime: lookup.formatTime(test.createdAt), pausedTime: lookup.formatTime(test.pausedAt) }));
     }
-    return {
-      siteName: session.context.siteName,
-      homeUrl: session.siteUrl('02-start-a-test.html'),
-      showError: !!errorMessage, errorMessage,
-      showTests: !this.loadError,
-      tests: this.tests.map((test) => ({
+    const filter = state.filter || '';
+    const sortDirection = state.sortDirection || 'ascending';
+    const allTests = this.tests.map((test) => ({
         ...test, detail: test.testId, resumable: true, resumeLabel: 'Resume test for ' + test.customer,
         resume: () => {
           if (this.resuming) return;
@@ -125,7 +141,33 @@ class Component extends DCLogic {
             this.setState({ errorMessage: 'Unable to resume the test. Please try again.' });
           }
         }
-      })).concat(this.sampleTests)
+      })).concat(this.sampleTests);
+    const testTypes = [...new Set(allTests.map((test) => test.testLabel))].sort();
+    if (filter && !testTypes.includes(filter)) testTypes.push(filter);
+    const filtered = allTests.filter((test) => !filter || test.testLabel === filter)
+      .sort((a, b) => (a.createdAt - b.createdAt) * (sortDirection === 'ascending' ? 1 : -1));
+    const pageCount = Math.max(1, Math.ceil(filtered.length / 10));
+    const page = Math.min(Math.max(1, state.page || 1), pageCount);
+    const tests = filtered.slice((page - 1) * 10, page * 10);
+    return {
+      siteName: session.context.siteName,
+      homeUrl: session.siteUrl('02-start-a-test.html'),
+      showError: !!errorMessage, errorMessage,
+      showTests: !this.loadError,
+      tests, filter, allTypesSelected: !filter,
+      testTypes: testTypes.map((label) => ({ label, selected: label === filter })),
+      sortDirection, sortArrow: sortDirection === 'ascending' ? '↑' : '↓',
+      toggleSort: () => this.setState({ sortDirection: sortDirection === 'ascending' ? 'descending' : 'ascending', page: 1 }),
+      changeFilter: (event) => this.setState({ filter: event.currentTarget.value, page: 1 }),
+      clearFilter: () => this.setState({ filter: '', page: 1 }),
+      resultMessage: 'Showing ' + tests.length + ' of ' + allTests.length + ' paused tests',
+      showEmpty: filtered.length === 0,
+      showPagination: filtered.length > 10,
+      pageLabel: 'Page ' + page + ' of ' + pageCount,
+      previousDisabled: page === 1,
+      nextDisabled: page === pageCount,
+      previousPage: () => this.setState({ page: Math.max(1, page - 1) }),
+      nextPage: () => this.setState({ page: Math.min(pageCount, page + 1) })
     };
   }
 }
@@ -138,6 +180,7 @@ body > x-dc, body > #dc-root { display: block; position: absolute; width: 1280px
     const root = document.querySelector("body > #dc-root, body > x-dc");
     if (!root) return;
     const scale = Math.max(0, Math.min((window.innerWidth - 32) / 1280, (window.innerHeight - 32) / 800));
+    document.documentElement.style.setProperty("--fit-scale", scale);
     root.style.transform = "scale(" + scale + ")";
     root.style.left = (window.innerWidth - 1280 * scale) / 2 + "px";
     root.style.top = (window.innerHeight - 800 * scale) / 2 + "px";

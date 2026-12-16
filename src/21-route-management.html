@@ -59,7 +59,7 @@
       </a>
       <div style="flex: 1">
         <h1 id="route-management-title">Route management</h1>
-        <p>{{siteName}} &middot; Sample and demo routes</p>
+        <p>{{siteName}}</p>
       </div>
       <button id="create-route" type="button" class="paused-resume" disabled="{{loadFailed}}" sc-camel-on-click="{{openForm}}">Create route</button>
     </div>
@@ -70,7 +70,7 @@
       <button type="button" class="paused-resume" sc-camel-on-click="{{retryLoad}}">Try again</button>
     </sc-if>
     <sc-if value="{{hasRoutes}}">
-      <sc-raw-table class="on-hold-table" aria-labelledby="route-management-title">
+      <sc-raw-table id="route-management-table" class="on-hold-table" aria-labelledby="route-management-title">
         <sc-raw-thead><sc-raw-tr><sc-raw-th scope="col">Route name</sc-raw-th><sc-raw-th scope="col">Test type</sc-raw-th><sc-raw-th scope="col">Status</sc-raw-th><sc-raw-th scope="col">Action</sc-raw-th></sc-raw-tr></sc-raw-thead>
         <sc-raw-tbody>
           <sc-for list="{{routes}}" as="route">
@@ -83,6 +83,7 @@
           </sc-for>
         </sc-raw-tbody>
       </sc-raw-table>
+      <sc-if value="{{showPagination}}"><nav class="paused-pagination" aria-label="Route pages"><button type="button" class="paused-secondary" aria-controls="route-management-table" disabled="{{previousDisabled}}" sc-camel-on-click="{{previousPage}}">Previous</button><span aria-live="polite" aria-atomic="true">{{pageLabel}}</span><button type="button" class="paused-secondary" aria-controls="route-management-table" disabled="{{nextDisabled}}" sc-camel-on-click="{{nextPage}}">Next</button></nav></sc-if>
     </sc-if>
     <sc-if value="{{noRoutes}}"><p>No routes are available for this location.</p></sc-if>
   </main>
@@ -252,7 +253,10 @@ class Component extends DCLogic {
     const session = window.DTIRouteSession;
     const state = this.state || {};
     const selectedTypes = state.selectedTypes || [];
-    const routes = (state.sampleRoutes || this.sampleRoutes()).concat(state.savedRoutes || []).map((route) => {
+    const allRoutes = (state.sampleRoutes || this.sampleRoutes()).concat(state.savedRoutes || []);
+    const pageCount = Math.max(1, Math.ceil(allRoutes.length / 10));
+    const page = Math.min(Math.max(1, state.routePage || 1), pageCount);
+    const routes = allRoutes.slice((page - 1) * 10, page * 10).map((route) => {
       return {
         ...route,
         testTypes: route.testTypes.join(', '),
@@ -264,7 +268,11 @@ class Component extends DCLogic {
     return {
       siteName: session.context.siteName,
       homeUrl: session.siteUrl('02-start-a-test.html?demoRole=routeManager'),
-      routes, hasRoutes: routes.length > 0 && !state.loadFailed, noRoutes: routes.length === 0 && !state.loadFailed,
+      routes, hasRoutes: allRoutes.length > 0 && !state.loadFailed, noRoutes: allRoutes.length === 0 && !state.loadFailed,
+      showPagination: allRoutes.length > 10, pageLabel: 'Page ' + page + ' of ' + pageCount,
+      previousDisabled: page === 1, nextDisabled: page === pageCount,
+      previousPage: () => this.setState({ routePage: Math.max(1, page - 1) }),
+      nextPage: () => this.setState({ routePage: Math.min(pageCount, page + 1) }),
       loadFailed: !!state.loadFailed, retryLoad: () => this.loadRoutes(),
       openForm: () => this.setState({ formOpen: true, warning: false, name: '', selectedTypes: [], typesOpen: false, nameError: '', typesError: '', saveError: '' }, () => document.getElementById('route-name').focus()),
       showForm: !!state.formOpen, showDetails: !state.warning, showWarning: !!state.warning,
@@ -296,6 +304,7 @@ body > x-dc, body > #dc-root { display: block; position: absolute; width: 1280px
     const root = document.querySelector("body > #dc-root, body > x-dc");
     if (!root) return;
     const scale = Math.max(0, Math.min((window.innerWidth - 32) / 1280, (window.innerHeight - 32) / 800));
+    document.documentElement.style.setProperty("--fit-scale", scale);
     root.style.transform = "scale(" + scale + ")";
     root.style.left = (window.innerWidth - 1280 * scale) / 2 + "px";
     root.style.top = (window.innerHeight - 800 * scale) / 2 + "px";
