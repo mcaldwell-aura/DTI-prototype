@@ -24,6 +24,9 @@
   .route-record { display: inline-flex; min-height: 44px; box-sizing: border-box; align-items: center; padding: 0 var(--space-16); border: 1px solid var(--color-indigo); border-radius: 10px; background: var(--color-white); color: var(--color-indigo); font-size: 14px; font-weight: 700; text-decoration: none; white-space: nowrap; }
   .route-record:focus-visible { outline: 3px solid var(--color-indigo-light); outline-offset: var(--space-2); }
   .route-name { overflow-wrap: anywhere; }
+  .route-sort-active { font-weight: 700; }
+  .route-sort-neutral { opacity: 0.55; }
+  .route-sort-announcement { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
   .route-actions { display: flex; justify-content: flex-end; gap: var(--space-12); margin-top: var(--space-20); }
   .route-actions button { min-width: 130px; min-height: 52px; padding: 0 var(--space-20); border: 1px solid var(--color-line-dark); border-radius: 10px; background: var(--color-white); color: var(--color-charcoal); font: 700 15px var(--font-sans); cursor: pointer; }
   .route-actions .route-primary { border-color: var(--color-indigo); background: var(--color-indigo); color: var(--color-white); }
@@ -70,8 +73,14 @@
       <button type="button" class="paused-resume" sc-camel-on-click="{{retryLoad}}">Try again</button>
     </sc-if>
     <sc-if value="{{hasRoutes}}">
+      <p class="route-sort-announcement" aria-live="polite" aria-atomic="true">{{sortMessage}}</p>
       <sc-raw-table id="route-management-table" class="on-hold-table" aria-labelledby="route-management-title">
-        <sc-raw-thead><sc-raw-tr><sc-raw-th scope="col">Route name</sc-raw-th><sc-raw-th scope="col">Test type</sc-raw-th><sc-raw-th scope="col">Status</sc-raw-th><sc-raw-th scope="col">Action</sc-raw-th></sc-raw-tr></sc-raw-thead>
+        <sc-raw-thead><sc-raw-tr>
+          <sc-raw-th scope="col" aria-sort="{{nameSort.ariaSort}}"><button type="button" class="{{nameSort.buttonClass}}" sc-camel-on-click="{{nameSort.change}}">Route name <span class="{{nameSort.iconClass}}" aria-hidden="true">{{nameSort.arrow}}</span></button></sc-raw-th>
+          <sc-raw-th scope="col" aria-sort="{{typeSort.ariaSort}}"><button type="button" class="{{typeSort.buttonClass}}" sc-camel-on-click="{{typeSort.change}}">Test type <span class="{{typeSort.iconClass}}" aria-hidden="true">{{typeSort.arrow}}</span></button></sc-raw-th>
+          <sc-raw-th scope="col" aria-sort="{{statusSort.ariaSort}}"><button type="button" class="{{statusSort.buttonClass}}" sc-camel-on-click="{{statusSort.change}}">Status <span class="{{statusSort.iconClass}}" aria-hidden="true">{{statusSort.arrow}}</span></button></sc-raw-th>
+          <sc-raw-th scope="col">Action</sc-raw-th>
+        </sc-raw-tr></sc-raw-thead>
         <sc-raw-tbody>
           <sc-for list="{{routes}}" as="route">
             <sc-raw-tr>
@@ -254,9 +263,33 @@ class Component extends DCLogic {
     const state = this.state || {};
     const selectedTypes = state.selectedTypes || [];
     const allRoutes = (state.sampleRoutes || this.sampleRoutes()).concat(state.savedRoutes || []);
+    const sortColumn = state.sortColumn || 'status';
+    const sortDirection = state.sortDirection || 'ascending';
+    const compare = (a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' });
+    const statusOrder = { Active: 0, Inactive: 1 };
+    const sorted = allRoutes.slice().sort((a, b) => {
+      const byName = compare(a.name, b.name);
+      const primary = sortColumn === 'name' ? byName
+        : sortColumn === 'type' ? compare(a.testTypes.join(', '), b.testTypes.join(', '))
+        : statusOrder[a.status] - statusOrder[b.status];
+      return primary * (sortDirection === 'ascending' ? 1 : -1) || byName;
+    });
+    const sortHeader = (column, label) => {
+      const active = sortColumn === column;
+      return {
+        ariaSort: active ? sortDirection : 'none',
+        buttonClass: active ? 'paused-sort route-sort-active' : 'paused-sort',
+        iconClass: active ? '' : 'route-sort-neutral',
+        arrow: active ? (sortDirection === 'ascending' ? '↑' : '↓') : '↕',
+        change: () => {
+          const direction = active && sortDirection === 'ascending' ? 'descending' : 'ascending';
+          this.setState({ sortColumn: column, sortDirection: direction, routePage: 1, sortMessage: 'Sorted by ' + label + ', ' + direction + '.' });
+        }
+      };
+    };
     const pageCount = Math.max(1, Math.ceil(allRoutes.length / 10));
     const page = Math.min(Math.max(1, state.routePage || 1), pageCount);
-    const routes = allRoutes.slice((page - 1) * 10, page * 10).map((route) => {
+    const routes = sorted.slice((page - 1) * 10, page * 10).map((route) => {
       return {
         ...route,
         testTypes: route.testTypes.join(', '),
@@ -269,6 +302,8 @@ class Component extends DCLogic {
       siteName: session.context.siteName,
       homeUrl: session.siteUrl('02-start-a-test.html?demoRole=routeManager'),
       routes, hasRoutes: allRoutes.length > 0 && !state.loadFailed, noRoutes: allRoutes.length === 0 && !state.loadFailed,
+      nameSort: sortHeader('name', 'Route name'), typeSort: sortHeader('type', 'Test type'), statusSort: sortHeader('status', 'Status'),
+      sortMessage: state.sortMessage || '',
       showPagination: allRoutes.length > 10, pageLabel: 'Page ' + page + ' of ' + pageCount,
       previousDisabled: page === 1, nextDisabled: page === pageCount,
       previousPage: () => this.setState({ routePage: Math.max(1, page - 1) }),

@@ -64,7 +64,7 @@ test('multiple test types can be selected, deselected, and saved', () => {
   assert.equal(url.searchParams.get('routeTestTypes'), 'Non-commercial, Three-wheel motorcycle');
 });
 
-test('route list preserves route data and order', () => {
+test('route list sorts by status then name without changing route data', () => {
   const { form } = formHarness();
   form.setState({ sampleRoutes: [
     { name: 'West loop', testTypes: ['Non-commercial', 'Motorcycle'], status: 'Active', recorded: true },
@@ -74,6 +74,47 @@ test('route list preserves route data and order', () => {
   const view = form.renderVals();
   assert.deepEqual(Array.from(view.routes, (route) => route.name), ['West loop', 'East loop', 'West practice']);
   assert.equal(view.routes[0].testTypes, 'Non-commercial, Motorcycle');
+});
+
+test('sort headers toggle and switch columns with case-insensitive name tie-breakers', () => {
+  const { form } = formHarness();
+  const input = [
+    { name: 'zulu', testTypes: ['alpha'], status: 'Inactive', recorded: false },
+    { name: 'beta', testTypes: ['Beta'], status: 'Active', recorded: true },
+    { name: 'Alpha', testTypes: ['ALPHA'], status: 'Inactive', recorded: false },
+    { name: 'charlie', testTypes: ['beta'], status: 'Inactive', recorded: false },
+    { name: 'delta', testTypes: ['alpha'], status: 'Active', recorded: true }
+  ];
+  form.setState({ sampleRoutes: input });
+  let view = form.renderVals();
+  const names = () => Array.from(form.renderVals().routes, (route) => route.name);
+  assert.deepEqual(names(), ['beta', 'delta', 'Alpha', 'charlie', 'zulu']);
+  assert.equal(view.statusSort.ariaSort, 'ascending');
+  assert.equal(view.nameSort.ariaSort, 'none');
+  assert.equal(view.typeSort.ariaSort, 'none');
+  view.statusSort.change();
+  view = form.renderVals();
+  assert.deepEqual(names(), ['Alpha', 'charlie', 'zulu', 'beta', 'delta']);
+  assert.equal(view.statusSort.ariaSort, 'descending');
+  assert.equal(view.sortMessage, 'Sorted by Status, descending.');
+  view.typeSort.change();
+  view = form.renderVals();
+  assert.deepEqual(names(), ['Alpha', 'delta', 'zulu', 'beta', 'charlie']);
+  assert.equal(view.typeSort.ariaSort, 'ascending');
+  assert.equal(view.statusSort.ariaSort, 'none');
+  view.typeSort.change();
+  view = form.renderVals();
+  assert.deepEqual(names(), ['beta', 'charlie', 'Alpha', 'delta', 'zulu']);
+  assert.equal(view.typeSort.ariaSort, 'descending');
+  view.nameSort.change();
+  view = form.renderVals();
+  assert.deepEqual(names(), ['Alpha', 'beta', 'charlie', 'delta', 'zulu']);
+  assert.equal(view.nameSort.ariaSort, 'ascending');
+  assert.equal(view.sortMessage, 'Sorted by Route name, ascending.');
+  view.nameSort.change();
+  assert.deepEqual(names(), ['zulu', 'delta', 'charlie', 'beta', 'Alpha']);
+  assert.deepEqual(input.map((route) => route.name), ['zulu', 'beta', 'Alpha', 'charlie', 'delta']);
+  assert.equal(form.renderVals().routes[0].canRecord, true);
 });
 
 test('route results paginate and clamp the page when the list shrinks', () => {
@@ -88,6 +129,10 @@ test('route results paginate and clamp the page when the list shrinks', () => {
   view = form.renderVals();
   assert.equal(view.pageLabel, 'Page 2 of 2');
   assert.equal(view.routes.length, 2);
+  view.nameSort.change();
+  view = form.renderVals();
+  assert.equal(view.pageLabel, 'Page 1 of 2');
+  view.nextPage();
   form.setState({ sampleRoutes: form.state.sampleRoutes.slice(0, 3) });
   view = form.renderVals();
   assert.deepEqual(Array.from(view.routes, (route) => route.name), ['Route 0', 'Route 1', 'Route 2']);
