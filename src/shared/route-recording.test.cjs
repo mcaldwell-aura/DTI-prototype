@@ -243,7 +243,8 @@ test('cancel discards recording, retains route details and permits recording aga
   screen.start();
   screen.end();
   screen.openDiscard('cancel');
-  assert.equal(screen.renderVals().discardTitle, 'Cancel Route Recording?');
+  assert.equal(screen.renderVals().discardTitle, 'Discard Route Recording?');
+  assert.equal(screen.renderVals().discardMessage, 'Are you sure you want to exit? Any route details recorded during this session will be discarded. You can start a new recording later.');
   screen.stay();
   assert.equal(screen.renderVals().review, true);
   assert.equal(h.window.DTIRouteRecording.load().status, 'complete');
@@ -268,7 +269,8 @@ test('start over discards points and returns to a fresh recording, including dur
   screen.start();
   screen.advance();
   screen.openDiscard('restart');
-  assert.equal(screen.renderVals().discardTitle, 'Start Over?');
+  assert.equal(screen.renderVals().discardTitle, 'Record Route Again?');
+  assert.equal(screen.renderVals().discardMessage, "Starting over will discard all route details from your current recording. You'll return to the Record route screen to begin again.");
   screen.discardRecording();
   assert.equal(h.window.DTIRouteRecording.load(), null);
   assert.equal(screen.active, false);
