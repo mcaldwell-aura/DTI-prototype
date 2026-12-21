@@ -103,6 +103,27 @@ function screenHarness(search = '?siteId=site-a&location=Demo+Site') {
   return { component, storage, navigations, window, loadRecordingModel, failWrites: (value) => { failWrites = value; } };
 }
 
+test('route management lists at least two sample routes at each selectable location alongside saved routes', () => {
+  for (const siteId of ['chandler', 'glendale', 'mesa', 'west-phoenix', 'scottsdale', 'tucson']) {
+    const h = screenHarness('?siteId=' + siteId);
+    h.loadRecordingModel();
+    const saved = [{ name: 'Saved demo route', testTypes: ['Motorcycle'], status: 'Inactive', recorded: false }];
+    h.storage.set('dtiCreatedRoutes:' + siteId, JSON.stringify(saved));
+    const management = h.component('21-route-management.html');
+    management.loadRoutes();
+    let view = management.renderVals();
+    assert.equal(view.loadFailed, false);
+    assert.ok(view.routes.length >= 3, siteId);
+    assert.equal(view.routes.filter((route) => route.name === 'Saved demo route').length, 1);
+    assert.ok(view.routes.some((route) => route.canRecord), siteId);
+    management.loadRoutes();
+    view = management.renderVals();
+    assert.ok(view.routes.length >= 3, siteId);
+    assert.equal(view.routes.filter((route) => route.name === 'Saved demo route').length, 1);
+    assert.deepEqual(JSON.parse(h.storage.get('dtiCreatedRoutes:' + siteId)), saved);
+  }
+});
+
 test('home heading changes with the demo role without changing examiner cards', () => {
   const home = screenHarness().component('02-start-a-test.html');
   assert.equal(home.renderVals().homeTitle, 'Start a road test');
@@ -153,7 +174,7 @@ test('saving a valid route opens recording only after storage succeeds', () => {
   assert.equal(url.searchParams.get('routeTestTypes'), 'Motorcycle');
   assert.equal(url.searchParams.get('siteId'), 'site-a');
   assert.equal(url.searchParams.get('location'), 'Demo Site');
-  assert.equal(form.renderVals().routes[0].recordUrl, h.navigations[0]);
+  assert.equal(form.renderVals().routes.find((route) => route.name === 'Demo & Route').recordUrl, h.navigations[0]);
 });
 
 test('finished recordings become recorded only on return to the inactive route list', () => {
@@ -225,7 +246,7 @@ test('legacy saved routes gain a recorded flag and storage errors are reported',
   h.failWrites(false);
   list.loadRoutes();
   assert.equal(list.renderVals().loadFailed, false);
-  assert.equal(list.renderVals().routes[0].canRecord, true);
+  assert.equal(list.renderVals().routes.find((route) => route.name === 'Legacy route').canRecord, true);
   assert.equal(JSON.parse(h.storage.get('dtiCreatedRoutes:site-a'))[0].recorded, false);
 });
 

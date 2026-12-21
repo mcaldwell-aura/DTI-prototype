@@ -11,6 +11,7 @@
   --color-slate: #525A63;
   --color-charcoal: #14181D;
   --color-indigo: #2A3593;
+  --color-header-blue: #28588b;
   --color-line: #DCDFD8;
   --color-slate-dark: #454C54;
   --color-surface: #EDEDEA;
@@ -69,6 +70,12 @@ body { margin: 0; }
 a { color: var(--color-indigo); }
 a:hover { color: var(--color-indigo-dark); }
 dialog, [role="dialog"][aria-modal="true"], [role="alertdialog"][aria-modal="true"] { line-height: 1.5; }
+
+.brand-header { background: var(--color-header-blue); color: var(--color-white); }
+.brand-logo { display: block; width: 115px; height: 19.5px; object-fit: cover; object-position: left; }
+.demo-role { display: flex; align-items: center; min-height: 44px; padding: 0 var(--space-12); border: 1px dashed var(--color-gray-dark); border-radius: var(--space-24); background: var(--color-off-white); color: var(--color-slate-dark); font: 600 12px var(--font-sans); white-space: nowrap; }
+.demo-role select { min-height: 44px; border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.demo-role option { font-size: calc(12px * var(--fit-scale, 1)); }
 
 .pre-road-back {
   display: flex;
