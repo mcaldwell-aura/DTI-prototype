@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<html lang="en"><head>
+<html lang="en" class="tablet-app"><head>
 <meta charset="utf-8">
 <title>DTI Examiner - Record route</title>
 <script src="shared/runtime.js"></script>
-<script src="shared/route-session.js"></script>
+<script src="shared/route-session.js?v=location-routes-20261221"></script>
 <script src="shared/route-recording.js"></script>
-<link rel="stylesheet" href="shared/styles.css?v=adot-20261221b">
+<link rel="stylesheet" href="shared/styles.css?v=tablet-primary-20261221">
 <style>
   .record-screen { width: 1280px; height: 800px; display: flex; flex-direction: column; font-family: var(--font-sans); color: var(--color-charcoal); background: var(--color-background); }
   .record-header { height: 64px; flex: 0 0 64px; display: flex; align-items: center; gap: var(--space-16); padding: 0 var(--space-24); border-bottom: 1px solid var(--color-line); }
@@ -32,7 +32,8 @@
   .record-map svg { width: 100%; height: 100%; display: block; }
   .record-caption { margin: var(--space-8) 0 0; color: var(--color-slate); font-size: 13px; }
   .record-footer { display: flex; min-height: 88px; box-sizing: border-box; align-items: center; gap: var(--space-12); padding: var(--space-16) var(--space-24); border-top: 1px solid var(--color-line); background: var(--color-white); }
-  .record-button { display: inline-flex; min-height: 52px; box-sizing: border-box; align-items: center; justify-content: center; padding: 0 var(--space-20); border: 1px solid var(--color-line-dark); border-radius: 10px; background: var(--color-white); color: var(--color-charcoal); font: 700 15px var(--font-sans); text-decoration: none; cursor: pointer; }
+  .record-button { display: inline-flex; min-height: 52px; box-sizing: border-box; align-items: center; justify-content: center; padding: 0 var(--space-20); border: 1px solid var(--color-indigo); border-radius: 10px; background: var(--color-white); color: var(--color-indigo); font: 700 15px var(--font-sans); text-decoration: none; cursor: pointer; }
+  a.record-button:not(.primary):not(.danger):hover { color: var(--color-indigo); }
   .record-button.primary { border-color: var(--color-indigo); background: var(--color-indigo); color: var(--color-white); }
   .record-button.danger { border-color: var(--color-red); background: var(--color-red); color: var(--color-white); }
   .record-button.danger:hover { border-color: var(--color-red-dark); background: var(--color-red-dark); }
@@ -59,7 +60,8 @@
     <button class="pre-road-back" type="button" aria-label="Back to route management" sc-camel-on-click="{{back}}">
       <svg width="20" height="20" sc-camel-view-box="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 5l-7 7 7 7"></path></svg>
     </button>
-    <a class="brand-home" href="{{homeUrl}}" aria-label="Go to home" sc-camel-on-click="{{goHome}}"><img class="brand-logo" src="shared/images/adot-logo-light.png" alt="ADOT"></a>
+    <sc-if value="{{homeEnabled}}"><a class="brand-home" href="{{homeUrl}}" aria-label="Go to home"><img class="brand-logo" src="shared/images/adot-logo-light.png" alt="ADOT"></a></sc-if>
+    <sc-if value="{{homeDisabled}}"><span class="brand-home"><img class="brand-logo" src="shared/images/adot-logo-light.png" alt="ADOT"></span></sc-if>
     <div style="height: 24px; width: 1px; background: var(--color-line)"></div>
     <div style="font-size: 14px">{{siteName}}</div>
     <div style="flex: 1"></div>
@@ -312,6 +314,7 @@ class Component extends DCLogic {
     return {
       validRoute: model.validRoute, missingRoute: !model.validRoute, siteName: window.DTIRouteSession.context.siteName,
       homeUrl: window.DTIRouteSession.siteUrl('02-start-a-test.html?demoRole=routeManager'),
+      homeDisabled: !!(this.active || this.pending), homeEnabled: !(this.active || this.pending),
       routeName: model.routeName, testTypes: model.testTypes, title: review ? 'Review recorded route' : 'Record route', routeStatus: 'Inactive',
       review, notReview: !review, showDemoControl: model.validRoute && !review && !state.loadError,
       signalLostAtEnd: review && record.signalLostAtEnd,
@@ -329,7 +332,7 @@ class Component extends DCLogic {
       startX: startMarker.x, startY: startMarker.y, showStartMarker: points.length > 1,
       mapLabel: points.length || !state.gpsUnavailable ? 'Illustrative demo map with ' + points.length + ' recorded points and the last simulated location.' : 'Illustrative demo map. GPS location is unavailable.',
       confirmBack: !!state.confirmBack,
-      back: () => this.back(), goHome: (event) => { event.preventDefault(); this.back('02-start-a-test.html?demoRole=routeManager'); }, stay: () => this.stay(), leave: () => this.leave(),
+      back: () => this.back(), stay: () => this.stay(), leave: () => this.leave(),
       confirmDiscard: !!state.confirmAction, discardError: state.discardError || '',
       discardTitle: state.confirmAction === 'cancel' ? 'Discard Route Recording?' : 'Record Route Again?',
       discardMessage: state.confirmAction === 'cancel' ? 'Are you sure you want to exit? Any route details recorded during this session will be discarded. You can start a new recording later.' : "Starting over will discard all route details from your current recording. You'll return to the Record route screen to begin again.",

@@ -116,6 +116,11 @@ test('route management lists at least two sample routes at each selectable locat
     assert.ok(view.routes.length >= 3, siteId);
     assert.equal(view.routes.filter((route) => route.name === 'Saved demo route').length, 1);
     assert.ok(view.routes.some((route) => route.canRecord), siteId);
+    if (siteId !== 'west-phoenix') {
+      for (const route of h.window.DTIRouteSession.eligibleRoutes) {
+        assert.ok(view.routes.some((item) => item.name === route.name && item.status === 'Active'), route.name + ' at ' + siteId);
+      }
+    }
     management.loadRoutes();
     view = management.renderVals();
     assert.ok(view.routes.length >= 3, siteId);
@@ -155,26 +160,36 @@ test('role selection survives reloading the home history entry without losing si
   assert.equal(new URLSearchParams(h.window.location.search).has('demoRole'), false);
 });
 
-test('logo home navigation confirms before leaving an active or unsaved route recording', () => {
+test('logo home navigation is disabled during active or unsaved route recording', () => {
   for (const pending of [false, true]) {
     const h = screenHarness('?siteId=site-a&location=Demo+Site&routeName=Demo&routeTestTypes=Motorcycle');
     h.loadRecordingModel();
     const screen = h.component('22-record-route.html');
     screen.gpsAvailable = true;
     screen.loadRecording();
+    assert.equal(screen.renderVals().homeEnabled, true);
     if (pending) h.failWrites(true);
     screen.start();
-    let prevented = false;
-    screen.renderVals().goHome({ preventDefault() { prevented = true; } });
-    assert.equal(prevented, true);
-    assert.equal(screen.renderVals().confirmBack, true);
-    assert.equal(h.navigations.length, 0);
-    screen.stay();
+    assert.equal(screen.renderVals().homeDisabled, true);
+    assert.equal(screen.renderVals().homeEnabled, false);
     assert.equal(screen.renderVals().confirmBack, false);
     assert.equal(h.navigations.length, 0);
-    screen.renderVals().goHome({ preventDefault() {} });
-    screen.renderVals().leave();
-    const home = new URL(h.navigations.at(-1), 'https://example.test');
+    if (pending) {
+      h.failWrites(false);
+      screen.retrySave();
+    } else {
+      screen.toggleGps();
+      assert.equal(screen.renderVals().homeDisabled, true);
+      screen.toggleGps();
+    }
+    assert.equal(screen.renderVals().homeDisabled, true);
+    screen.renderVals().back();
+    assert.equal(screen.renderVals().confirmBack, true);
+    screen.stay();
+    screen.end();
+    assert.equal(screen.renderVals().homeEnabled, true);
+    assert.equal(screen.renderVals().homeDisabled, false);
+    const home = new URL(screen.renderVals().homeUrl, 'https://example.test');
     assert.equal(home.pathname, '/02-start-a-test.html');
     assert.equal(home.searchParams.get('demoRole'), 'routeManager');
     assert.equal(home.searchParams.get('siteId'), 'site-a');

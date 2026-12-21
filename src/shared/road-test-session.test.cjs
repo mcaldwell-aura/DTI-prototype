@@ -76,6 +76,26 @@ function saveCreationTime(h, createdAt = h.model.create().startedAt) {
   h.storage.set(h.session.instanceKey, JSON.stringify({ createdAt }));
 }
 
+test('route maps can hide numbered points without hiding the route or location', () => {
+  class Logic { constructor(props) { this.props = props; } }
+  const html = readFileSync(join(__dirname, '..', 'RouteMap.dc.html'), 'utf8');
+  const script = html.match(/<script type="text\/x-dc"[^>]*>([\s\S]*?)<\/script>/)[1];
+  const MapComponent = vm.runInNewContext('(function () {' + script + '; return Component; })()', { DCLogic: Logic });
+  const visible = new MapComponent({ active: 4, showDeviceLocation: true }).renderVals();
+  const hidden = new MapComponent({ active: 4, showDeviceLocation: true, showPins: false }).renderVals();
+  assert.ok(visible.pins.length > 0);
+  assert.equal(visible.showPointLegend, true);
+  assert.equal(visible.showCallout, true);
+  assert.equal(hidden.pins.length, 0);
+  assert.equal(hidden.showPointLegend, false);
+  assert.equal(hidden.showCallout, false);
+  assert.equal(hidden.routePath, visible.routePath);
+  assert.equal(hidden.showVehicleDot, true);
+  assert.doesNotMatch(hidden.mapLabel, /evaluation points/);
+  assert.equal(visible.showMapControls, true);
+  assert.equal(new MapComponent({ active: 4, showControls: false }).renderVals().showMapControls, false);
+});
+
 test('test summary uses creation through end, including cancellation, without inventing missing times', () => {
   const h = harness();
   const createdAt = h.model.create().startedAt;
@@ -368,12 +388,40 @@ test('route requires an eligible selection and saves changes when going back', (
   assert.equal(h.component('06-select-route.html').renderVals().selectedName, 'West Loop B');
 });
 
+test('each selectable location can select and save a demo route for camera verification', () => {
+  const locations = readFileSync(join(__dirname, '..', '01c-select-location.html'), 'utf8');
+  const sites = Array.from(locations.matchAll(/<option value="([^"]+)" data-site-id="([^"]+)">/g));
+  assert.ok(sites.length > 0);
+  for (const [, location, siteId] of sites) {
+    const h = harness('?' + new URLSearchParams({ testId: 'site-route', testType: 'nc', siteId, location }));
+    const route = h.component('06-select-route.html');
+    let view = route.renderVals();
+    assert.equal(view.noRoutes, false, location);
+    assert.ok(view.routes.length >= 2, location);
+    const selected = view.routes[1];
+    selected.select();
+    view = route.renderVals();
+    assert.equal(view.cannotContinue, false, location);
+    view.verifyCamera();
+    assert.equal(h.session.load().routeId, selected.id, location);
+    assert.match(h.navigations.pop(), /^06-camera-verification\.html\?/, location);
+    assert.equal(h.component('06-select-route.html').renderVals().selectedName, selected.name, location);
+  }
+});
+
+test('demo entries select an eligible route at the chosen location', () => {
+  const h = harness('?testId=DEMO-road&demoStart=road&siteId=chandler&location=Chandler&testType=nc');
+  assert.equal(h.session.load().routeId, 'chandler-sample-primary');
+});
+
 test('a disconnected camera does not bypass camera verification after route selection', () => {
   const h = harness('?testId=no-camera&cameraConnected=false');
   const route = h.component('06-select-route.html');
   route.renderVals().routes[0].select();
   route.renderVals().verifyCamera();
   assert.match(h.navigations.pop(), /^06-camera-verification\.html\?/);
+  assert.equal(h.component('07-road-test.html').renderVals().showCameraWarning, true);
+  assert.equal(harness('?testId=connected-camera').component('07-road-test.html').renderVals().showCameraWarning, false);
 });
 
 test('customer verification saves incomplete and changed fields on back without crossing test instances', () => {
@@ -1451,6 +1499,7 @@ test('existing Review errors without the new flag are grouped beside the Review 
   assert.equal(marker.addedInReview, true);
   marker.openDetails();
   assert.equal(review.renderVals().errorDetails.noVideoTime, true);
+  assert.match(review.renderVals().errorDetails.mapCaption, /location is not available/);
 });
 
 test('timeline details save notes on Review and are read-only on Result', () => {
@@ -1478,6 +1527,7 @@ test('timeline details save notes on Review and are read-only on Result', () => 
   assert.match(view.errorDetails.originalNoteMetadata, /^T\. Lane · /);
   assert.equal(view.errorDetails.videoTimestamp, '01:30 test clock');
   assert.equal(view.errorDetails.showLocationMarker, true);
+  assert.equal(view.errorDetails.mapCaption, '');
   assert.equal(view.cannotAddDetailNote, true);
   view.changeDetailNote({ currentTarget: { value: 'Discard this' } });
   review.renderVals().closeErrorDetails();

@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="tablet-app">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>DTI Examiner - Pre-test checks</title>
 <script src="shared/runtime.js"></script>
-<script src="shared/route-session.js"></script>
+<script src="shared/route-session.js?v=location-routes-20261221"></script>
 <script src="shared/test-actions.js"></script>
 <script src="shared/pre-test-checks.js"></script>
 <script src="shared/test-header.js"></script>
@@ -18,7 +18,7 @@
     { id: 'network', ready: window.DTIConnection.connected(), success: 'Connected', failure: 'Not connected' }
   ];
 </script>
-<link rel="stylesheet" href="shared/styles.css">
+<link rel="stylesheet" href="shared/styles.css?v=tablet-primary-20261221">
 <style>
   html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #e5e7eb; }
   body > x-dc, body > #dc-root { display: block; position: absolute; width: 1280px; height: 800px; transform-origin: top left; }
@@ -50,7 +50,7 @@
   .pass[aria-pressed="true"] { border-color: var(--color-green); background: var(--color-green); color: var(--color-white); }
   .fail[aria-pressed="true"] { border-color: var(--color-red); background: var(--color-red); color: var(--color-white); }
   .panel-footer { display: flex; min-height: 84px; flex: 0 0 auto; align-items: center; justify-content: flex-end; gap: var(--space-12); padding: 0 var(--space-24); border-top: 1px solid var(--color-line); }
-  .action { display: flex; min-width: 130px; min-height: 52px; box-sizing: border-box; align-items: center; justify-content: center; padding: 0 var(--space-20); border: 1px solid var(--color-line-dark); border-radius: 10px; background: var(--color-white); color: var(--color-charcoal); font: 700 15px var(--font-sans); text-decoration: none; white-space: nowrap; }
+  .action { display: flex; min-width: 130px; min-height: 52px; box-sizing: border-box; align-items: center; justify-content: center; padding: 0 var(--space-20); border: 1px solid var(--color-indigo); border-radius: 10px; background: var(--color-white); color: var(--color-indigo); font: 700 15px var(--font-sans); text-decoration: none; white-space: nowrap; }
   .primary { border-color: var(--color-indigo); background: var(--color-indigo); color: var(--color-white); }
   .primary:hover { color: var(--color-white); background: var(--color-indigo-dark); }
   .action:disabled { border-color: var(--color-line); background: var(--color-line); color: var(--color-slate); }

@@ -63,7 +63,7 @@
   </sc-if>
   </div>
 
-  <sc-if value="{{showRoute}}">
+  <sc-if value="{{showPointLegend}}">
   <div style="position: absolute; left: 12px; bottom: 12px; display: flex; gap: var(--space-14); align-items: center; padding: var(--space-8) var(--space-12); background: var(--color-white); border-radius: 10px; box-shadow: 0 1px 4px rgba(20,24,29,0.15); font-size: 12px; color: var(--color-charcoal-light)">
     <span style="display: flex; align-items: center; gap: var(--space-6)"><span style="width: var(--space-12); height: 12px; border-radius: 50%; background: var(--color-indigo)"></span>Done</span>
     <span style="display: flex; align-items: center; gap: var(--space-6)"><span style="width: var(--space-12); height: 12px; border-radius: 50%; background: var(--color-orange); border: 2px solid var(--color-charcoal); box-sizing: border-box"></span>Current</span>
@@ -80,10 +80,11 @@
   </sc-if>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"active":{"editor":"int","default":4,"min":0,"max":11},"showVehicle":{"editor":"boolean","default":true},"showDeviceLocation":{"editor":"boolean","default":false},"showRoute":{"editor":"boolean","default":true},"routeVariant":{"editor":null,"default":"a"},"routeName":{"editor":null,"default":"West Loop A"},"siteName":{"editor":null,"default":"MVD"},"fitRoute":{"editor":"boolean","default":false},"w":{"editor":null,"default":760},"h":{"editor":null,"default":600},"$preview":{"width":760,"height":600}}'>
+<script type="text/x-dc" data-dc-script data-props='{"active":{"editor":"int","default":4,"min":0,"max":11},"showVehicle":{"editor":"boolean","default":true},"showDeviceLocation":{"editor":"boolean","default":false},"showRoute":{"editor":"boolean","default":true},"showPins":{"editor":"boolean","default":true},"showControls":{"editor":"boolean","default":true},"routeVariant":{"editor":null,"default":"a"},"routeName":{"editor":null,"default":"West Loop A"},"siteName":{"editor":null,"default":"MVD"},"fitRoute":{"editor":"boolean","default":false},"w":{"editor":null,"default":760},"h":{"editor":null,"default":600},"$preview":{"width":760,"height":600}}'>
 class Component extends DCLogic {
   renderVals() {
     const showRoute = this.props.showRoute ?? true;
+    const showPins = this.props.showPins ?? true;
     const active = showRoute ? Number(this.props.active ?? 4) : 0;
     const showVehicle = this.props.showVehicle ?? true;
     const showDeviceLocation = this.props.showDeviceLocation ?? false;
@@ -109,7 +110,7 @@ class Component extends DCLogic {
     };
     const variant = variants[this.props.routeVariant || 'a'];
     const pts = variant.points;
-    const pins = (showRoute ? pts : []).map((p, i) => {
+    const pins = (showRoute && showPins ? pts : []).map((p, i) => {
       const n = i + 1;
       const isActive = n === active;
       const done = active > 0 && n < active;
@@ -154,13 +155,13 @@ class Component extends DCLogic {
       w: this.props.w ?? 760,
       h: this.props.h ?? 600,
       showRoute, routePath: variant.path, siteName,
-      mapLabel: showRoute ? 'Map of test route ' + routeName + ' with ' + pts.length + ' evaluation points' : 'Map centered on test site ' + siteName,
+      mapLabel: showRoute ? 'Map of test route ' + routeName + (showPins ? ' with ' + pts.length + ' evaluation points' : '') : 'Map centered on test site ' + siteName,
       mapContentStyle: 'position: absolute; inset: 0; transform-origin: center; transform: ' + (transform || 'none') + ';',
       siteMarkerStyle: 'position: absolute; ' + sitePosition + ' display: flex; align-items: center; gap: var(--space-6); padding: var(--space-4) var(--space-8); background: var(--color-charcoal); color: var(--color-white); border-radius: 6px; font-size: 11px; font-weight: 600;',
-      showMapControls: !this.props.fitRoute,
-      pins, active,
+      showMapControls: !this.props.fitRoute && (this.props.showControls ?? true),
+      pins, active, showPointLegend: showRoute && showPins,
       activeLabel: cur ? cur[2] : '',
-      showCallout: !!cur,
+      showCallout: showPins && !!cur,
       calloutStyle,
       showVehicleDot: showVehicle && (active >= 2 || showDeviceLocation),
       locationLabel: showDeviceLocation ? 'Simulated current device location' : 'Current vehicle location',

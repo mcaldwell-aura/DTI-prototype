@@ -1,8 +1,13 @@
 (() => {
   const params = new URLSearchParams(window.location.search);
+  const siteIds = new Map([
+    ['Chandler', 'chandler'], ['Glendale', 'glendale'], ['Mesa', 'mesa'],
+    ['Phoenix', 'west-phoenix'], ['West Phoenix MVD', 'west-phoenix'],
+    ['Scottsdale', 'scottsdale'], ['Tucson', 'tucson']
+  ]);
   const siteFor = (query) => {
     const site = query.get('siteId') || query.get('location') || 'west-phoenix';
-    return site === 'West Phoenix MVD' ? 'west-phoenix' : site;
+    return siteIds.get(site) || site;
   };
   const siteId = siteFor(params);
   const context = {
@@ -18,6 +23,12 @@
     { id: 'east-loop', name: 'East Demo Loop', minutes: 19, miles: 4.6, testType: 'nc', siteId: 'east-demo', enabled: true, variant: 'b' },
     { id: 'commercial-loop', name: 'Commercial Practice Loop', minutes: 30, miles: 8.2, testType: 'commercial', siteId: 'west-phoenix', enabled: true, variant: 'a' }
   ];
+  for (const siteId of ['chandler', 'glendale', 'mesa', 'scottsdale', 'tucson']) {
+    routes.push(
+      { id: siteId + '-sample-primary', name: 'Sample primary route', minutes: 22, miles: 5.4, testType: 'nc', siteId, enabled: true, variant: 'a' },
+      { id: siteId + '-sample-alternate', name: 'Sample alternate route', minutes: 18, miles: 4.2, testType: 'nc', siteId, enabled: true, variant: 'b' }
+    );
+  }
   const eligibleRoutes = routes.filter((route) => route.enabled && route.testType === context.testType && route.siteId === context.siteId)
     .map((route) => ({ ...route, endLocation: { latitude: 33.4884, longitude: -112.1494, simulated: true } }));
   const scopeFor = (query) => {
@@ -80,7 +91,10 @@
   if (params.get('testId')?.startsWith('DEMO-') && demoStart) {
     try {
       if (window.sessionStorage.getItem(demoKey) === null) {
-        if (['camera', 'road', 'review'].includes(demoStart)) window.DTIRouteSession.save('west-loop-a');
+        if (['camera', 'road', 'review'].includes(demoStart)) {
+          if (!eligibleRoutes.length) throw new Error('No eligible route for demo entry');
+          window.DTIRouteSession.save(eligibleRoutes[0].id);
+        }
         if (['acknowledgement', 'session', 'checks', 'route', 'camera', 'road', 'review'].includes(demoStart)) {
           window.sessionStorage.setItem(fieldsKey('Customer Information'), JSON.stringify({ customerInformationVerified: true, photoCaptured: true }));
         }

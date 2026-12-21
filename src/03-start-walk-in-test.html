@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<html lang="en"><head>
+<html lang="en" class="tablet-app"><head>
 <meta charset="utf-8">
 <title>DTI Examiner – Start new test</title>
 <script src="shared/runtime.js"></script>
-<script src="shared/route-session.js"></script>
+<script src="shared/route-session.js?v=location-routes-20261221"></script>
 <script src="shared/customer-lookup.js"></script>
-  <link rel="stylesheet" href="shared/styles.css?v=adot-20261221b">
+  <link rel="stylesheet" href="shared/styles.css?v=tablet-primary-20261221">
 <style>
   .lookup-body { flex: 1; min-height: 0; display: grid; grid-template-columns: 380px minmax(0, 1fr); }
   .lookup-column { min-width: 0; min-height: 0; overflow-y: auto; padding: var(--space-24) var(--space-28); display: flex; flex-direction: column; gap: var(--space-22); }
@@ -27,7 +27,7 @@
   .lookup-match { display: flex; align-items: center; gap: var(--space-8); margin: 0; padding: var(--space-12); border-radius: 10px; background: var(--color-green-light); color: var(--color-green); font-size: 14px; }
   .lookup-button { min-height: 52px; padding: 0 var(--space-22); border: 1px solid var(--color-indigo); border-radius: 10px; background: var(--color-indigo); color: var(--color-white); font: 700 15px var(--font-sans); cursor: pointer; }
   .lookup-button:disabled { opacity: 0.55; cursor: not-allowed; }
-  .lookup-find { display: flex; align-items: center; justify-content: center; gap: var(--space-8); border-color: #000; background: #000; }
+  .lookup-find { display: flex; align-items: center; justify-content: center; gap: var(--space-8); }
   .lookup-criteria { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); padding: var(--space-4); border-radius: 10px; background: var(--color-off-white-alt); }
   .lookup-criteria label { position: relative; }
   .lookup-criteria input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
@@ -193,7 +193,7 @@
 
     <div class="lookup-footer">
       <span style="flex: 1; align-self: center; font-size: 14px; color: var(--color-slate-dark)">{{summary}}</span>
-      <a href="{{homeUrl}}" style="height: 52px; padding: 0 var(--space-22); border-radius: 10px; border: 1px solid var(--color-line-dark); display: flex; align-items: center; color: var(--color-charcoal); font-weight: 600; font-size: 15px; text-decoration: none">Cancel</a>
+      <a class="secondary-button" href="{{homeUrl}}" style="height: 52px; padding: 0 var(--space-22); border-radius: 10px; display: flex; align-items: center; font-weight: 600; font-size: 15px; text-decoration: none">Cancel</a>
       <div class="lookup-final-action">
         <sc-if value="{{showCreate}}" hint-placeholder-val="{{ true }}">
           <button type="button" id="create-test" class="lookup-button lookup-create" disabled="{{createDisabled}}" sc-camel-on-click="{{createTest}}">Create test and check in

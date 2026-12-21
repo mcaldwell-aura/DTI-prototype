@@ -37,9 +37,9 @@ test('location selection carries the city and its site into the start screen', (
   const window = { innerWidth: 1280, innerHeight: 800, addEventListener() {} };
   const script = html.match(/<script>\s*([\s\S]*?)<\/script>/)[1];
   vm.runInNewContext(script, { window, document });
-  for (const [name, expectedSite, hasRoutes] of [['Phoenix', 'west-phoenix', true], ['Tucson', 'tucson', false]]) {
-    const option = options.find((entry) => entry[1] === name);
-    assert.ok(option, `Missing ${name}`);
+  assert.ok(options.length > 0);
+  for (const option of options) {
+    const [, name, expectedSite] = option;
     city.selectedOptions = [{ dataset: { siteId: option[2] } }];
     form.submit();
     assert.equal(site.value, expectedSite);
@@ -47,7 +47,22 @@ test('location selection carries the city and its site into the start screen', (
     const sessionWindow = { location: { search: '?' + query } };
     vm.runInNewContext(read(join(root, 'shared', 'route-session.js')), { window: sessionWindow, URLSearchParams });
     assert.equal(sessionWindow.DTIRouteSession.context.siteName, name);
-    assert.equal(sessionWindow.DTIRouteSession.eligibleRoutes.length > 0, hasRoutes);
+    const session = sessionWindow.DTIRouteSession;
+    assert.ok(session.eligibleRoutes.length >= 2, `Missing demo routes for ${name}`);
+    assert.ok(session.eligibleRoutes.every((route) => route.siteId === expectedSite && route.testType === 'nc' && route.enabled));
+    const locationOnlyWindow = { location: { search: '?' + new URLSearchParams({ location: name }) } };
+    vm.runInNewContext(read(join(root, 'shared', 'route-session.js')), { window: locationOnlyWindow, URLSearchParams });
+    assert.equal(locationOnlyWindow.DTIRouteSession.context.siteId, expectedSite);
+    assert.ok(locationOnlyWindow.DTIRouteSession.eligibleRoutes.length >= 2, `Missing location-only demo routes for ${name}`);
+  }
+});
+
+test('route selection excludes routes from other sites and test types', () => {
+  for (const search of ['?siteId=chandler&testType=commercial', '?siteId=unknown&testType=nc']) {
+    const window = { location: { search } };
+    vm.runInNewContext(read(join(root, 'shared', 'route-session.js')), { window, URLSearchParams });
+    assert.equal(window.DTIRouteSession.eligibleRoutes.length, 0);
+    assert.throws(() => window.DTIRouteSession.save('west-loop-a'), /not eligible/);
   }
 });
 

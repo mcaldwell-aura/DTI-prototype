@@ -1,14 +1,14 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="tablet-app">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>DTI Examiner - Customer acknowledgement</title>
-<script src="shared/route-session.js"></script>
+<script src="shared/route-session.js?v=location-routes-20261221"></script>
 <script src="shared/test-actions.js"></script>
 <script src="shared/test-header.js"></script>
 <script src="shared/motion-alert.js"></script>
-<link rel="stylesheet" href="shared/styles.css">
+<link rel="stylesheet" href="shared/styles.css?v=tablet-primary-20261221">
 <style>
   html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; background: #e5e7eb; }
   #screen-root { position: absolute; width: 1280px; height: 800px; transform-origin: top left; }
@@ -54,7 +54,8 @@
   .footer { display: flex; height: 84px; flex: 0 0 84px; align-items: center; gap: 14px; padding: 0 32px; border-top: 1px solid var(--color-line); }
   .footer-spacer { flex: 1; }
   .cancel, #continue-button { display: flex; height: 52px; box-sizing: border-box; align-items: center; justify-content: center; border-radius: 10px; font: 700 15px var(--font-sans); text-decoration: none; }
-  .cancel { min-width: 160px; border: 1px solid var(--color-line-dark); background: var(--color-white); color: var(--color-charcoal); }
+  .cancel { min-width: 160px; border: 1px solid var(--color-indigo); background: var(--color-white); color: var(--color-indigo); }
+  .cancel:hover { color: var(--color-indigo); }
   #required-message { color: var(--color-red); font-size: 13px; text-align: right; }
   #continue-button { min-width: 300px; padding: 0 18px; border: 0; background: var(--color-indigo); color: var(--color-white); cursor: pointer; }
   #continue-button:disabled { background: var(--color-line); color: var(--color-slate-dark); cursor: not-allowed; }

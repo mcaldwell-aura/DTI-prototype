@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<html lang="en"><head>
+<html lang="en" class="tablet-app"><head>
 <meta charset="utf-8">
 <title>DTI Examiner - Route management</title>
 <script src="shared/runtime.js"></script>
-<script src="shared/route-session.js"></script>
+<script src="shared/route-session.js?v=location-routes-20261221"></script>
 <script src="shared/route-recording.js"></script>
-<link rel="stylesheet" href="shared/styles.css?v=adot-20261221b">
+<link rel="stylesheet" href="shared/styles.css?v=tablet-primary-20261221">
 <style>
   .route-overlay { position: absolute; z-index: 20; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(20,24,29,0.55); }
   .route-dialog { box-sizing: border-box; width: 580px; max-height: 740px; overflow-y: auto; padding: var(--space-32); border-radius: 14px; background: var(--color-white); box-shadow: 0 12px 40px rgba(20,24,29,0.18); }
@@ -22,13 +22,14 @@
   .route-hint { margin: var(--space-6) 0 0; color: var(--color-slate); font-size: 13px; }
   .route-error { margin: var(--space-6) 0 0; color: var(--color-red); font-size: 14px; font-weight: 600; }
   .route-record { display: inline-flex; min-height: 44px; box-sizing: border-box; align-items: center; padding: 0 var(--space-16); border: 1px solid var(--color-indigo); border-radius: 10px; background: var(--color-white); color: var(--color-indigo); font-size: 14px; font-weight: 700; text-decoration: none; white-space: nowrap; }
+  .route-record:hover { color: var(--color-indigo); }
   .route-record:focus-visible { outline: 3px solid var(--color-indigo-light); outline-offset: var(--space-2); }
   .route-name { overflow-wrap: anywhere; }
   .route-sort-active { font-weight: 700; }
   .route-sort-neutral { opacity: 0.55; }
   .route-sort-announcement { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
   .route-actions { display: flex; justify-content: flex-end; gap: var(--space-12); margin-top: var(--space-20); }
-  .route-actions button { min-width: 130px; min-height: 52px; padding: 0 var(--space-20); border: 1px solid var(--color-line-dark); border-radius: 10px; background: var(--color-white); color: var(--color-charcoal); font: 700 15px var(--font-sans); cursor: pointer; }
+  .route-actions button { min-width: 130px; min-height: 52px; padding: 0 var(--space-20); border: 1px solid var(--color-indigo); border-radius: 10px; background: var(--color-white); color: var(--color-indigo); font: 700 15px var(--font-sans); cursor: pointer; }
   .route-actions .route-primary { border-color: var(--color-indigo); background: var(--color-indigo); color: var(--color-white); }
   .route-actions button:focus-visible, .route-type-toggle:focus-visible, .route-input:focus-visible { outline: 3px solid var(--color-indigo-light); outline-offset: var(--space-2); }
 </style>
@@ -208,6 +209,7 @@ class Component extends DCLogic {
     }
     return [
       { name: 'Sample primary route', testTypes: ['Non-commercial'], status: 'Active', recorded: true },
+      { name: 'Sample alternate route', testTypes: ['Non-commercial'], status: 'Active', recorded: true },
       { name: 'Sample secondary route', testTypes: ['Non-commercial'], status: 'Inactive', recorded: false }
     ];
   }

@@ -1,15 +1,15 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="tablet-app">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>DTI Examiner - Select route</title>
-<script src="shared/route-session.js"></script>
+<script src="shared/route-session.js?v=location-routes-20261221"></script>
 <script src="shared/test-actions.js"></script>
 <script src="shared/test-header.js"></script>
 <script src="shared/motion-alert.js"></script>
 <script src="shared/runtime.js"></script>
-<link rel="stylesheet" href="shared/styles.css">
+<link rel="stylesheet" href="shared/styles.css?v=tablet-primary-20261221">
 <style>
   html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #e5e7eb; }
   body > x-dc, body > #dc-root { display: block; position: absolute; width: 1280px; height: 800px; transform-origin: top left; }
@@ -28,7 +28,7 @@
   .map-frame { height: 536px; overflow: hidden; border: 1px solid var(--color-line); border-radius: 14px; }
   .map-caption { margin: var(--space-10) 0 0; font-size: 12px; color: var(--color-slate); }
   .route-footer { display: flex; height: 88px; flex: 0 0 88px; align-items: center; justify-content: flex-end; gap: var(--space-16); padding: 0 var(--space-24); border-top: 1px solid var(--color-line); background: var(--color-white); }
-  .action { display: flex; min-width: 160px; min-height: 52px; box-sizing: border-box; align-items: center; justify-content: center; padding: 0 var(--space-24); border: 1px solid var(--color-line-dark); border-radius: 10px; background: var(--color-white); color: var(--color-charcoal); font: 700 16px var(--font-sans); cursor: pointer; }
+  .action { display: flex; min-width: 160px; min-height: 52px; box-sizing: border-box; align-items: center; justify-content: center; padding: 0 var(--space-24); border: 1px solid var(--color-indigo); border-radius: 10px; background: var(--color-white); color: var(--color-indigo); font: 700 16px var(--font-sans); cursor: pointer; }
   .primary { border-color: var(--color-indigo); background: var(--color-indigo); color: var(--color-white); }
   .action:disabled { border-color: var(--color-line); background: var(--color-line); color: var(--color-slate-dark); cursor: not-allowed; }
   .route-error { position: absolute; z-index: 30; right: 24px; bottom: 104px; max-width: 650px; padding: var(--space-16); border-radius: 10px; background: var(--color-red); color: var(--color-white); font-size: 15px; }
@@ -53,7 +53,6 @@
       </sc-for>
       <sc-if value="{{noRoutes}}"><p class="empty-routes">No eligible routes are available for this test type and site. A route is required to continue.</p></sc-if>
       <sc-if value="{{routeUnavailable}}"><p class="route-note" role="status">The previously selected route is no longer eligible. Choose another route to continue.</p></sc-if>
-      <p class="route-note">You can change your route before starting the road test.</p>
     </section>
     <section class="map-section" aria-labelledby="map-title">
       <h2 class="map-heading" id="map-title">{{mapTitle}}</h2>

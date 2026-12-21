@@ -1,14 +1,14 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="tablet-app">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>DTI Examiner - Camera verification</title>
-<script src="shared/route-session.js"></script>
+<script src="shared/route-session.js?v=location-routes-20261221"></script>
 <script src="shared/test-actions.js"></script>
 <script src="shared/test-header.js"></script>
 <script src="shared/motion-alert.js"></script>
-<link rel="stylesheet" href="shared/styles.css">
+<link rel="stylesheet" href="shared/styles.css?v=tablet-primary-20261221">
 <style>
   html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #e5e7eb; }
   #screen-root { position: absolute; width: 1280px; height: 800px; transform-origin: top left; font-family: var(--font-sans); color: var(--color-charcoal); }
@@ -29,7 +29,7 @@
   .check[data-status="failed"] .check-icon, .check[data-status="failed"] .check-status { color: var(--color-red); }
   .feed-section { display: flex; min-width: 0; min-height: 0; flex-direction: column; gap: var(--space-12); }
   .mock-feed { display: flex; min-height: 0; flex: 1; flex-direction: column; overflow: hidden; border: 1px solid var(--color-line); border-radius: 14px; background: var(--color-off-white-alt); }
-  .feed-header { display: flex; justify-content: space-between; gap: var(--space-12); padding: var(--space-16); background: var(--color-charcoal); color: var(--color-white); font-size: 15px; font-weight: 600; }
+  .feed-header { display: flex; justify-content: space-between; gap: var(--space-12); padding: var(--space-16); background: var(--color-header-blue); color: var(--color-white); font-size: 15px; font-weight: 600; }
   .feed-preview { display: flex; min-height: 0; flex: 1; align-items: center; justify-content: center; padding: var(--space-24); }
   .feed-preview svg { width: 100%; height: 100%; max-height: 300px; color: var(--color-slate); }
   .feed-footer { display: flex; justify-content: space-around; padding: var(--space-16); border-top: 1px solid var(--color-line-dark); color: var(--color-slate-dark); font-size: 16px; font-weight: 600; }
@@ -37,7 +37,7 @@
   .demo-controls { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-12); padding: var(--space-14) var(--space-16); border: 1px solid var(--color-line); border-radius: 12px; background: var(--color-white); font-size: 14px; }
   select { min-height: 44px; padding: 0 var(--space-12); border: 1px solid var(--color-line-dark); border-radius: 8px; background: var(--color-white); color: var(--color-charcoal); font: 14px var(--font-sans); }
   .camera-footer { display: flex; height: 88px; flex: 0 0 88px; align-items: center; justify-content: flex-end; gap: var(--space-12); padding: 0 var(--space-24); border-top: 1px solid var(--color-line); background: var(--color-white); }
-  .action { display: flex; min-width: 130px; min-height: 52px; box-sizing: border-box; align-items: center; justify-content: center; padding: 0 var(--space-24); border: 1px solid var(--color-line-dark); border-radius: 10px; background: var(--color-white); color: var(--color-charcoal); font: 700 16px var(--font-sans); text-decoration: none; cursor: pointer; }
+  .action { display: flex; min-width: 130px; min-height: 52px; box-sizing: border-box; align-items: center; justify-content: center; padding: 0 var(--space-24); border: 1px solid var(--color-indigo); border-radius: 10px; background: var(--color-white); color: var(--color-indigo); font: 700 16px var(--font-sans); text-decoration: none; cursor: pointer; }
   .primary { border-color: var(--color-indigo); background: var(--color-indigo); color: var(--color-white); }
   .primary:hover { color: var(--color-white); background: var(--color-indigo-dark); }
   .primary:disabled { border-color: var(--color-line); background: var(--color-line); color: var(--color-slate-dark); cursor: not-allowed; }

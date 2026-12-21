@@ -1,32 +1,30 @@
 <!DOCTYPE html>
-<html lang="en"><head>
+<html lang="en" class="tablet-app"><head>
 <meta charset="utf-8">
 <title>DTI Examiner – Road test</title>
 <script src="shared/runtime.js"></script>
-<script src="shared/route-session.js"></script>
+<script src="shared/route-session.js?v=location-routes-20261221"></script>
 <script src="shared/road-test-session.js"></script>
 <script src="shared/test-header.js"></script>
-  <link rel="stylesheet" href="shared/styles.css">
+  <link rel="stylesheet" href="shared/styles.css?v=tablet-primary-20261221">
 <style>
   .safety-panel { flex: 1; min-height: 0; overflow-y: auto; padding: var(--space-16) var(--space-20); }
   .safety-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-16); }
   .safety-heading h1 { margin: 0 0 var(--space-4); font-size: 21px; }
-  .safety-heading p { margin: 0; color: var(--color-indigo); font-size: 14px; font-weight: 700; }
+  .safety-heading p { margin: 0; color: var(--color-slate); font-size: 14px; font-weight: 700; }
   .safety-note { margin: var(--space-12) 0 var(--space-8); color: var(--color-slate); font-size: 13px; line-height: 1.4; }
   .safety-list { display: flex; flex-direction: column; gap: var(--space-8); }
   .safety-error { display: flex; align-items: center; justify-content: space-between; gap: var(--space-12); width: 100%; min-height: 52px; padding: var(--space-8) var(--space-16); box-sizing: border-box; border: 1px solid var(--color-line-dark); border-radius: 10px; background: var(--color-white); color: var(--color-charcoal); font: 600 15px var(--font-sans); text-align: left; cursor: pointer; }
-  .safety-error[aria-pressed="true"] { border: 2px solid var(--color-indigo); background: var(--color-indigo); color: var(--color-white); }
+  .safety-error[aria-pressed="true"] { border: 2px solid var(--color-indigo); background: var(--color-indigo-pale); color: var(--color-charcoal); }
   .safety-error:disabled { border-color: var(--color-line); background: var(--color-off-white); color: var(--color-slate-dark); cursor: default; }
   .safety-status { flex-shrink: 0; font-size: 13px; white-space: nowrap; }
   .safety-footer { flex-shrink: 0; padding: var(--space-12) var(--space-20); border-top: 1px solid var(--color-line); background: var(--color-off-white); }
   .safety-progress { margin-bottom: var(--space-10); font-size: 13px; color: var(--color-slate-dark); }
   .safety-actions { display: flex; gap: var(--space-10); }
   .safety-actions input { min-width: 0; flex: 1; padding: 0 var(--space-14); border: 1px solid var(--color-line-dark); border-radius: 10px; font: 15px var(--font-sans); }
-  .safety-actions button { min-height: 52px; padding: 0 var(--space-18); border: 1px solid var(--color-line-dark); border-radius: 10px; background: var(--color-white); color: var(--color-charcoal); font: 600 15px var(--font-sans); cursor: pointer; }
+  .safety-actions button { min-height: 52px; padding: 0 var(--space-18); border: 1px solid var(--color-indigo); border-radius: 10px; background: var(--color-white); color: var(--color-indigo); font: 600 15px var(--font-sans); cursor: pointer; }
   .safety-actions .save-results { border-color: var(--color-indigo); background: var(--color-indigo); color: var(--color-white); }
   .safety-actions button:disabled { border-color: var(--color-line); background: var(--color-line); color: var(--color-slate-dark); cursor: default; }
-  .location-caption { display: flex; flex-shrink: 0; align-items: center; gap: var(--space-8); color: var(--color-slate-dark); font-size: 12px; }
-  .location-caption button { min-height: 44px; padding: 0 var(--space-10); border: 1px solid var(--color-line-dark); border-radius: 8px; background: var(--color-white); color: var(--color-indigo); font: 600 12px var(--font-sans); cursor: pointer; }
   .exam-error { position: absolute; z-index: 30; right: 20px; bottom: 84px; max-width: 650px; padding: var(--space-16); border-radius: 10px; background: var(--color-red); color: var(--color-white); font-size: 15px; }
   .exam-load-error { position: absolute; z-index: 40; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-20); background: var(--color-white); }
   .exam-load-error button { min-height: 52px; padding: 0 var(--space-24); border: none; border-radius: 10px; background: var(--color-indigo); color: var(--color-white); font: 600 16px var(--font-sans); cursor: pointer; }
@@ -34,7 +32,7 @@
   .recorded-header { color: var(--color-slate); font-size: 12px; font-weight: 600; }
   .recorded-error { align-items: center; border: 1px solid var(--color-line); border-radius: 10px; }
   .recorded-date { display: flex; flex-direction: column; gap: var(--space-4); font: 500 12px var(--font-mono); }
-  .note-button { min-height: 44px; border: 1px solid var(--color-line-dark); border-radius: 8px; background: var(--color-white); color: var(--color-indigo); font: 600 13px var(--font-sans); cursor: pointer; }
+  .note-button { min-height: 44px; border: 1px solid var(--color-indigo); border-radius: 8px; background: var(--color-white); color: var(--color-indigo); font: 600 13px var(--font-sans); cursor: pointer; }
   .exam-notice { margin: var(--space-8) var(--space-20) 0; padding: var(--space-12); border-radius: 8px; background: var(--color-amber-light); color: var(--color-amber-dark); font-size: 13px; line-height: 1.4; }
   .exam-dialog-overlay { position: absolute; z-index: 20; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(20,24,29,0.6); }
   .note-dialog { width: 540px; padding: var(--space-24); border-radius: 14px; background: var(--color-white); }
@@ -42,11 +40,10 @@
   .note-dialog p { margin: 0 0 var(--space-16); font-size: 15px; line-height: 1.5; }
   .note-dialog textarea { width: 100%; min-height: 120px; box-sizing: border-box; padding: var(--space-12); border: 1px solid var(--color-line-dark); border-radius: 8px; font: 15px var(--font-sans); }
   .note-dialog-actions { display: flex; justify-content: flex-end; gap: var(--space-12); margin-top: var(--space-20); }
-  .note-dialog-actions button, .end-confirm { min-height: 52px; padding: 0 var(--space-20); border: 1px solid var(--color-line-dark); border-radius: 10px; background: var(--color-white); color: var(--color-charcoal); font: 600 15px var(--font-sans); cursor: pointer; }
+  .note-dialog-actions button, .end-confirm { min-height: 52px; padding: 0 var(--space-20); border: 1px solid var(--color-indigo); border-radius: 10px; background: var(--color-white); color: var(--color-indigo); font: 600 15px var(--font-sans); cursor: pointer; }
   .note-dialog-actions .save-note { border-color: var(--color-indigo); background: var(--color-indigo); color: var(--color-white); }
-  .end-confirm { border: none; background: var(--color-charcoal); color: var(--color-white); }
-  .exam-action.review-action { background: var(--color-indigo); }
-  .end-confirm.failure { background: var(--color-red); }
+  .end-confirm { background: var(--color-indigo); color: var(--color-white); }
+  .end-confirm.failure { border-color: var(--color-red); background: var(--color-red); color: var(--color-white); }
   .end-confirm:disabled, .exam-action:disabled { opacity: 0.5; cursor: default; }
   .ended-overlay { position: absolute; z-index: 15; left: 460px; right: 0; top: 72px; bottom: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-20); background: var(--color-white); }
   .ended-overlay a, .ended-overlay button { display: flex; min-height: 52px; align-items: center; padding: 0 var(--space-24); border: none; border-radius: 10px; background: var(--color-indigo); color: var(--color-white); text-decoration: none; font: 600 16px var(--font-sans); cursor: pointer; }
@@ -64,7 +61,7 @@
   <!-- TODO: Relocate the recording indicator to the Road Test body if needed. -->
   <main style="flex: 1; min-height: 0; display: flex">
     <section aria-label="Route map" style="width: 460px; flex-shrink: 0; position: relative; border-right: 1px solid var(--color-line)">
-      <dc-import name="RouteMap" active="{{mapActive}}" show-vehicle="{{yes}}" show-device-location="{{yes}}" show-route="{{hasAssignedRoute}}" route-variant="{{assignedMapVariant}}" route-name="{{assignedRouteName}}" site-name="{{siteName}}" fit-route="{{noAssignedRoute}}" w="460" h="656" hint-size="460px,656px"></dc-import>
+      <dc-import name="RouteMap" active="{{mapActive}}" show-vehicle="{{yes}}" show-device-location="{{yes}}" show-route="{{hasAssignedRoute}}" show-controls="{{no}}" route-variant="{{assignedMapVariant}}" route-name="{{assignedRouteName}}" site-name="{{siteName}}" fit-route="{{noAssignedRoute}}" w="460" h="656" hint-size="460px,656px"></dc-import>
       <sc-if value="{{showWestLoopGuidance}}">
       <div style="position: absolute; left: 12px; right: 12px; top: 12px; display: flex; align-items: center; gap: var(--space-12); padding: var(--space-10) var(--space-14); background: var(--color-white); border-radius: 12px; box-shadow: 0 2px 10px rgba(20,24,29,0.18)">
         <svg width="26" height="26" sc-camel-view-box="0 0 24 24" fill="none" stroke="var(--color-indigo)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 20V9h10"></path><path d="M13 5l4 4-4 4"></path></svg>
@@ -136,7 +133,7 @@
           <div style="display: flex; gap: var(--space-10)">
             <label for="note" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Optional note</label>
             <input id="note" type="text" placeholder="Optional note" value="{{note}}" sc-camel-on-change="{{changeNote}}" style="flex: 1; height: 52px; border: 1px solid var(--color-line-dark); border-radius: 10px; padding: 0 var(--space-14); font: 500 15px var(--font-sans); color: var(--color-charcoal); background: var(--color-white)">
-            <button sc-camel-on-click="{{clearSel}}" style="height: 52px; padding: 0 var(--space-18); border-radius: 10px; border: 1px solid var(--color-line-dark); background: var(--color-white); font: 600 15px var(--font-sans); color: var(--color-charcoal)">Clear</button>
+            <button class="secondary-button" sc-camel-on-click="{{clearSel}}" style="height: 52px; padding: 0 var(--space-18); border-radius: 10px; font: 600 15px var(--font-sans)">Clear</button>
             <button sc-camel-on-click="{{save}}" disabled="{{noSel}}" style="{{saveStyle}}">{{saveLabel}}</button>
           </div>
         </div>
@@ -165,8 +162,8 @@
   <footer style="height: 72px; flex-shrink: 0; display: flex; align-items: center; gap: var(--space-12); padding: 0 var(--space-20); background: var(--color-white); border-top: 1px solid var(--color-line)">
     <button class="exam-action" disabled="{{inactive}}" sc-camel-on-click="{{openFail}}" style="height: 52px; padding: 0 var(--space-22); border-radius: 10px; border: none; background: var(--color-red); color: var(--color-white); font: 700 15px var(--font-sans); display: flex; align-items: center; gap: var(--space-8)">
       <svg width="18" height="18" sc-camel-view-box="0 0 24 24" fill="none" stroke="var(--color-white)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l9 16H3z"></path><path d="M12 10v4M12 17h.01"></path></svg>Automatic failure</button>
-    <div class="location-caption"><span>Simulated location: {{locationLabel}}</span><button type="button" sc-camel-on-click="{{toggleLocation}}">{{locationAction}}</button></div>
-    <span style="flex: 1; text-align: center; font-size: 13px; color: var(--color-slate)">{{recordingNote}}</span>
+    <span style="flex: 1"></span>
+    <sc-if value="{{showCameraWarning}}"><span role="status" style="font-size: 13px; color: var(--color-slate)">No camera is connected.</span></sc-if>
     <button type="button" class="exam-action end-confirm review-action" disabled="{{cannotReview}}" sc-camel-on-click="{{reviewTest}}">Review test</button>
   </footer>
 
@@ -201,7 +198,7 @@
           <span style="font-size: 12px; color: var(--color-slate)">Prototype reasons. GPS and DTI handoff are simulated.</span>
         </fieldset>
         <div style="display: flex; gap: var(--space-10); justify-content: flex-end; padding: var(--space-14) var(--space-24) var(--space-20); border-top: 1px solid var(--color-light-gray)">
-          <button class="dialog-cancel" sc-camel-on-click="{{closeModal}}" style="height: 52px; padding: 0 var(--space-20); border-radius: 10px; border: 1px solid var(--color-line-dark); background: var(--color-white); font: 600 15px var(--font-sans); color: var(--color-charcoal)">Cancel</button>
+          <button class="dialog-cancel secondary-button" sc-camel-on-click="{{closeModal}}" style="height: 52px; padding: 0 var(--space-20); border-radius: 10px; font: 600 15px var(--font-sans)">Cancel</button>
           <button type="button" class="end-confirm failure" disabled="{{cannotSaveFailure}}" sc-camel-on-click="{{saveFailure}}">Record automatic failure</button>
         </div>
       </div>
@@ -221,7 +218,7 @@
           <sc-if value="{{hasPendingChanges}}"><p style="margin: 0; color: var(--color-amber); font-size: 14px">Unsaved selections, notes, or checklist changes will not be included.</p></sc-if>
         </div>
         <div style="display: flex; gap: var(--space-10); justify-content: flex-end; padding: var(--space-14) var(--space-24) var(--space-20); border-top: 1px solid var(--color-light-gray)">
-          <button class="dialog-cancel" sc-camel-on-click="{{closeModal}}" style="height: 52px; padding: 0 var(--space-20); border-radius: 10px; border: 1px solid var(--color-line-dark); background: var(--color-white); font: 600 15px var(--font-sans); color: var(--color-charcoal)">Keep testing</button>
+          <button class="dialog-cancel secondary-button" sc-camel-on-click="{{closeModal}}" style="height: 52px; padding: 0 var(--space-20); border-radius: 10px; font: 600 15px var(--font-sans)">Keep testing</button>
           <button type="button" class="end-confirm" sc-camel-on-click="{{endTest}}">End test</button>
         </div>
       </div>
@@ -347,7 +344,7 @@ class Component extends DCLogic {
         items: items.map((element) => {
           const on = sel.includes(element.id);
           return { label: element.label, selected: on,
-            style: chip + (on ? 'background: var(--color-indigo); color: var(--color-white); border: 2px solid var(--color-indigo);' : 'background: var(--color-white); color: var(--color-charcoal); border: 1px solid var(--color-line-dark);'),
+            style: chip + (on ? 'background: var(--color-indigo-pale); color: var(--color-charcoal); border: 2px solid var(--color-indigo);' : 'background: var(--color-white); color: var(--color-charcoal); border: 1px solid var(--color-line-dark);'),
             pick: () => toggle(element.id) };
         })
       };
@@ -377,10 +374,8 @@ class Component extends DCLogic {
       noAssignedRoute: !assignedRoute,
       showWestLoopGuidance: !!assignedRoute && assignedRoute.id === 'west-loop-a' && !!st.farLocation,
       mapActive: st.farLocation ? 4 : assignedRoute?.variant === 'b' ? 9 : assignedRoute?.variant === 'c' ? 8 : 11,
-      locationLabel: st.farLocation ? 'away from route end' : 'near route end',
-      locationAction: st.farLocation ? 'Simulate near end' : 'Simulate away',
       toggleLocation: () => this.setState({ farLocation: !st.farLocation, saveError: '' }),
-      recordingNote: 'Each saved error records the time and simulated GPS location. ' + (routeSession.cameraConnected ? 'Video capture is mocked.' : 'No camera is connected.'),
+      showCameraWarning: !routeSession.cameraConnected,
       groups, saved: list, count: saved.length,
       hasLegacyErrors: saved.some((error) => error.legacy),
       hasAutomaticFailure: this.exam.events.some((event) => event.type === 'automatic-failure'),
@@ -403,7 +398,7 @@ class Component extends DCLogic {
       headerStartTime: started ? new Date(this.exam.startedAt).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true }) : 'Not started',
       notStarted: !started,
       start: () => this.persistExam({ startedAt: Date.now() }),
-      yes: true,
+      yes: true, no: false,
       isRecord: tab === 'record', isList: tab === 'list',
       isSafety: tab === 'safety',
       safetyTabStyle: tabStyle(tab === 'safety'),
@@ -425,7 +420,7 @@ class Component extends DCLogic {
         }
       },
       recordTabStyle: tabStyle(tab === 'record'), listTabStyle: tabStyle(tab === 'list'),
-      countStyle: 'min-width: 26px; height: 26px; padding: 0 var(--space-6); box-sizing: border-box; border-radius: 13px; background: var(--color-charcoal); color: var(--color-white); display: inline-flex; align-items: center; justify-content: center; font: 600 13px \'IBM Plex Mono\', monospace',
+      countStyle: 'min-width: 26px; height: 26px; padding: 0 var(--space-6); box-sizing: border-box; border-radius: 13px; background: var(--color-header-blue); color: var(--color-white); display: inline-flex; align-items: center; justify-content: center; font: 600 13px \'IBM Plex Mono\', monospace',
       showRecord: () => this.setState({ tab: 'record', toast: null }),
       showList: () => this.setState({ tab: 'list', toast: null }),
       selLabel: n === 0 ? 'No error selected' : (n === 1 ? '1 error selected' : n + ' errors selected · saved as ' + n + ' separate line items'),
