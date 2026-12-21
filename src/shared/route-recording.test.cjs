@@ -146,9 +146,40 @@ test('role selection survives reloading the home history entry without losing si
   assert.equal(new URLSearchParams(h.window.location.search).get('location'), 'Demo Site');
   assert.equal(h.window.location.hash, '#demo');
   assert.equal(h.window.history.state.existing, true);
+  const homeUrl = new URL(restored.renderVals().homeUrl, 'https://example.test');
+  assert.equal(homeUrl.searchParams.get('demoRole'), 'routeManager');
+  assert.equal(homeUrl.searchParams.get('siteId'), 'site-a');
+  assert.equal(homeUrl.searchParams.get('location'), 'Demo Site');
   restored.renderVals().changeRole({ currentTarget: { value: 'examiner' } });
   assert.equal(h.component('02-start-a-test.html').renderVals().homeTitle, 'Start a road test');
   assert.equal(new URLSearchParams(h.window.location.search).has('demoRole'), false);
+});
+
+test('logo home navigation confirms before leaving an active or unsaved route recording', () => {
+  for (const pending of [false, true]) {
+    const h = screenHarness('?siteId=site-a&location=Demo+Site&routeName=Demo&routeTestTypes=Motorcycle');
+    h.loadRecordingModel();
+    const screen = h.component('22-record-route.html');
+    screen.gpsAvailable = true;
+    screen.loadRecording();
+    if (pending) h.failWrites(true);
+    screen.start();
+    let prevented = false;
+    screen.renderVals().goHome({ preventDefault() { prevented = true; } });
+    assert.equal(prevented, true);
+    assert.equal(screen.renderVals().confirmBack, true);
+    assert.equal(h.navigations.length, 0);
+    screen.stay();
+    assert.equal(screen.renderVals().confirmBack, false);
+    assert.equal(h.navigations.length, 0);
+    screen.renderVals().goHome({ preventDefault() {} });
+    screen.renderVals().leave();
+    const home = new URL(h.navigations.at(-1), 'https://example.test');
+    assert.equal(home.pathname, '/02-start-a-test.html');
+    assert.equal(home.searchParams.get('demoRole'), 'routeManager');
+    assert.equal(home.searchParams.get('siteId'), 'site-a');
+    assert.equal(home.searchParams.get('location'), 'Demo Site');
+  }
 });
 
 test('saving a valid route opens recording only after storage succeeds', () => {

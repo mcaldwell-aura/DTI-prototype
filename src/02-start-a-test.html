@@ -4,14 +4,14 @@
 <title>DTI Examiner - Start a test</title>
 <script src="shared/runtime.js"></script>
 <script src="shared/route-session.js"></script>
-<link rel="stylesheet" href="shared/styles.css?v=adot-20261221">
+<link rel="stylesheet" href="shared/styles.css?v=adot-20261221b">
 </head>
 <body>
 <x-dc>
 <!-- Keep this local-file entry screen self-contained: browsers can block sibling component fetches. -->
 <div style="width: 1280px; height: 800px; position: relative; display: flex; flex-direction: column; font-family: var(--font-sans); color: var(--color-charcoal); background: var(--color-background)">
   <header class="brand-header" style="height: 64px; flex-shrink: 0; display: flex; align-items: center; gap: var(--space-16); padding: 0 var(--space-24); border-bottom: 1px solid var(--color-line)">
-    <img class="brand-logo" src="shared/images/adot-logo-light.png" alt="ADOT">
+    <a class="brand-home" href="{{homeUrl}}" aria-label="Go to home"><img class="brand-logo" src="shared/images/adot-logo-light.png" alt="ADOT"></a>
     <div style="height: 24px; width: 1px; background: var(--color-line)"></div>
     <div style="font-size: 14px">{{siteName}}</div>
     <div style="flex: 1"></div>
@@ -121,6 +121,7 @@ class Component extends DCLogic {
     const cards = roleCards[role];
     return {
       siteName: window.DTIRouteSession.context.siteName,
+      homeUrl: window.DTIRouteSession.siteUrl(role === 'routeManager' ? '02-start-a-test.html?demoRole=routeManager' : '02-start-a-test.html'),
       startTestUrl: window.DTIRouteSession.siteUrl('03-start-walk-in-test.html'),
       pausedTestsUrl: window.DTIRouteSession.siteUrl('02a-on-hold.html'),
       routeManagementUrl: window.DTIRouteSession.siteUrl('21-route-management.html'),
