@@ -25,6 +25,14 @@ test('entry points list their own screens and their targets exist', () => {
   }
 });
 
+test('non-test headers do not display a connection indicator', () => {
+  for (const file of ['02-start-a-test.html', '02a-on-hold.html', '03-start-walk-in-test.html', '21-route-management.html', '22-record-route.html', 'Queue.dc.html']) {
+    const html = read(join(root, file));
+    assert.doesNotMatch(html, /Connected to DTI/i, file);
+    assert.doesNotMatch(html, /data-test-header/, file);
+  }
+});
+
 test('location selection carries the city and its site into the start screen', () => {
   const html = read(join(root, '01c-select-location.html'));
   const options = Array.from(html.matchAll(/<option value="([^"]+)" data-site-id="([^"]+)">/g));
