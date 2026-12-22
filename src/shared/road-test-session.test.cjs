@@ -1181,8 +1181,7 @@ test('Review groups added errors beside the frozen Review marker; Result retains
   assert.equal(review.renderVals().showErrorGroup, true);
   assert.equal(review.renderVals().errorGroupEntries.length, 2);
   review.renderVals().errorGroupEntries[0].openDetails();
-  assert.equal(review.renderVals().errorDetails.noVideoTime, true);
-  assert.equal(review.renderVals().errorDetails.videoTimestamp, 'Not captured');
+  assert.equal(review.renderVals().errorDetails.timestamp, h.model.formatTime(h.model.read().saved[0].savedAt));
   review.renderVals().closeErrorDetails();
   assert.equal(review.renderVals().showErrorGroup, true);
   review.renderVals().closeErrorGroup();
@@ -1239,7 +1238,7 @@ test('five errors in a Road Test batch and five added in Review use compact, ind
   assert.equal(review.renderVals().errorGroupEntries.length, 5);
   review.renderVals().errorGroupEntries[4].openDetails();
   assert.equal(review.renderVals().errorDetails.label, reviewEntries[4].label);
-  assert.equal(review.renderVals().errorDetails.noVideoTime, true);
+  assert.equal(review.renderVals().errorDetails.timestamp, h.model.formatTime(reviewEntries[4].savedAt));
   review.renderVals().closeErrorDetails();
   review.renderVals().closeErrorGroup();
   review.renderVals().submitTest();
@@ -1248,7 +1247,7 @@ test('five errors in a Road Test batch and five added in Review use compact, ind
   result.renderVals().errorGroupEntries[0].openDetails();
   assert.equal(result.renderVals().isResult, true);
   assert.equal(result.renderVals().errorDetails.label, reviewEntries[0].label);
-  assert.equal(result.renderVals().errorDetails.noVideoTime, true);
+  assert.equal(result.renderVals().errorDetails.timestamp, h.model.formatTime(reviewEntries[0].savedAt));
 });
 
 test('errors recorded on Road Test after visiting Review are not classified as Review-added', () => {
@@ -1438,6 +1437,14 @@ test('previously submitted or ended demos are redirected from Review or restarte
   assert.equal(h.component('07-road-test.html').renderVals().hasEnded, false);
 });
 
+test('expanded error details show only the recorded timestamp and no video controls', () => {
+  const html = readFileSync(join(__dirname, '..', '08-review-and-submit.html'), 'utf8');
+  const details = html.match(/<section class="error-details-dialog event-detail-dialog"[\s\S]*?<\/section>/)[0];
+  assert.match(details, /<dt>Timestamp<\/dt><dd>\{\{errorDetails\.timestamp\}\}<\/dd>/);
+  assert.doesNotMatch(details, /video|test clock|errorDetails\.elapsed/i);
+  assert.doesNotMatch(html, /openVideo|showVideo|video-dialog|videoTimer/);
+});
+
 test('Review lists chronological errors and opens the exact occurrence from the list and timeline', () => {
   const h = harness();
   let record = h.model.write(h.model.create());
@@ -1462,15 +1469,15 @@ test('Review lists chronological errors and opens the exact occurrence from the 
   assert.equal(view.showErrorDetails, true);
   assert.equal(view.errorDetails.label, first[0].label);
   assert.equal(view.errorDetails.points, 4);
-  assert.equal(view.errorDetails.elapsed, '01:30');
   assert.equal(view.errorDetails.note, 'First occurrence note');
   assert.equal(view.errorDetails.location, '33.4884, -112.1494 (simulated GPS)');
+  assert.equal(view.errorDetails.timestamp, h.model.formatTime(first[0].savedAt));
   assert.match(view.errorDetails.timestamp, /^\d{2}:\d{2}:\d{2} [AP]M$/);
   view.closeErrorDetails();
   assert.equal(c.renderVals().showErrorDetails, false);
   c.renderVals().markers.find((marker) => marker.id === second[0].id).openDetails();
   assert.equal(c.renderVals().errorDetails.note, 'Second occurrence note');
-  assert.equal(c.renderVals().errorDetails.elapsed, '01:32');
+  assert.equal(c.renderVals().errorDetails.timestamp, h.model.formatTime(second[0].savedAt));
   c.renderVals().closeErrorDetails();
   assert.equal(h.storage.get(record.testKey), before, 'Viewing details must not save or modify the test');
   const errors = h.model.reviewData(h.model.read()).markers.filter((entry) => entry.kind === 'error');
@@ -1498,7 +1505,7 @@ test('Review groups post-test errors beside test end when the Review timestamp i
   assert.equal(review.renderVals().hasReviewMarker, false);
   assert.equal(review.renderVals().hasReviewFallback, true);
   review.renderVals().rows[0].openDetails();
-  assert.equal(review.renderVals().errorDetails.noVideoTime, true);
+  assert.equal(review.renderVals().errorDetails.timestamp, h.model.formatTime(h.model.read().saved[0].savedAt));
   review.renderVals().closeErrorDetails();
   review.renderVals().submitTest();
   assert.equal(h.model.read().submission.payload.errors[0].label, 'Improper use of brakes');
@@ -1546,7 +1553,7 @@ test('existing Review errors without the new flag are grouped beside the Review 
   assert.equal(marker.position, 100);
   assert.equal(marker.addedInReview, true);
   marker.openDetails();
-  assert.equal(review.renderVals().errorDetails.noVideoTime, true);
+  assert.equal(review.renderVals().errorDetails.timestamp, h.model.formatTime(existing.savedAt));
   assert.match(review.renderVals().errorDetails.mapCaption, /location is not available/);
 });
 
@@ -1561,10 +1568,6 @@ test('timeline details save notes on Review and are read-only on Result', () => 
   h.advance(40000);
   h.model.write(h.model.end(h.model.recordFailure(record, [h.model.manualFailureReasons[0]])));
   const review = h.component('08-review-and-submit.html');
-  let tick;
-  h.window.setInterval = (callback) => { tick = callback; return 1; };
-  h.window.clearInterval = () => {};
-  review.componentDidMount();
   let view = review.renderVals();
   assert.equal(view.timelineDuration, '02:10');
   const errorMarker = view.markers.find((entry) => entry.id === error.id);
@@ -1573,7 +1576,7 @@ test('timeline details save notes on Review and are read-only on Result', () => 
   view = review.renderVals();
   assert.equal(view.errorDetails.severity, 'Moderate');
   assert.match(view.errorDetails.originalNoteMetadata, /^T\. Lane · /);
-  assert.equal(view.errorDetails.videoTimestamp, '01:30 test clock');
+  assert.equal(view.errorDetails.timestamp, h.model.formatTime(error.savedAt));
   assert.equal(view.errorDetails.showLocationMarker, true);
   assert.equal(view.errorDetails.mapCaption, '');
   assert.equal(view.cannotAddDetailNote, true);
@@ -1582,19 +1585,6 @@ test('timeline details save notes on Review and are read-only on Result', () => 
   assert.equal(h.model.read().annotations, undefined);
   review.renderVals().markers.find((entry) => entry.id === error.id).openDetails();
   assert.equal(review.renderVals().detailNote, '');
-  review.renderVals().openVideo();
-  view = review.renderVals();
-  assert.equal(view.showVideo, true);
-  assert.equal(view.videoClock, '01:30');
-  h.advance(2000);
-  tick();
-  assert.equal(review.renderVals().videoClock, '01:32');
-  view.forwardVideo();
-  assert.equal(review.renderVals().videoClock, '01:42');
-  review.renderVals().rewindVideo();
-  review.renderVals().toggleVideo();
-  assert.equal(review.renderVals().videoPlayLabel, 'Play');
-  review.renderVals().closeVideo();
   review.renderVals().changeDetailNote({ currentTarget: { value: '   ' } });
   assert.equal(review.renderVals().cannotAddDetailNote, true);
   review.renderVals().changeDetailNote({ currentTarget: { value: 'x'.repeat(257) } });
@@ -1622,6 +1612,7 @@ test('timeline details save notes on Review and are read-only on Result', () => 
   failure.openDetails();
   view = result.renderVals();
   assert.equal(view.errorDetails.severity, 'Automatic failure');
+  assert.equal(view.errorDetails.timestamp, h.model.formatTime(record.events.find((event) => event.type === 'automatic-failure').savedAt));
   assert.equal(view.errorDetails.locationClass, 'event-location failure');
   assert.equal(view.rows.length, 2);
   assert.equal(view.rows[1].isFailure, true);
@@ -1812,6 +1803,6 @@ test('Review still lists legacy errors that lack GPS and cannot appear on the ti
   assert.equal(view.rows[0].locationLabel, 'GPS not captured');
   view.rows[0].openDetails();
   assert.equal(review.renderVals().showErrorDetails, true);
-  assert.equal(review.renderVals().errorDetails.noVideoTime, true);
+  assert.equal(review.renderVals().errorDetails.timestamp, 'Not captured');
   assert.equal(view.unplottedCount, 1);
 });
