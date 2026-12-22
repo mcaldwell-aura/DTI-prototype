@@ -308,39 +308,46 @@ test('pre-test readiness blocks a disconnected camera', () => {
   assert.equal(h.navigations.length, 0);
 });
 
-test('network status reflects the browser when the prototype runs locally', () => {
-  const navigator = { onLine: true };
-  const window = { location: { search: '', protocol: 'file:', hostname: '' } };
-  const document = { body: null, addEventListener() {} };
-  const context = vm.createContext({ window, document, navigator, URLSearchParams });
-  vm.runInContext(readFileSync(join(__dirname, 'test-header.js'), 'utf8'), context);
-  assert.equal(window.DTIConnection.connected(), true);
-  navigator.onLine = false;
-  assert.equal(window.DTIConnection.connected(), false);
-});
-
-test('shared header formats customer details and updates connection and contextual fields', () => {
+function headerHarness(protocol = 'https:') {
   const navigator = { onLine: true };
   const handlers = {};
+  const requests = [];
+  let now = 0;
+  let interval;
   const window = {
-    location: { search: '?firstName=Jordan&middleName=avery&lastName=Reyes&suffix=Jr.&testType=commercial' },
-    addEventListener: (event, callback) => { handlers[event] = callback; }
+    location: { search: '?firstName=Jordan&middleName=avery&lastName=Reyes&suffix=Jr.&testType=commercial', protocol, hostname: 'example.test', href: 'https://example.test/07-road-test.html' },
+    innerWidth: 1280, innerHeight: 800,
+    addEventListener: (event, callback) => { handlers[event] = callback; },
+    dispatchEvent() {},
+    setTimeout: () => 1,
+    clearTimeout() {},
+    setInterval: (callback, ms) => { interval = { callback, ms }; }
   };
   const makeHost = (dataset, source = false) => ({
     dataset, firstChild: null, html: '', closest: () => source,
+    contains: () => false,
     set innerHTML(value) { this.html = value; this.firstChild = {}; },
     get innerHTML() { return this.html; }
   });
   const road = makeHost({ variant: 'live', customer: 'Jordan A. Reyes', routeName: 'Demo & Loop', startTime: '01:05 PM' });
-  const result = makeHost({ customer: 'Jordan A. Reyes Jr.', result: 'Canceled' });
+  const result = makeHost({ customer: 'Jordan A. Reyes Jr.', result: 'Canceled', routeName: 'Hidden route', startTime: '01:05 PM' });
   const template = makeHost({}, true);
-  const document = { body: {}, querySelectorAll: () => [road, result, template] };
+  const document = { body: {}, documentElement: { style: { setProperty() {} } }, addEventListener() {}, querySelectorAll: () => [road, result, template] };
   let update;
   class MutationObserver {
     constructor(callback) { update = callback; }
     observe() {}
   }
-  vm.runInContext(readFileSync(join(__dirname, 'test-header.js'), 'utf8'), vm.createContext({ window, document, navigator, MutationObserver, URLSearchParams }));
+  const fetch = (url, options) => new Promise((resolve, reject) => requests.push({ url, options, resolve, reject }));
+  const context = vm.createContext({ window, document, navigator, MutationObserver, URLSearchParams, URL, AbortController, Event, fetch, performance: { now: () => now } });
+  vm.runInContext(readFileSync(join(__dirname, 'test-header.js'), 'utf8'), context);
+  return { window, navigator, handlers, requests, road, result, template, update, interval, advance: (ms) => { now += ms; } };
+}
+
+const settleHeader = () => new Promise((resolve) => setImmediate(resolve));
+
+test('shared header formats customer details and contextual fields', async () => {
+  const { road, result, template, update, requests } = headerHarness();
   assert.match(road.html, /Jordan A\. Reyes Jr\./);
   assert.match(road.html, /Commercial road test/);
   assert.match(road.html, /test-header is-live/);
@@ -349,21 +356,62 @@ test('shared header formats customer details and updates connection and contextu
   assert.match(result.html, /is-fail">Canceled/);
   assert.match(result.html, /test-header-name">Jordan A\. Reyes Jr\.<\/div><span class="test-header-result is-fail">Canceled<\/span><\/div><div class="test-header-type">/);
   assert.doesNotMatch(result.html, /Jr\. Jr\./);
+  assert.doesNotMatch(result.html, /Hidden route|01:05 PM/);
   result.dataset.result = 'Pass';
   update();
   assert.match(result.html, /test-header-name">Jordan A\. Reyes Jr\.<\/div><span class="test-header-result is-pass">Pass<\/span>/);
   assert.equal(template.html, '', 'Unrendered runtime templates must not be modified');
+  requests[0].resolve({ ok: true });
+  await settleHeader();
+});
+
+test('connection checks classify latency, failures, and browser offline transitions', async () => {
+  const { navigator, handlers, road, requests, window, interval, advance } = headerHarness();
+  assert.equal(interval.ms, 30000);
+  assert.equal(window.DTIConnection.connected(), false);
+  assert.match(road.html, /is-checking/);
+  assert.equal(requests[0].url.href, 'https://example.test/shared/test-header.js');
+  assert.equal(requests[0].options.cache, 'no-store');
+  requests[0].resolve({ ok: true });
+  await settleHeader();
+  assert.match(road.html, /is-good/);
+  assert.equal(window.DTIConnection.connected(), true);
+  interval.callback();
+  advance(1000);
+  requests[1].resolve({ ok: true });
+  await settleHeader();
+  assert.match(road.html, /is-fair/);
+  assert.equal(window.DTIConnection.connected(), true);
+  interval.callback();
+  requests[2].resolve({ ok: false, status: 503 });
+  await settleHeader();
+  assert.match(road.html, /is-poor/);
+  assert.match(road.html, /Tablet not connected\. Test data will save locally until connection is established\./);
+  assert.equal(window.DTIConnection.connected(), false);
+  interval.callback();
   navigator.onLine = false;
   handlers.offline();
-  assert.match(road.html, /Tablet not connected\. Test data will save locally until connection is established\./);
-  assert.match(road.html, /is-offline/);
-  road.dataset.routeName = 'New route';
-  update();
-  assert.match(road.html, /New route/);
+  requests[3].resolve({ ok: true });
+  await settleHeader();
+  assert.match(road.html, /is-poor/, 'A stale successful response must not override offline status');
   navigator.onLine = true;
   handlers.online();
+  requests[4].resolve({ ok: true });
+  await settleHeader();
   assert.doesNotMatch(road.html, /Tablet not connected/);
-  assert.match(road.html, /is-connected/);
+  assert.match(road.html, /is-good/);
+  interval.callback();
+  requests[5].reject(new Error('Network request failed'));
+  await settleHeader();
+  assert.match(road.html, /is-poor/);
+  assert.equal(window.DTIConnection.connected(), false);
+});
+
+test('local files report no server connection instead of inventing a successful ping', () => {
+  const { road, requests, window } = headerHarness('file:');
+  assert.equal(requests.length, 0);
+  assert.equal(window.DTIConnection.connected(), false);
+  assert.match(road.html, /is-poor/);
 });
 
 test('route requires an eligible selection and saves changes when going back', () => {
