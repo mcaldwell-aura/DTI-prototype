@@ -68,6 +68,7 @@
   const appointmentDate = params.get('appointmentDate');
   const dateField = document.getElementById('test-date');
   const confirmLink = document.getElementById('confirm-link');
+  if (params.get('testType') === 'mc') confirmLink.href = '05-motorcycle-pre-test-checks.html';
   const pad = (value) => String(value).padStart(2, '0');
   let testDate = new Date();
 

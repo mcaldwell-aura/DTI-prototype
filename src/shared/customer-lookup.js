@@ -66,7 +66,7 @@
       if (!customer || !test.testId || !test.testType) throw new Error('Paused test has incomplete details.');
       return {
         ...test, customer,
-        testLabel: { nc: 'Non-commercial road test', commercial: 'Commercial road test' }[test.testType] || test.testType,
+        testLabel: { nc: 'Non-commercial road test', mc: 'Motorcycle test', commercial: 'Commercial road test' }[test.testType] || test.testType,
         startedTime: formatTime(test.createdAt), pausedTime: formatTime(test.pausedAt)
       };
     });

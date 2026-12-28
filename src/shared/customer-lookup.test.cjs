@@ -59,6 +59,23 @@ test('returning from customer verification prefills the lookup fields', () => {
   assert.equal(h.navigations.length, 0);
 });
 
+test('motorcycle lookup creates a motorcycle test and retains the type when returning', () => {
+  const h = harness('?examinerFirstName=Taylor&examinerMiddleName=R&examinerLastName=Lane');
+  fill(h.component);
+  change(h.component, 'changeType', 'mc');
+  h.component.renderVals().searchMax();
+  assert.equal(h.component.renderVals().createDisabled, false);
+  h.component.renderVals().createTest();
+  const next = new URL(h.navigations[0], 'http://localhost');
+  assert.equal(next.searchParams.get('testType'), 'mc');
+  assert.equal(next.searchParams.get('examinerFirstName'), 'Taylor');
+  assert.equal(next.searchParams.get('examinerMiddleName'), 'R');
+  assert.equal(next.searchParams.get('examinerLastName'), 'Lane');
+  assert.equal(JSON.parse(h.storage.get('dtiTestInstance:' + next.searchParams.get('testId'))).testType, 'mc');
+  const returned = harness('?returnToTest=1&testType=mc&dlId=D12345678&dob=2007-03-14');
+  assert.equal(returned.component.renderVals().type, 'mc');
+});
+
 test('lookup displays the selected site and returns to the same site', () => {
   const view = harness('?siteId=tucson&location=Tucson&testId=demo').component.renderVals();
   assert.equal(view.siteName, 'Tucson');

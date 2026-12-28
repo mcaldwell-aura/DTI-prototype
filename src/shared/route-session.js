@@ -98,6 +98,9 @@
         if (['acknowledgement', 'session', 'checks', 'route', 'camera', 'road', 'review'].includes(demoStart)) {
           window.sessionStorage.setItem(fieldsKey('Customer Information'), JSON.stringify({ customerInformationVerified: true, photoCaptured: true }));
         }
+        if (context.testType === 'mc' && ['checks', 'skill'].includes(demoStart)) {
+          window.sessionStorage.setItem(fieldsKey('Acknowledge'), JSON.stringify({ helmetDecision: 'wear' }));
+        }
         if (demoStart === 'paused') {
           const now = Date.now();
           window.sessionStorage.setItem(window.DTIRouteSession.instanceKey, JSON.stringify({

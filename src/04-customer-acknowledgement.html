@@ -35,10 +35,16 @@
   .checkmark { display: flex; width: 22px; height: 22px; flex: 0 0 22px; align-items: center; justify-content: center; box-sizing: border-box; border: 2px solid var(--color-gray-dark); border-radius: 3px; background: var(--color-white); color: var(--color-white); }
   .checkbox-row input:checked + .checkmark { border-color: var(--color-green); background: var(--color-green); }
   .checkbox-row input:focus-visible + .checkmark { outline: 3px solid var(--color-indigo-pale); outline-offset: 2px; }
+  .checkbox-row input:disabled { cursor: not-allowed; }
+  .checkbox-row input:disabled + .checkmark { border-color: var(--color-line-dark); background: var(--color-line); }
+  .checkbox-row input:disabled:not(:checked) + .checkmark svg { visibility: hidden; }
+  .checkbox-row:has(input:disabled) { cursor: not-allowed; }
   .checkmark svg { width: 16px; height: 16px; }
   .checkbox-label { color: var(--color-slate); }
   .opt-in .checkbox-label { color: var(--color-charcoal); }
   .required-asterisk { color: var(--color-red); }
+  .helmet-decision { width: 100%; min-height: 44px; box-sizing: border-box; padding: 0 var(--space-8); border: 1px solid var(--color-line-dark); border-radius: 8px; background: var(--color-white); color: var(--color-charcoal); font: 14px var(--font-sans); }
+  .helmet-decision option { font-size: calc(14px * var(--fit-scale, 1)); }
   .signature-label { margin: -4px 0 8px; font-size: 15px; font-weight: 600; }
   .signature-required { margin-left: 8px; color: var(--color-slate); font-size: 12px; font-weight: 400; }
   .signature-pad { position: relative; min-height: 0; flex: 1; overflow: hidden; border: 1px solid var(--color-line); border-radius: 8px; background: var(--color-white); box-shadow: 0 3px 12px rgba(20,24,29,0.18); }
@@ -75,6 +81,7 @@
         <section class="acknowledgement" aria-labelledby="acknowledgement-title">
           <h1 class="panel-title" id="acknowledgement-title">Read test instructions to applicant</h1>
           <div class="statement" id="statement-content">
+            <div id="road-statement">
             <h2>Safety first</h2>
             <p class="speaker-label">State to your applicant</p>
             <ul>
@@ -104,18 +111,51 @@
               <li>Our conversation will be kept at a minimum and will be limited to road testing only</li>
             </ul>
             <p class="applicant-question"><strong>Ask your applicant:</strong> Do you have any questions?</p>
+            </div>
+            <div id="motorcycle-statement" hidden>
+              <h2>General Instructions</h2>
+              <p class="speaker-label">State to your applicant</p>
+              <p>The motorcycle you use for this test must be in good mechanical condition, properly registered, and have all equipment required by Arizona law.</p>
+              <p>Let the examiner know if at anytime you wish to stop the test. The examiner will tell you the conditions for taking the test at a later date.</p>
+              <p>The examiner may stop the test if any of the following occurs:</p>
+              <ul>
+                <li>Fail to demonstrate basic control skills</li>
+                <li>Accumulate more than the maximum number of points</li>
+                <li>Commit an unsafe act</li>
+                <li>Fail to understand or follow directions</li>
+                <li>Inclement weather, including temperatures 105° and above</li>
+                <li>Mechanical failure</li>
+                <li>Fall or drop the motorcycle while on the test track</li>
+                <li>Motorcycle stalls more than four times</li>
+              </ul>
+              <h2>Helmet Instructions</h2>
+              <p class="speaker-label">State to your applicant</p>
+              <p>[helmet requirements instructions/information/liability?]</p>
+            </div>
           </div>
           <div class="checkboxes">
             <label class="checkbox-row">
               <input id="instructions-provided" type="checkbox" required aria-label="Instructions provided to applicant">
               <span class="checkmark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"></path></svg></span>
-              <span class="checkbox-label">Instructions provided to applicant <span class="required-asterisk" aria-hidden="true">*</span></span>
+              <span class="checkbox-label"><span id="instructions-label">Instructions provided to applicant</span> <span class="required-asterisk" aria-hidden="true">*</span></span>
             </label>
-            <label class="checkbox-row opt-in">
+            <label class="checkbox-row opt-in" id="recording-row">
               <input id="recording-opt-in" type="checkbox" aria-label="Applicant acknowledges video and GPS recording for training">
               <span class="checkmark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"></path></svg></span>
               <span class="checkbox-label">The applicant acknowledges that this test may be recorded by video and GPS and used for training purposes.</span>
             </label>
+            <div id="helmet-controls" hidden>
+              <label class="checkbox-row opt-in">
+                <input id="helmet-instructions" type="checkbox" required disabled>
+                <span class="checkmark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"></path></svg></span>
+                <span class="checkbox-label">I have verified that the course is clear of obstacles and debris. I understand the instructions and the information provided on helmet requirements and liability on this form, and have decided: <span class="required-asterisk" aria-hidden="true">*</span></span>
+              </label>
+              <select id="helmet-decision" class="helmet-decision" aria-label="Helmet decision" required>
+                <option value="">Choose a helmet decision</option>
+                <option value="wear">To wear a protective helmet while testing</option>
+                <option value="not-wear">NOT to wear a protective helmet while testing</option>
+              </select>
+            </div>
           </div>
         </section>
 
@@ -151,14 +191,18 @@
 <script>
 (() => {
   const params = new URLSearchParams(window.location.search);
+  const isMotorcycle = params.get('testType') === 'mc';
   const firstName = params.get('firstName') || 'Jordan';
-  const middleName = params.get('middleName') || 'Morgan';
+  const middleName = params.get('middleName') || (isMotorcycle ? '' : 'Morgan');
   const lastName = params.get('lastName') || 'Reyes';
   const applicantName = [firstName, middleName, lastName].map((part) => part.trim()).filter(Boolean).join(' ');
   const canvas = document.getElementById('signature-canvas');
   const context = canvas.getContext('2d');
   const instructionsCheckbox = document.getElementById('instructions-provided');
   const optInCheckbox = document.getElementById('recording-opt-in');
+  const helmetCheckbox = document.getElementById('helmet-instructions');
+  const helmetDecision = document.getElementById('helmet-decision');
+  const statement = document.getElementById('statement-content');
   const continueButton = document.getElementById('continue-button');
   const requiredMessage = document.getElementById('required-message');
   const signedBy = document.getElementById('signed-by');
@@ -172,6 +216,20 @@
   let editedSignature = false;
   let savedSignature = null;
   let savedSignedBy = null;
+  let statementRead = false;
+
+  if (isMotorcycle) {
+    document.getElementById('acknowledgement-title').textContent = 'Acknowledgement Statement';
+    document.getElementById('road-statement').hidden = true;
+    document.getElementById('motorcycle-statement').hidden = false;
+    document.getElementById('instructions-label').textContent = 'General Instructions provided to applicant';
+    instructionsCheckbox.setAttribute('aria-label', 'General Instructions provided to applicant');
+    document.getElementById('recording-row').hidden = true;
+    document.getElementById('helmet-controls').hidden = false;
+    statement.tabIndex = 0;
+    requiredMessage.setAttribute('aria-live', 'polite');
+    instructionsCheckbox.disabled = true;
+  }
 
   function resizeCanvas() {
     const ratio = window.devicePixelRatio || 1;
@@ -199,9 +257,38 @@
   }
 
   function updateContinue() {
-    const isComplete = instructionsCheckbox.checked && hasSignature;
+    const isComplete = instructionsCheckbox.checked && hasSignature &&
+      (!isMotorcycle || (statementRead && helmetCheckbox.checked && !!helmetDecision.value));
     continueButton.disabled = !isComplete;
+    requiredMessage.textContent = 'Required fields must be complete to continue.';
     requiredMessage.hidden = isComplete;
+  }
+
+  function updateMotorcycleControls() {
+    instructionsCheckbox.disabled = !statementRead;
+    helmetCheckbox.disabled = !statementRead || !helmetDecision.value;
+    updateContinue();
+  }
+
+  function parseDate(value) {
+    const iso = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+    const us = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(value);
+    const parts = iso ? [iso[1], iso[2], iso[3]] : us ? [us[3], us[1], us[2]] : null;
+    if (!parts) return null;
+    const [year, month, day] = parts.map(Number);
+    const date = new Date(year, month - 1, day);
+    return year > 0 && date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day ? date : null;
+  }
+
+  function motorcycleAge() {
+    const dob = parseDate(params.get('dob') || '');
+    const appointment = params.get('appointmentDate');
+    const testDate = appointment === null ? new Date() : parseDate(appointment);
+    if (!dob || !testDate || dob > testDate) return null;
+    let age = testDate.getFullYear() - dob.getFullYear();
+    if (testDate.getMonth() < dob.getMonth() ||
+        (testDate.getMonth() === dob.getMonth() && testDate.getDate() < dob.getDate())) age--;
+    return age;
   }
 
   function pointFromEvent(event) {
@@ -244,6 +331,19 @@
   canvas.addEventListener('pointerup', finishSignature);
   canvas.addEventListener('pointercancel', finishSignature);
   instructionsCheckbox.addEventListener('change', updateContinue);
+  if (isMotorcycle) {
+    statement.addEventListener('scroll', () => {
+      if (!statementRead && statement.scrollTop + statement.clientHeight >= statement.scrollHeight - 1) {
+        statementRead = true;
+        updateMotorcycleControls();
+      }
+    });
+    helmetDecision.addEventListener('change', () => {
+      helmetCheckbox.checked = false;
+      updateMotorcycleControls();
+    });
+    helmetCheckbox.addEventListener('change', updateContinue);
+  }
 
   document.getElementById('clear-signature').addEventListener('click', () => {
     editedSignature = true;
@@ -260,7 +360,11 @@
 
   const saveFields = () => ({
       acknowledgementProvided: instructionsCheckbox.checked,
-      recordingOptIn: optInCheckbox.checked,
+      ...(isMotorcycle ? {
+        statementRead,
+        helmetInstructions: helmetCheckbox.checked,
+        helmetDecision: helmetDecision.value
+      } : { recordingOptIn: optInCheckbox.checked }),
       signature: hasSignature ? canvas.toDataURL('image/png') : (!editedSignature ? savedSignature : null),
       signedBy: hasSignature ? applicantName : (!editedSignature ? savedSignedBy : null),
       timestamp: signatureTimestamp || null
@@ -281,6 +385,16 @@
   document.getElementById('back-to-customer').addEventListener('click', () => saveAndNavigate('04-verify-customer.html'));
   continueButton.addEventListener('click', () => {
     if (continueButton.disabled) return;
+    if (isMotorcycle) {
+      const age = motorcycleAge();
+      if (age === null || (age < 18 && helmetDecision.value === 'not-wear')) {
+        requiredMessage.textContent = age === null
+          ? 'Unable to verify applicant age. Check the date of birth and test date.'
+          : 'Applicants under 18 MUST wear a protective helmet while testing.';
+        requiredMessage.hidden = false;
+        return;
+      }
+    }
     saveAndNavigate('04-session-information.html');
   });
 
@@ -293,7 +407,14 @@
     const saved = actions.readFields(screen);
     if (saved) {
       instructionsCheckbox.checked = saved.acknowledgementProvided === true;
-      optInCheckbox.checked = saved.recordingOptIn === true;
+      if (isMotorcycle) {
+        statementRead = saved.statementRead === true;
+        helmetDecision.value = saved.helmetDecision || '';
+        helmetCheckbox.checked = saved.helmetInstructions === true && !!helmetDecision.value;
+        updateMotorcycleControls();
+      } else {
+        optInCheckbox.checked = saved.recordingOptIn === true;
+      }
       if (saved.signature) {
         savedSignature = saved.signature;
         savedSignedBy = saved.signedBy;
@@ -323,6 +444,7 @@
   const root = document.getElementById('screen-root');
   function fit() {
     const scale = Math.max(0, Math.min((window.innerWidth - 32) / 1280, (window.innerHeight - 32) / 800));
+    document.documentElement.style.setProperty('--fit-scale', scale);
     root.style.transform = 'scale(' + scale + ')';
     root.style.left = (window.innerWidth - 1280 * scale) / 2 + 'px';
     root.style.top = (window.innerHeight - 800 * scale) / 2 + 'px';

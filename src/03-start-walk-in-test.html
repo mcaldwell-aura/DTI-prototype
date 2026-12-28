@@ -114,7 +114,7 @@
           <select id="test-type" name="testType" required value="{{type}}" sc-camel-on-change="{{changeType}}" style="height: 48px; padding: 0 var(--space-14); border: 1px solid var(--color-line-dark); border-radius: 10px; background: var(--color-white); font: 600 15px var(--font-sans); color: var(--color-charcoal)">
             <option value="" disabled>Choose a test type</option>
             <option value="nc">Non-commercial road test</option>
-            <option value="mc" disabled style="color: var(--color-gray-dark)">Motorcycle — Not available in Release 1</option>
+            <option value="mc">Motorcycle</option>
             <option value="cdl" disabled style="color: var(--color-gray-dark)">Commercial — Not available in Release 1</option>
           </select>
         </fieldset>
@@ -227,7 +227,7 @@ class Component extends DCLogic {
     const eligibilityMessages = st.eligibilityMessages || [];
     const resetFeedback = { showNoRecord: false, showTypeError: false, toastMessage: '', eligibilityMessages: [], matchedCustomer: null, pausedTest: null, resumeError: false };
     const update = (patch) => this.setState({ ...resetFeedback, ...patch });
-    const typeMissing = type !== 'nc';
+    const typeMissing = !['nc', 'mc'].includes(type);
     const lookup = window.DTICustomerLookup;
     const validDob = lookup.validDob(dobValue);
     const hasLookupInput = validDob && (method === 'dl'
@@ -244,11 +244,11 @@ class Component extends DCLogic {
       customer.lastName,
       customer.suffix
     ].filter(Boolean).join(' ') : '';
-    const testTypeLabel = type === 'nc' ? 'Non-commercial road test' : 'road test';
+    const testTypeLabel = type === 'nc' ? 'Non-commercial road test' : type === 'mc' ? 'Motorcycle test' : 'road test';
     const verificationParams = (customer, extra = {}) => {
       const current = new URLSearchParams(window.location.search);
       const next = new URLSearchParams({ ...customer, testType: type, siteId: current.get('siteId') || 'west-phoenix', ...extra });
-      for (const key of ['location', 'appointmentDate', 'cameraConnected']) {
+      for (const key of ['location', 'appointmentDate', 'cameraConnected', ...(type === 'mc' ? ['examinerFirstName', 'examinerMiddleName', 'examinerLastName'] : [])]) {
         if (current.has(key)) next.set(key, current.get(key));
       }
       return next;

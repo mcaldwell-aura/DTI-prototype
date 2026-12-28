@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en" class="tablet-app">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DTI Examiner - Motorcycle review</title>
+<script src="shared/route-session.js?v=location-routes-20261221"></script>
+<script src="shared/test-header.js?v=connection-20261222"></script>
+<script src="shared/motorcycle-skill-model.js"></script>
+<link rel="stylesheet" href="shared/styles.css?v=connection-20261222">
+<style>
+  html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; background: #e5e7eb; }
+  #screen-root { position: absolute; width: 1280px; height: 800px; transform-origin: top left; }
+  .screen { display: flex; width: 1280px; height: 800px; flex-direction: column; background: var(--color-background); color: var(--color-charcoal); font-family: var(--font-sans); }
+  main { min-height: 0; flex: 1; overflow-y: auto; padding: var(--space-24); }
+  .card { padding: var(--space-24); border: 1px solid var(--color-line); border-radius: 14px; background: var(--color-white); }
+  h1 { margin: 0 0 var(--space-8); font-size: 26px; }
+  h2 { font-size: 19px; }
+  .note { color: var(--color-slate); font-size: 14px; }
+  .warning { color: var(--color-red); }
+  .overview { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-24); margin: var(--space-20) 0; }
+  .summary, .signature { min-width: 0; padding: var(--space-16); border: 1px solid var(--color-line); border-radius: 12px; }
+  .summary h2, .signature h2 { margin: 0 0 var(--space-12); }
+  .signature-label { margin: 0 0 var(--space-8); font-size: 15px; font-weight: 600; }
+  .signature-required { margin-left: var(--space-8); color: var(--color-slate); font-size: 12px; font-weight: 400; }
+  .signature-pad { position: relative; height: 220px; overflow: hidden; border: 1px solid var(--color-line); border-radius: 8px; background: var(--color-white); box-shadow: 0 3px 12px rgba(20,24,29,0.18); }
+  #examiner-signature-canvas { position: absolute; inset: 0 0 50px; width: 100%; height: calc(100% - 50px); touch-action: none; cursor: crosshair; }
+  .signature-pad.read-only #examiner-signature-canvas { touch-action: auto; cursor: default; }
+  .signature-line { position: absolute; right: 16px; bottom: 50px; left: 16px; border-top: 1px solid var(--color-line-dark); pointer-events: none; }
+  .signature-meta { position: absolute; right: 16px; bottom: 0; left: 16px; display: flex; height: 50px; align-items: center; justify-content: space-between; gap: var(--space-12); color: var(--color-slate-dark); font-size: 13px; }
+  #examiner-signed-by { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #examiner-signed-at { flex: 0 0 auto; }
+  .signature-actions { display: flex; min-height: 48px; align-items: center; justify-content: space-between; gap: var(--space-16); padding-top: var(--space-10); }
+  .signature-hint { color: var(--color-slate); font-size: 13px; }
+  #clear-examiner-signature { min-height: 44px; padding: 0 var(--space-10); border: 0; background: transparent; color: var(--color-indigo); font: 600 14px var(--font-sans); cursor: pointer; }
+  #retry-signature-save { min-height: 44px; padding: 0 var(--space-12); border: 1px solid var(--color-indigo); border-radius: 8px; background: var(--color-white); color: var(--color-indigo); font: 600 14px var(--font-sans); cursor: pointer; }
+  .review-actions { display: flex; align-items: center; justify-content: flex-end; gap: var(--space-12); margin-top: var(--space-20); }
+  #signature-required-message { color: var(--color-red); font-size: 13px; text-align: right; }
+  #view-result { min-width: 180px; min-height: 52px; padding: 0 var(--space-20); border: 1px solid var(--color-indigo); border-radius: 10px; background: var(--color-indigo); color: var(--color-white); font: 700 15px var(--font-sans); cursor: pointer; }
+  #view-result:disabled { border-color: var(--color-line); background: var(--color-line); color: var(--color-slate); cursor: not-allowed; }
+  button:focus-visible { outline: 3px solid var(--color-indigo-light); outline-offset: 2px; }
+  details { margin-top: var(--space-12); border: 1px solid var(--color-line); border-radius: 10px; }
+  summary { min-height: 52px; box-sizing: border-box; padding: var(--space-16); font-weight: 700; cursor: pointer; }
+  .exercise { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: var(--space-24); padding: var(--space-16); border-top: 1px solid var(--color-line); }
+  .diagram { position: relative; width: 200px; aspect-ratio: 553 / 1340; border: 1px solid var(--color-line-dark); }
+  .diagram img, .diagram canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .review-data { margin: 0; font-size: 15px; line-height: 1.6; white-space: pre-line; }
+  .instruction { font-size: 14px; line-height: 1.5; }
+  #load-error { color: var(--color-red); }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<div id="screen-root">
+  <div class="screen">
+    <div data-test-header></div>
+    <main>
+      <section class="card" aria-labelledby="review-title">
+        <h1 id="review-title">Review test</h1>
+        <p class="note" id="review-note">Prototype review. Result summary and submission requirements are not yet designed.</p>
+        <p id="load-error" role="alert" hidden>Unable to load a completed motorcycle skill test for review.</p>
+        <div id="review-content" hidden>
+          <div class="overview">
+            <section class="summary" aria-labelledby="summary-title">
+              <h2 id="summary-title">Result summary</h2>
+              <p class="note">Result summary will be available when requirements are confirmed.</p>
+            </section>
+            <section class="signature" aria-labelledby="signature-title">
+              <h2 id="signature-title">Examiner Signature</h2>
+              <div class="signature-label">Examiner signature <span class="signature-required">* Required</span></div>
+              <div class="signature-pad" id="examiner-signature-pad">
+                <canvas id="examiner-signature-canvas" aria-label="Examiner signature field. Draw signature here." role="img"></canvas>
+                <div class="signature-line" aria-hidden="true"></div>
+                <div class="signature-meta">
+                  <span id="examiner-signed-by">Signed by</span>
+                  <time id="examiner-signed-at"></time>
+                </div>
+              </div>
+              <div class="signature-actions" id="examiner-signature-actions">
+                <span class="signature-hint">Sign above using the touchscreen.</span>
+                <button type="button" id="clear-examiner-signature">Clear</button>
+              </div>
+              <p id="signature-error" role="alert" class="warning" hidden></p>
+              <button type="button" id="retry-signature-save" hidden>Retry save</button>
+            </section>
+          </div>
+          <p>Review timestamp: <strong id="review-timestamp"></strong></p>
+          <p>Engine Stalling: <strong id="stall-count"></strong></p>
+          <p class="warning" id="stall-warning" hidden>An automatic failure will be recorded for this test.</p>
+          <div id="exercises"></div>
+          <div class="review-actions" id="review-actions">
+            <span id="signature-required-message">Examiner signature is required to view the result.</span>
+            <button type="button" id="view-result" disabled>View result</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+<script src="shared/motorcycle-review.js"></script>
+<script src="shared/motorcycle-review-signature.js"></script>
+<script>
+(() => {
+  const root = document.getElementById('screen-root');
+  function fit() {
+    const scale = Math.max(0, Math.min((window.innerWidth - 32) / 1280, (window.innerHeight - 32) / 800));
+    root.style.transform = 'scale(' + scale + ')';
+    root.style.left = (window.innerWidth - 1280 * scale) / 2 + 'px';
+    root.style.top = (window.innerHeight - 800 * scale) / 2 + 'px';
+  }
+  window.addEventListener('resize', fit);
+  fit();
+})();
+</script>
+</body>
+</html>

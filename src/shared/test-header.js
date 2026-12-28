@@ -16,7 +16,7 @@
     ? [first, middle ? middle.charAt(0).toUpperCase() + '.' : '', last, suffix].filter(Boolean).join(' ')
     : 'Jordan A. Reyes';
   const testType = params.get('testType') || 'nc';
-  const testTypeLabel = { nc: 'Non-commercial road test', commercial: 'Commercial road test' }[testType] || testType;
+  const testTypeLabel = { nc: 'Non-commercial road test', mc: 'Motorcycle test', commercial: 'Commercial road test' }[testType] || testType;
   const escape = (text) => text.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const heart = '<svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21.35 10.55 20C5.4 15.36 2 12.28 2 8.5A5.5 5.5 0 0 1 7.5 3c1.74 0 3.41.81 4.5 2.09A5.98 5.98 0 0 1 16.5 3 5.5 5.5 0 0 1 22 8.5c0 3.78-3.4 6.86-8.55 11.51z"></path></svg>';
   const rendered = new WeakMap();

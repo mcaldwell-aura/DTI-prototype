@@ -32,6 +32,10 @@
       <li><a href="04-customer-acknowledgement.html" data-demo="acknowledgement">DTI Examiner – Customer acknowledgement</a></li>
       <li><a href="04-session-information.html" data-demo="session">DTI Examiner – Session information</a></li>
       <li><a href="05-pre-test-checks.html" data-demo="checks">DTI Examiner – Pre-test checks</a></li>
+      <li><a href="05-motorcycle-pre-test-checks.html" data-demo="checks" data-test-type="mc">DTI Examiner – Motorcycle pre-test checks</a></li>
+      <li><a href="06-motorcycle-skill-test.html" data-demo="skill" data-test-type="mc">DTI Examiner – Motorcycle skill test</a></li>
+      <li><a href="07-motorcycle-review.html" data-demo="motorcycle-review" data-test-type="mc">DTI Examiner – Motorcycle review (placeholder)</a></li>
+      <li><a href="07-motorcycle-review.html" data-demo="motorcycle-result" data-test-type="mc" data-demo-result="1">DTI Examiner – Motorcycle result (placeholder)</a></li>
       <li><a href="06-select-route.html" data-demo="route">DTI Examiner – Select route</a></li>
       <li><a href="06-camera-verification.html" data-demo="camera">DTI Examiner – Camera verification</a></li>
       <li><a href="07-road-test.html" data-demo="road">DTI Examiner – Road test</a></li>
@@ -57,9 +61,10 @@
           demoStart: link.dataset.demo, testId: 'DEMO-' + id, customerId: 'DEMO-C-' + id,
           firstName: 'Jordan', middleName: 'Avery', lastName: 'Reyes',
           dob: '03/14/2007', dlId: 'D12345678', permitNumber: 'LP-7021846',
-          permitStatus: 'Valid', testType: 'nc'
+          permitStatus: 'Valid', testType: link.dataset.testType || 'nc'
         });
         if (link.dataset.demoSubmission) query.set('demoSubmission', link.dataset.demoSubmission);
+        if (link.dataset.demoResult) query.set('result', link.dataset.demoResult);
         link.search = query.toString();
       });
     }
