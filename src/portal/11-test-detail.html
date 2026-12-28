@@ -5,6 +5,8 @@
 <script src="../shared/runtime.js"></script>
 <script src="../shared/pre-test-checks.js"></script>
   <link rel="stylesheet" href="../shared/styles.css">
+  <link rel="stylesheet" href="../shared/portal-header.css">
+  <script defer src="../shared/portal-header.js"></script>
 <style>
   .portal-checks { padding: var(--space-18); border: 1px solid var(--color-border); border-radius: 10px; background: var(--color-white); }
   .portal-evidence .portal-checks { padding: 0; border: 0; }
@@ -35,27 +37,16 @@
 </style>
 </head>
 <body>
+<portal-header></portal-header>
 <x-dc>
 <helmet>
 
 
 </helmet>
-<div style="min-height: 900px; display: flex; flex-direction: column; font-family: var(--font-sans); color: var(--color-ink); background: var(--color-near-white)">
-  <header style="min-height: 56px; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-14); padding: var(--space-8) var(--space-20); background: var(--color-white); border-bottom: 1px solid var(--color-border)">
-    <div style="display: flex; align-items: center; gap: var(--space-10)">
-      <div style="width: var(--space-28); height: 28px; border-radius: 6px; border: 2px solid var(--color-ink); box-sizing: border-box"></div>
-      <span style="font-weight: 700; font-size: 16px">DTI Portal</span>
-      <span style="display: inline-flex; align-items: center; height: 24px; padding: 0 var(--space-9); border-radius: 12px; font-size: 12px; font-weight: 600; white-space: nowrap; border: 1px dashed var(--color-gray-dark); background: var(--color-white); color: var(--color-muted);">Lo-fi wireframe</span>
-    </div>
-    <span style="flex: 1"></span>
-    <label for="bu" style="font-size: 13px; color: var(--color-muted)">Business unit</label>
-    <sc-raw-select id="bu" style="height: 36px; border: 1px solid var(--color-gray); border-radius: 8px; padding: 0 var(--space-10); font: 500 13px var(--font-sans); background: var(--color-white); color: var(--color-ink)"><option>All · Global admin</option></sc-raw-select>
-    <div style="display: flex; align-items: center; gap: var(--space-8)"><span style="width: var(--space-32); height: 32px; border-radius: 50%; background: var(--color-surface); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700">EK</span><span style="font-size: 14px; font-weight: 600">E. Keeney</span></div>
-  </header>
-  <div style="flex: 1; display: flex; flex-wrap: wrap">
-    <nav aria-label="Portal" style="flex: 1 1 200px; max-width: 220px; padding: var(--space-16) var(--space-12); display: flex; flex-direction: column; gap: var(--space-4); background: var(--color-white); border-right: 1px solid var(--color-border)"><a href="10-dashboard.html" aria-current="page" style="height: 40px; padding: 0 var(--space-12); border-radius: 8px; display: flex; align-items: center; font-size: 14px; text-decoration: none; background: var(--color-surface); color: var(--color-ink); font-weight: 700;">Dashboard</a><a href="12-users.html" style="height: 40px; padding: 0 var(--space-12); border-radius: 8px; display: flex; align-items: center; font-size: 14px; text-decoration: none; color: var(--color-ink); font-weight: 500;">Users</a><a href="13-routes.html" style="height: 40px; padding: 0 var(--space-12); border-radius: 8px; display: flex; align-items: center; font-size: 14px; text-decoration: none; color: var(--color-ink); font-weight: 500;">Routes</a><a href="14-devices-and-evidence.html" style="height: 40px; padding: 0 var(--space-12); border-radius: 8px; display: flex; align-items: center; font-size: 14px; text-decoration: none; color: var(--color-ink); font-weight: 500;">Devices &amp; evidence</a><a href="15-reports.html" style="height: 40px; padding: 0 var(--space-12); border-radius: 8px; display: flex; align-items: center; font-size: 14px; text-decoration: none; color: var(--color-ink); font-weight: 500;">Reports</a></nav>
-    <main style="flex: 999 1 560px; min-width: 0; padding: var(--space-24) var(--space-28); display: flex; flex-direction: column; gap: var(--space-22)">
-<nav aria-label="Breadcrumb" style="font-size: var(--space-13); color: var(--color-muted)"><a href="10-dashboard.html" style="color: var(--color-indigo); font-weight: 600">Dashboard</a> › Completed › DTI-1031</nav><div style="display: flex; align-items: flex-end; gap: var(--space-12); flex-wrap: wrap"><div style="flex: 1; min-width: 240px"><h1 style="margin: 0; font-size: 26px; font-weight: 700">Dana Whitfield · DTI-1031</h1><div style="margin-top: var(--space-4); font-size: 14px; color: var(--color-muted)">Non-commercial road test · Oct 20, 2026</div></div><span style="display: inline-flex; align-items: center; height: 24px; padding: 0 var(--space-9); border-radius: 12px; font-size: 12px; font-weight: 600; white-space: nowrap; border: 1px solid var(--color-ink); background: var(--color-ink); color: var(--color-white);">Pass</span> <button style="height: 36px; padding: 0 var(--space-12); border-radius: 8px; font: 600 13px var(--font-sans); display: inline-flex; align-items: center; justify-content: center; gap: var(--space-6); text-decoration: none; white-space: nowrap; background: var(--color-white); color: var(--color-ink); border: 1px solid var(--color-gray);">Export</button></div><section class="portal-summary-card"><div class="portal-summary-details"><h2 style="margin: 0; font-size: 16px">Summary</h2><dl style="margin: 0; display: grid; grid-template-columns: 140px minmax(0, 1fr); row-gap: var(--space-8); font-size: 14px"><dt style="color: var(--color-muted)">Test type</dt><dd style="margin: 0; font-weight: 600">Non-commercial road test</dd><dt style="color: var(--color-muted)">Route</dt><dd style="margin: 0; font-weight: 600">West Loop A · v3</dd><dt style="color: var(--color-muted)">Location</dt><dd style="margin: 0; font-weight: 600">West Phoenix MVD</dd><dt style="color: var(--color-muted)">Examiner</dt><dd style="margin: 0; font-weight: 600">M. Alvarez</dd><dt style="color: var(--color-muted)">Device</dt><dd style="margin: 0; font-weight: 600"><span style="font: 500 13px var(--font-mono)">TAB-014</span></dd><dt style="color: var(--color-muted)">Start / end</dt><dd style="margin: 0; font-weight: 600">7:31 – 7:56 AM</dd><dt style="color: var(--color-muted)">Duration</dt><dd style="margin: 0; font-weight: 600"><span style="font: 500 13px var(--font-mono)">24:52</span></dd><dt style="color: var(--color-muted)">Score</dt><dd style="margin: 0; font-weight: 600"><span style="font: 500 13px var(--font-mono)">94</span></dd><dt style="color: var(--color-muted)">Errors</dt><dd style="margin: 0; font-weight: 600">{{errorCount}}</dd><dt style="color: var(--color-muted)">Auto failure</dt><dd style="margin: 0; font-weight: 600">None</dd></dl><h3 style="margin: var(--space-4) 0 0; font-size: 14px">Submission</h3><dl style="margin: 0; display: grid; grid-template-columns: 140px minmax(0, 1fr); row-gap: var(--space-8); font-size: 14px"><dt style="color: var(--color-muted)">DTI</dt><dd style="margin: 0; font-weight: 600"><span style="display: inline-flex; align-items: center; height: 24px; padding: 0 var(--space-9); border-radius: 12px; font-size: 12px; font-weight: 600; white-space: nowrap; border: 1px solid var(--color-surface); background: var(--color-surface); color: var(--color-ink);">Complete saved</span> <span style="color: var(--color-muted)">7:58 AM</span></dd><dt style="color: var(--color-muted)">MAX</dt><dd style="margin: 0; font-weight: 600"><span style="display: inline-flex; align-items: center; height: 24px; padding: 0 var(--space-9); border-radius: 12px; font-size: 12px; font-weight: 600; white-space: nowrap; border: 1px solid var(--color-ink); background: var(--color-ink); color: var(--color-white);">Pass sent</span> <span style="color: var(--color-muted)">7:59 AM</span></dd></dl></div><div class="portal-identity-card"><div class="portal-identity-evidence"><div class="portal-identity-placeholder portal-customer-photo">Customer photo</div><div class="portal-identity-placeholder portal-signature">Signature</div></div></div></section>
+<div style="min-height: 100%; display: flex; flex-direction: column; font-family: var(--font-sans); color: var(--color-ink); background: var(--color-near-white)">
+<div style="flex: 1; display: flex; flex-wrap: wrap">
+<main style="flex: 999 1 560px; min-width: 0; padding: var(--space-24) var(--space-28); display: flex; flex-direction: column; gap: var(--space-22)">
+<nav aria-label="Breadcrumb" style="font-size: var(--space-13); color: var(--color-muted)"><a href="10-dashboard.html" style="color: var(--color-indigo); font-weight: 600">Dashboard</a> › Completed › {{testId}}</nav><div style="display: flex; align-items: flex-end; gap: var(--space-12); flex-wrap: wrap"><div style="flex: 1; min-width: 240px"><h1 style="margin: 0; font-size: 26px; font-weight: 700">Dana Whitfield · {{testId}}</h1><div style="margin-top: var(--space-4); font-size: 14px; color: var(--color-muted)">Non-commercial road test · Oct 20, 2026</div><div style="margin-top: var(--space-4); font-size: 13px; color: var(--color-muted)">Sample details shown for demonstration.</div></div><span style="display: inline-flex; align-items: center; height: 24px; padding: 0 var(--space-9); border-radius: 12px; font-size: 12px; font-weight: 600; white-space: nowrap; border: 1px solid var(--color-ink); background: var(--color-ink); color: var(--color-white);">Pass</span> <button style="height: 36px; padding: 0 var(--space-12); border-radius: 8px; font: 600 13px var(--font-sans); display: inline-flex; align-items: center; justify-content: center; gap: var(--space-6); text-decoration: none; white-space: nowrap; background: var(--color-white); color: var(--color-ink); border: 1px solid var(--color-gray);">Export</button></div><section class="portal-summary-card"><div class="portal-summary-details"><h2 style="margin: 0; font-size: 16px">Summary</h2><dl style="margin: 0; display: grid; grid-template-columns: 140px minmax(0, 1fr); row-gap: var(--space-8); font-size: 14px"><dt style="color: var(--color-muted)">Test type</dt><dd style="margin: 0; font-weight: 600">Non-commercial road test</dd><dt style="color: var(--color-muted)">Route</dt><dd style="margin: 0; font-weight: 600">West Loop A · v3</dd><dt style="color: var(--color-muted)">Location</dt><dd style="margin: 0; font-weight: 600">West Phoenix MVD</dd><dt style="color: var(--color-muted)">Examiner</dt><dd style="margin: 0; font-weight: 600">M. Alvarez</dd><dt style="color: var(--color-muted)">Device</dt><dd style="margin: 0; font-weight: 600"><span style="font: 500 13px var(--font-mono)">TAB-014</span></dd><dt style="color: var(--color-muted)">Start / end</dt><dd style="margin: 0; font-weight: 600">7:31 – 7:56 AM</dd><dt style="color: var(--color-muted)">Duration</dt><dd style="margin: 0; font-weight: 600"><span style="font: 500 13px var(--font-mono)">24:52</span></dd><dt style="color: var(--color-muted)">Score</dt><dd style="margin: 0; font-weight: 600"><span style="font: 500 13px var(--font-mono)">94</span></dd><dt style="color: var(--color-muted)">Errors</dt><dd style="margin: 0; font-weight: 600">{{errorCount}}</dd><dt style="color: var(--color-muted)">Auto failure</dt><dd style="margin: 0; font-weight: 600">None</dd></dl><h3 style="margin: var(--space-4) 0 0; font-size: 14px">Submission</h3><dl style="margin: 0; display: grid; grid-template-columns: 140px minmax(0, 1fr); row-gap: var(--space-8); font-size: 14px"><dt style="color: var(--color-muted)">DTI</dt><dd style="margin: 0; font-weight: 600"><span style="display: inline-flex; align-items: center; height: 24px; padding: 0 var(--space-9); border-radius: 12px; font-size: 12px; font-weight: 600; white-space: nowrap; border: 1px solid var(--color-surface); background: var(--color-surface); color: var(--color-ink);">Complete saved</span> <span style="color: var(--color-muted)">7:58 AM</span></dd><dt style="color: var(--color-muted)">MAX</dt><dd style="margin: 0; font-weight: 600"><span style="display: inline-flex; align-items: center; height: 24px; padding: 0 var(--space-9); border-radius: 12px; font-size: 12px; font-weight: 600; white-space: nowrap; border: 1px solid var(--color-ink); background: var(--color-ink); color: var(--color-white);">Pass sent</span> <span style="color: var(--color-muted)">7:59 AM</span></dd></dl></div><div class="portal-identity-card"><div class="portal-identity-evidence"><div class="portal-identity-placeholder portal-customer-photo">Customer photo</div><div class="portal-identity-placeholder portal-signature">Signature</div></div></div></section>
 <section class="portal-evidence" style="background: var(--color-white); border: 1px solid var(--color-border); border-radius: 10px; padding: var(--space-18); display: flex; flex-direction: column; gap: var(--space-14)"><h2 style="margin: 0; font-size: 16px">Evidence</h2><section class="portal-checks" aria-labelledby="portal-checks-title">
         <h2 id="portal-checks-title">Pre-test checks summary</h2>
         <p class="portal-checks-note">Sample checks for this completed test. Checks may be unavailable if a test stops earlier.</p>
@@ -94,6 +85,8 @@ class Component extends DCLogic {
     };
   }
   renderVals() {
+    const requestedTestId = new URLSearchParams(window.location.search).get('testId');
+    const testId = requestedTestId === null ? 'DTI-1031' : /^DTI-\d+$/.test(requestedTestId) ? requestedTestId : 'Invalid test ID';
     const errors = [
       { time: '04:12', label: 'Improper turn', severity: 'Minor', gps: '33.4931, -112.1690', note: 'Wide right turn' },
       { time: '07:55', label: 'Signaling', severity: 'Moderate', gps: '33.4902, -112.1494', note: '—' },
@@ -138,7 +131,7 @@ class Component extends DCLogic {
     }));
     const selected = sections.find((section) => section.selected);
     return {
-      errorCount: errors.length, errorsPage: this.paginate(errors, 'errorsPage'),
+      testId, errorCount: errors.length, errorsPage: this.paginate(errors, 'errorsPage'),
       uploadsPage: this.paginate(uploads, 'uploadsPage'), accessLogPage: this.paginate(accessLog, 'accessLogPage'),
       checkSections: sections, selectedChecksTabId: selected.tabId, selectedCheckItems: selected.items
     };
@@ -149,19 +142,26 @@ class Component extends DCLogic {
 
 
 <style id="screen-fit-style">html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #e5e7eb; }
-body > x-dc, body > #dc-root { display: block; position: absolute; width: 1440px; height: 900px; overflow-y: auto; transform-origin: top left; }</style>
+body > x-dc, body > #dc-root { display: block; position: absolute; width: 1440px; height: 900px; overflow-y: auto; overflow-x: hidden; transform-origin: top left; }</style>
 <script id="screen-fit-script">
 (() => {
   function fit() {
     const root = document.querySelector("body > #dc-root, body > x-dc");
     if (!root) return;
+    const headerHeight = document.querySelector("portal-header").getBoundingClientRect().height;
+    const availableHeight = Math.max(0, window.innerHeight - headerHeight);
     const scale = Math.max(0, Math.min((window.innerWidth - 32) / 1440, (window.innerHeight - 32) / 900));
+    if (!scale) return;
+    document.documentElement.style.setProperty("--fit-scale", scale);
+    root.style.width = "1440px";
+    root.style.height = (availableHeight / scale) + "px";
     root.style.transform = "scale(" + scale + ")";
     root.style.left = (window.innerWidth - 1440 * scale) / 2 + "px";
-    root.style.top = (window.innerHeight - 900 * scale) / 2 + "px";
+    root.style.top = headerHeight + "px";
   }
   window.addEventListener("resize", fit);
   new MutationObserver(fit).observe(document.body, { childList: true });
+  new ResizeObserver(fit).observe(document.querySelector("portal-header"));
   fit();
 })();
 </script>

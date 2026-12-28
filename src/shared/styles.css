@@ -11,6 +11,7 @@
   --color-slate: #525A63;
   --color-charcoal: #14181D;
   --color-indigo: #2A3593;
+  --color-tablet-primary: #2F89D4;
   --color-header-blue: #28588b;
   --color-line: #DCDFD8;
   --color-slate-dark: #454C54;
@@ -67,7 +68,7 @@
 }
 
 html.tablet-app {
-  --color-indigo: #2F89D4;
+  --color-indigo: var(--color-tablet-primary);
   --color-indigo-dark: var(--color-header-blue);
   --color-indigo-light: color-mix(in srgb, var(--color-indigo) 40%, var(--color-white));
   --color-indigo-pale: color-mix(in srgb, var(--color-indigo) 10%, var(--color-white));

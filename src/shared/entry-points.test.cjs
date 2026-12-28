@@ -88,19 +88,198 @@ test('portal pages resolve local assets and do not link to tablet screens', () =
   }
 });
 
+test('portal screens use the shared header instead of sidebar navigation', () => {
+  const directory = join(root, 'portal');
+  for (const name of readdirSync(directory).filter((file) => file.endsWith('.html') && file !== 'index.html')) {
+    const html = read(join(directory, name));
+    assert.match(html, /<portal-header><\/portal-header>/, name);
+    assert.match(html, /src="\.\.\/shared\/portal-header\.js"/, name);
+    assert.match(html, /href="\.\.\/shared\/portal-header\.css"/, name);
+    assert.doesNotMatch(html, /<nav aria-label="(?:Portal|Admin)"/, name);
+  }
+});
+
+test('portal pages center their original fitted width directly below the header', () => {
+  const directory = join(root, 'portal');
+  for (const name of readdirSync(directory).filter((file) => file.endsWith('.html') && file !== 'index.html')) {
+    const html = read(join(directory, name));
+    const script = html.match(/<script id="screen-fit-script">([\s\S]*?)<\/script>/)[1];
+    const rootElement = { style: {} };
+    const header = { getBoundingClientRect: () => ({ height: 88 }) };
+    const document = {
+      body: {},
+      documentElement: { style: { setProperty() {} } },
+      querySelector: (selector) => selector === 'portal-header' ? header : rootElement
+    };
+    const window = { innerWidth: 1280, innerHeight: 800, addEventListener() {} };
+    class Observer { observe() {} }
+    vm.runInNewContext(script, { document, window, MutationObserver: Observer, ResizeObserver: Observer });
+    const scale = Number(rootElement.style.transform.match(/scale\(([^)]+)\)/)[1]);
+    const expectedScale = Math.min((1280 - 32) / 1440, (800 - 32) / 900);
+    assert.equal(scale, expectedScale, name);
+    assert.equal(rootElement.style.width, '1440px', name);
+    assert.ok(Math.abs(parseFloat(rootElement.style.height) * scale - 712) < .01, name);
+    assert.equal(rootElement.style.top, '88px', name);
+    assert.equal(parseFloat(rootElement.style.left), (1280 - 1440 * scale) / 2, name);
+  }
+});
+
+test('portal header follows the requested navigation and marks the active section', () => {
+  let Header;
+  const menu = { classList: { add(value) { assert.equal(value, 'is-current'); } } };
+  let selector, current;
+  class Element {
+    querySelector(value) {
+      selector = value;
+      return {
+        setAttribute(name, value) { current = [name, value]; },
+        closest() { return menu; }
+      };
+    }
+  }
+  const context = {
+    HTMLElement: Element,
+    customElements: { define(name, constructor) { Header = constructor; } },
+    location: { pathname: '/portal/20-route-setup.html', search: '' },
+    URLSearchParams
+  };
+  vm.runInNewContext(read(join(root, 'shared', 'portal-header.js')), context);
+  const header = new Header();
+  header.connectedCallback();
+  assert.equal(selector, '.portal-navigation a[href="13-routes.html"]');
+  assert.deepEqual(current, ['aria-current', 'page']);
+  context.location = { pathname: '/portal/10-dashboard.html', search: '?view=paused' };
+  header.connectedCallback();
+  assert.equal(selector, '.portal-navigation a[href="10-dashboard.html?view=paused"]');
+  assert.match(header.innerHTML, /href="10-dashboard\.html\?view=paused"><svg[^>]*aria-hidden="true">[\s\S]*?<\/svg>Dashboard<\/a>/);
+  assert.ok(header.innerHTML.indexOf('>Dashboard</a>') < header.innerHTML.indexOf('>Users</a>'));
+  for (const target of ['10-dashboard.html', '12-users.html', '13-routes.html']) {
+    assert.match(header.innerHTML, new RegExp(`href="${target}"`));
+    assert.ok(existsSync(join(root, 'portal', target)));
+  }
+  assert.match(header.innerHTML, /disabled[^>]*>Locations<\/button>/);
+  for (const label of ['Appointments', 'Reports', 'Queue Dashboard', 'Reception', 'Devices &amp; evidence', 'Scoring rules', 'Offices', 'Audit log']) {
+    assert.doesNotMatch(header.innerHTML, new RegExp(label));
+  }
+});
+
+function dashboardHarness(search = '') {
+  class Logic {
+    constructor() { this.state = {}; }
+    setState(patch) { this.state = { ...this.state, ...patch }; }
+  }
+  const html = read(join(root, 'portal', '10-dashboard.html'));
+  const script = html.match(/<script type="text\/x-dc"[^>]*>([\s\S]*?)<\/script>/)[1];
+  const Component = vm.runInNewContext('(function () {' + script + '; return Component; })()', { DCLogic: Logic, window: { location: { search } }, URLSearchParams });
+  return { page: new Component(), html };
+}
+
+test('dashboard preserves sample statuses, usernames, and completed test links', () => {
+  const { page, html } = dashboardHarness();
+  const view = page.renderVals();
+  assert.deepEqual(Array.from(view.activeTests, (test) => test.status), ['New', 'In Progress Pre-Road Test', 'In Progress Road Test', 'Paused']);
+  assert.notEqual(view.activeTests[1].tagClass, view.activeTests[2].tagClass);
+  assert.deepEqual(Array.from(view.completedTests, (test) => test.id), ['DTI-1031', 'DTI-1036', 'DTI-1034', 'DTI-1030', 'DTI-1027']);
+  for (const test of view.completedTests) assert.equal(test.detailUrl, '11-test-detail.html?testId=' + test.id);
+  assert.deepEqual([...new Set([...view.activeTests, ...view.completedTests].map((test) => test.examiner))], ['malvarez', 'klee2', 'rdiaz']);
+  assert.doesNotMatch(html, /Auto failure|Live GPS fleet view/);
+  assert.doesNotMatch(html, /Statuses: New, In Progress|Created date for in progress/);
+  const tagStyle = html.match(/\.dashboard-tag \{([^}]*)\}/)[1];
+  assert.doesNotMatch(tagStyle, /(?:^|;)\s*border\s*:/);
+});
+
+test('dashboard filters both tables by location, type, creation date and search', () => {
+  const { page } = dashboardHarness();
+  let view = page.renderVals();
+  assert.equal(view.activeCount, 4);
+  assert.equal(view.completedCount, 5);
+  view.updateLocation({ target: { value: 'Mesa' } });
+  view = page.renderVals();
+  assert.deepEqual(Array.from(view.activeTests, (test) => test.id), ['DTI-1040']);
+  assert.deepEqual(Array.from(view.completedTests, (test) => test.id), ['DTI-1034', 'DTI-1030']);
+  view.updateType({ target: { value: 'Motorcycle' } });
+  view = page.renderVals();
+  assert.equal(view.noActive, true);
+  assert.equal(view.noCompleted, true);
+  view.updateType({ target: { value: 'Commercial' } });
+  assert.equal(page.renderVals().noCompleted, true);
+  view.clearFilters();
+  view = page.renderVals();
+  view.updateDate({ target: { value: '2026-10-18' } });
+  view = page.renderVals();
+  assert.deepEqual(Array.from(view.completedTests, (test) => test.id), ['DTI-1030']);
+  assert.equal(view.completedTests[0].ended.startsWith('Oct 19'), true);
+  view.updateSearch({ target: { value: '  CHRIS ' } });
+  assert.equal(page.renderVals().completedCount, 1);
+  page.renderVals().updateSearch({ target: { value: 'dti-1027' } });
+  assert.equal(page.renderVals().noCompleted, true);
+  page.renderVals().clearFilters();
+  view = page.renderVals();
+  assert.equal(view.date, '');
+  assert.equal(view.search, '');
+  assert.equal(view.activeCount, 4);
+  assert.equal(view.completedCount, 5);
+});
+
+test('dashboard v2 separates paused tests and filters every table', () => {
+  const { page } = dashboardHarness('?view=paused');
+  let view = page.renderVals();
+  assert.equal(view.showPausedTable, true);
+  assert.deepEqual(Array.from(view.activeTests, (test) => test.status), ['New', 'In Progress Pre-Road Test', 'In Progress Road Test']);
+  assert.equal(view.pausedCount, 3);
+  assert.ok(view.pausedTests.every((test) => test.status === 'Paused'));
+  view.updateLocation({ target: { value: 'Mesa' } });
+  view = page.renderVals();
+  assert.deepEqual(Array.from(view.pausedTests, (test) => test.id), ['DTI-1038']);
+  assert.deepEqual(Array.from(view.completedTests, (test) => test.id), ['DTI-1034', 'DTI-1030']);
+  view.updateSearch({ target: { value: 'no match' } });
+  view = page.renderVals();
+  assert.equal(view.noPaused, true);
+  assert.equal(view.noActive, true);
+  assert.equal(view.noCompleted, true);
+});
+
+test('Add user opens and closes its sample dialog', () => {
+  class Logic {}
+  let open = false;
+  const dialog = { showModal() { open = true; }, close() { open = false; } };
+  const document = { getElementById: (id) => { assert.equal(id, 'add-user-dialog'); return dialog; } };
+  const html = read(join(root, 'portal', '12-users.html'));
+  const script = html.match(/<script type="text\/x-dc"[^>]*>([\s\S]*?)<\/script>/)[1];
+  const Component = vm.runInNewContext('(function () {' + script + '; return Component; })()', { DCLogic: Logic, document });
+  const view = new Component().renderVals();
+  view.openAddUser();
+  assert.equal(open, true);
+  view.closeAddUser();
+  assert.equal(open, false);
+  view.openAddUser();
+  let prevented = false;
+  view.closeOnEscape({ key: 'Escape', preventDefault() { prevented = true; } });
+  assert.equal(open, false);
+  assert.equal(prevented, true);
+  assert.match(html, /Sample only\. Adding users is not available in this prototype/);
+});
+
 test('portal test detail switches between the pre-test check sections', () => {
   class Logic {
     constructor() { this.state = {}; }
     setState(patch, callback) { this.state = { ...this.state, ...patch }; if (callback) callback(); }
   }
   let focused = '';
-  const context = vm.createContext({ window: {}, DCLogic: Logic, document: { getElementById: (id) => ({ focus: () => { focused = id; } }) } });
+  const context = vm.createContext({ window: { location: { search: '' } }, URLSearchParams, DCLogic: Logic, document: { getElementById: (id) => ({ focus: () => { focused = id; } }) } });
   vm.runInContext(read(join(root, 'shared', 'pre-test-checks.js')), context);
   const html = read(join(root, 'portal', '11-test-detail.html'));
   const script = html.match(/<script type="text\/x-dc"[^>]*>([\s\S]*?)<\/script>/)[1];
   const Component = vm.runInContext('(function () {' + script + '; return Component; })()', context);
   const page = new Component();
   let view = page.renderVals();
+  assert.equal(view.testId, 'DTI-1031');
+  for (const id of ['DTI-1031', 'DTI-1036', 'DTI-1034', 'DTI-1030', 'DTI-1027']) {
+    context.window.location.search = '?testId=' + id;
+    assert.equal(page.renderVals().testId, id);
+  }
+  context.window.location.search = '?testId=invalid';
+  assert.equal(page.renderVals().testId, 'Invalid test ID');
   assert.equal(view.errorCount, 12);
   assert.equal(view.errorsPage.show, true);
   assert.equal(view.errorsPage.rows.length, 10);
