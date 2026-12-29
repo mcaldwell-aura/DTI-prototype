@@ -70,7 +70,8 @@
     ] : [
       'Time: ' + entry.time,
       'Re-ride Time: ' + (entry.rerideTime || 'Not recorded'),
-      ...(index === 2 ? ['Stopping Distance: ' + entry.stoppingDistance] : [])
+      ...(index === 2 ? ['Stopping Distance: ' + entry.stoppingDistance,
+        'Points: ' + (entry.points ?? 'Not recorded')] : [])
     ];
     const details = document.createElement('details');
     details.open = index === 0;

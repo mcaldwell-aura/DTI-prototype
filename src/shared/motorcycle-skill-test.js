@@ -57,10 +57,18 @@
     return '<section class="error-section"><div class="error-heading"><h3>' + title + ' Errors</h3><span class="maximum">Maximum Points: ' + max + '</span></div><h4>Mark Errors</h4>' + content + '</section>';
   }
   function timingField(key, label, value, required, isDistance) {
-    return '<label class="field">' + label + (required ? ' <span class="required">*</span>' : '') +
-      '<input data-field="' + key + '" type="text" inputmode="' + (isDistance ? 'numeric' : 'decimal') +
+    return '<label class="field"><span>' + label + (required ? ' <span class="required">*</span>' : '') +
+      '</span><input data-field="' + key + '" type="text" inputmode="' + (isDistance ? 'numeric' : 'decimal') +
       '" maxlength="' + (isDistance ? '10' : '4') + '" placeholder="' + (isDistance ? '' : '0.00') + '"' +
-      (required ? ' required' : '') + '></label>';
+      (required ? ' required' : '') + (isDistance ? ' aria-describedby="distance-allowed"' : '') + '>' +
+      (isDistance ? '<span id="distance-allowed" class="distance-allowed"></span>' : '') + '</label>';
+  }
+  function updateDistance() {
+    const values = exercise().errors;
+    const distance = model.allowedDistance(values.rerideTime || values.time);
+    byId('distance-allowed').textContent = distance === null
+      ? 'Distance Allowed: Enter a valid time.'
+      : 'Distance Allowed: ' + distance + ' feet';
   }
   function renderErrors() {
     const values = exercise().errors;
@@ -85,8 +93,13 @@
       const fields = timingField('time', 'Time', values.time, true, false) +
         timingField('rerideTime', 'Re-ride Time', values.rerideTime, false, false) +
         (state.active === 2 ? timingField('stoppingDistance', 'Stopping Distance', values.stoppingDistance, true, true) : '');
-      errorsElement.innerHTML = section(state.active === 2 ? 'Quick Stop' : 'Obstacle Swerve', 5, fields);
+      const points = state.active === 2 ? '<div class="points-select"><span>Points</span><div class="error-options" role="group" aria-label="Points">' +
+        [1, 2, 3, 4, 5].map((point) => '<button type="button" class="error-option" data-points="' + point +
+          '" aria-label="' + point + (point === 1 ? ' point' : ' points') + '" aria-pressed="' + (values.points === point) + '">' + point + '</button>').join('') +
+        '</div></div>' : '';
+      errorsElement.innerHTML = section(state.active === 2 ? 'Quick Stop' : 'Obstacle Swerve', 5, fields + points);
       errorsElement.querySelectorAll('[data-field]').forEach((input) => { input.value = values[input.dataset.field]; });
+      if (state.active === 2) updateDistance();
     }
   }
   function updatePoints() {
@@ -137,6 +150,13 @@
       wrapper.querySelector('[data-step="-1"]').disabled = next === 0;
       wrapper.querySelector('[data-step="1"]').disabled = next === Number.MAX_SAFE_INTEGER;
       updatePoints();
+    } else if (button.dataset.points && state.active === 2) {
+      const points = Number(button.dataset.points);
+      if (!Number.isInteger(points) || points < 1 || points > 5) return;
+      values.points = values.points === points ? null : points;
+      errorsElement.querySelectorAll('[data-points]').forEach((item) => {
+        item.setAttribute('aria-pressed', String(Number(item.dataset.points) === values.points));
+      });
     } else if (button.dataset.toggle) {
       const key = button.dataset.toggle;
       values[key] = !values[key];
@@ -152,6 +172,7 @@
     const digits = input.value.replace(/\D/g, '').slice(0, key === 'stoppingDistance' ? 10 : 3);
     input.value = key === 'stoppingDistance' ? digits : digits.length > 1 ? digits[0] + '.' + digits.slice(1) : digits;
     exercise().errors[key] = input.value;
+    if (state.active === 2 && (key === 'time' || key === 'rerideTime')) updateDistance();
     hideValidation();
     persist();
   });

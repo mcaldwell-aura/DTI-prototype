@@ -6,10 +6,10 @@ const vm = require('node:vm');
 
 const load = (file) => readFileSync(join(__dirname, file), 'utf8');
 
-function harness() {
+function harness(initialInstance = { testId: 'test-1', testType: 'mc' }) {
   const elements = {};
   const navigations = [];
-  const storage = new Map([['instance', JSON.stringify({ testId: 'test-1', testType: 'mc' })]]);
+  const storage = new Map([['instance', JSON.stringify(initialInstance)]]);
   let failing = false;
   const drawingContext = { clearRect() {}, beginPath() {}, moveTo() {}, lineTo() {}, stroke() {} };
   function element(id) {
@@ -55,6 +55,10 @@ function field(h, key, value) {
   const target = { value, dataset: { field: key } };
   h.element('errors').fire('input', { target });
   return target.value;
+}
+function choosePoints(h, value) {
+  const button = { dataset: { points: String(value) } };
+  h.element('errors').fire('click', { target: { closest: () => button } });
 }
 
 test('capped row points and sequential confirmation preserve markings and errors', () => {
@@ -113,6 +117,82 @@ test('required timing, stopping distance and review timestamp gate final navigat
   assert.equal(instance.motorcycleSkillTest.exercises[3].errors.rerideTime, '1.45');
   assert.match(instance.reviewTimestamp, /^\d{2}\/\d{2}\/\d{4} \d{2}:\d{2}:\d{2} [AP]M$/);
   assert.match(h.navigations[0], /^07-motorcycle-review\.html/);
+});
+
+test('timing field labels keep required markers beside their text', () => {
+  const h = harness();
+  proceed(h);
+  proceed(h);
+  const assertLabels = () => {
+    const markup = h.element('errors').innerHTML;
+    assert.match(markup, /<span>Time <span class="required">\*<\/span><\/span><input data-field="time"/);
+    assert.match(markup, /<span>Re-ride Time<\/span><input data-field="rerideTime"/);
+  };
+  assertLabels();
+  assert.match(h.element('errors').innerHTML, /<span>Stopping Distance <span class="required">\*<\/span><\/span><input data-field="stoppingDistance"/);
+  field(h, 'time', '123');
+  field(h, 'stoppingDistance', '15');
+  proceed(h);
+  assertLabels();
+});
+
+test('allowed stopping distance matches every inclusive time boundary', () => {
+  const { allowedDistance } = harness().window.DTIMotorcycleSkill;
+  for (const [time, expected] of [
+    ['0.71', null], ['0.72', 20], ['0.75', 20], ['0.76', 18], ['0.79', 18],
+    ['0.80', 16], ['0.84', 16], ['0.85', 14], ['0.90', 14], ['0.91', 13],
+    ['0.97', 13], ['0.98', 11], ['1.05', 11], ['1.06', 9], ['1.14', 9],
+    ['1.15', 8], ['9.99', 8], ['', null], ['1.1', null]
+  ]) assert.equal(allowedDistance(time), expected, time);
+});
+
+test('quick stop uses re-ride time when entered and rejects times below the table', () => {
+  const h = harness();
+  proceed(h);
+  proceed(h);
+  assert.match(h.element('errors').innerHTML, /aria-describedby="distance-allowed"/);
+  assert.match(h.element('errors').innerHTML, /data-points="5"/);
+  field(h, 'time', '075');
+  assert.equal(h.element('distance-allowed').textContent, 'Distance Allowed: 20 feet');
+  field(h, 'rerideTime', '114');
+  assert.equal(h.element('distance-allowed').textContent, 'Distance Allowed: 9 feet');
+  field(h, 'rerideTime', '1');
+  assert.match(h.element('distance-allowed').textContent, /valid time/);
+  field(h, 'rerideTime', '');
+  assert.equal(h.element('distance-allowed').textContent, 'Distance Allowed: 20 feet');
+  field(h, 'stoppingDistance', '15');
+  field(h, 'time', '071');
+  h.element('next-exercise').fire('click');
+  assert.match(h.element('validation').textContent, /at least 0\.72/);
+  field(h, 'time', '072');
+  field(h, 'rerideTime', '071');
+  h.element('next-exercise').fire('click');
+  assert.match(h.element('validation').textContent, /Re-ride time must be at least 0\.72/);
+  field(h, 'rerideTime', '072');
+  proceed(h);
+  assert.equal(saved(h).motorcycleSkillTest.active, 3);
+  assert.doesNotMatch(h.element('errors').innerHTML, /data-points|distance-allowed/);
+});
+
+test('quick stop points are optional, single-select, and survive restoring a test', () => {
+  const h = harness();
+  proceed(h);
+  proceed(h);
+  const legacy = saved(h);
+  delete legacy.motorcycleSkillTest.exercises[2].errors.points;
+  const restored = harness(legacy);
+  assert.match(restored.element('errors').innerHTML, /data-points="1"[^>]*aria-pressed="false"/);
+  choosePoints(restored, 3);
+  choosePoints(restored, 5);
+  assert.equal(saved(restored).motorcycleSkillTest.exercises[2].errors.points, 5);
+  const reloaded = harness(saved(restored));
+  assert.match(reloaded.element('errors').innerHTML, /data-points="5"[^>]*aria-pressed="true"/);
+  choosePoints(reloaded, 5);
+  assert.equal(saved(reloaded).motorcycleSkillTest.exercises[2].errors.points, null);
+  field(reloaded, 'time', '100');
+  field(reloaded, 'stoppingDistance', '15');
+  proceed(reloaded);
+  assert.equal(saved(reloaded).motorcycleSkillTest.active, 3);
 });
 
 test('engine stalling is bounded and saving failure prevents advancing', () => {

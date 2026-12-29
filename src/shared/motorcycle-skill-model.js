@@ -8,7 +8,7 @@
   const errors = () => [
     { tireSkips: [0, 0, 0, 0, 0], footDown: [0, 0, 0, 0, 0], skid: false, stoppingPosition: false },
     { pathCount: 0, turnFootDown: false, uTurnPath: false, uTurnFootDown: false },
-    { time: '', rerideTime: '', stoppingDistance: '' },
+    { time: '', rerideTime: '', stoppingDistance: '', points: null },
     { time: '', rerideTime: '' }
   ];
   const copy = (value) => JSON.parse(JSON.stringify(value));
@@ -21,6 +21,13 @@
   const digits = (value) => typeof value === 'string' && /^\d*$/.test(value);
   const partialTime = (value) => typeof value === 'string' && /^(?:\d(?:\.\d{0,2})?)?$/.test(value);
   const validTime = (value) => /^\d\.\d{2}$/.test(value);
+  function allowedDistance(time) {
+    if (!validTime(time)) return null;
+    const hundredths = Number(time.replace('.', ''));
+    if (hundredths < 72) return null;
+    const limits = [[75, 20], [79, 18], [84, 16], [90, 14], [97, 13], [105, 11], [114, 9]];
+    return limits.find(([upper]) => hundredths <= upper)?.[1] ?? 8;
+  }
   const rowPoints = (values) => {
     const total = values.reduce((sum, value) => sum + value, 0);
     return total === 0 ? 0 : total === 1 ? 3 : 5;
@@ -44,6 +51,7 @@
         !bool(one.skid) || !bool(one.stoppingPosition) || !two || !count(two.pathCount) ||
         ![two.turnFootDown, two.uTurnPath, two.uTurnFootDown].every(bool) ||
         !three || !partialTime(three.time) || !partialTime(three.rerideTime) || !digits(three.stoppingDistance) ||
+        (three.points != null && (!Number.isInteger(three.points) || three.points < 1 || three.points > 5)) ||
         !four || !partialTime(four.time) || !partialTime(four.rerideTime)) throw new Error('Invalid exercise errors.');
     return state;
   }
@@ -51,6 +59,8 @@
     const entry = state.exercises[state.active].errors;
     if (state.active >= 2 && !validTime(entry.time)) return 'Enter a time in the format 0.00.';
     if (state.active >= 2 && entry.rerideTime && !validTime(entry.rerideTime)) return 'Enter a re-ride time in the format 0.00.';
+    if (state.active === 2 && allowedDistance(entry.time) === null) return 'Time must be at least 0.72.';
+    if (state.active === 2 && entry.rerideTime && allowedDistance(entry.rerideTime) === null) return 'Re-ride time must be at least 0.72.';
     if (state.active === 2 && !entry.stoppingDistance) return 'Enter the stopping distance.';
     return '';
   }
@@ -89,5 +99,5 @@
       context.stroke();
     });
   }
-  window.DTIMotorcycleSkill = { instructions, create, validate, copy, rowPoints, incompleteReason, formatTimestamp, readInstance, save, paint };
+  window.DTIMotorcycleSkill = { instructions, create, validate, copy, rowPoints, allowedDistance, incompleteReason, formatTimestamp, readInstance, save, paint };
 })();

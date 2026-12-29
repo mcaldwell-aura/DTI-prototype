@@ -57,8 +57,11 @@
   .error-options { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-8); }
   .error-option { min-height: 44px; padding: 0 var(--space-16); border: 1px solid var(--color-line-dark); border-radius: 8px; background: var(--color-white); color: var(--color-charcoal); font: 600 14px var(--font-sans); cursor: pointer; }
   .error-option[aria-pressed="true"] { border: 2px solid var(--color-indigo); background: var(--color-indigo-pale); }
-  .field { display: inline-flex; flex-direction: column; gap: var(--space-6); margin: var(--space-8) var(--space-16) 0 0; font-size: 14px; font-weight: 600; }
+  .field { display: inline-flex; flex-direction: column; gap: var(--space-6); margin: var(--space-8) var(--space-16) 0 0; font-size: 14px; font-weight: 600; vertical-align: top; }
   .field input { width: 150px; min-height: 44px; box-sizing: border-box; padding: 0 var(--space-12); border: 1px solid var(--color-line-dark); border-radius: 8px; font: 16px var(--font-sans); }
+  .distance-allowed { color: #000; font-size: 13px; font-weight: 400; }
+  .points-select { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-8); margin-top: var(--space-12); font-size: 14px; font-weight: 600; }
+  .points-select .error-option { min-width: 44px; }
   .required, .validation { color: var(--color-red); }
   .footer { display: flex; min-height: 68px; align-items: center; justify-content: flex-end; gap: var(--space-12); padding: 0 var(--space-20); border-top: 1px solid var(--color-line); }
   .validation { font-size: 14px; text-align: right; }
