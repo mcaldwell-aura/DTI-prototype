@@ -65,6 +65,42 @@ test('location selection carries the city and its site into the start screen', (
   }
 });
 
+test('motorcycle screens opened directly get the data earlier steps would have saved', () => {
+  const open = (screen, search, storage = new Map()) => {
+    const window = {
+      location: { pathname: '/src/' + screen, search },
+      history: { replaceState: (state, title, url) => { window.location.search = url; } },
+      sessionStorage: { getItem: (key) => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value) }
+    };
+    vm.runInNewContext(read(join(root, 'shared', 'route-session.js')), { window, URLSearchParams, Date, Math });
+    const session = window.DTIRouteSession;
+    const stored = (key) => JSON.parse(storage.get(key) ?? 'null');
+    return {
+      session, storage, query: new URLSearchParams(window.location.search),
+      instance: () => stored(session.instanceKey), acknowledgement: () => stored(session.fieldsKey('Acknowledge'))
+    };
+  };
+  const checks = open('05-motorcycle-pre-test-checks.html', '');
+  assert.equal(checks.query.get('testType'), 'mc');
+  assert.equal(checks.instance().testType, 'mc');
+  assert.equal(checks.acknowledgement().helmetDecision, 'wear');
+
+  const shared = open('04-customer-acknowledgement.html', '?testType=mc&testId=abc&firstName=Sam&lastName=Lee');
+  assert.equal(shared.query.get('firstName'), 'Sam');
+  assert.ok(shared.query.get('dob'));
+  assert.equal(shared.instance().testId, 'abc');
+  assert.equal(shared.acknowledgement(), null);
+
+  const saved = new Map(checks.storage);
+  saved.set(checks.session.fieldsKey('Acknowledge'), JSON.stringify({ helmetDecision: 'not-wear' }));
+  const kept = open('05-motorcycle-pre-test-checks.html', '?' + checks.query, saved);
+  assert.equal(kept.acknowledgement().helmetDecision, 'not-wear');
+
+  const other = open('04-verify-customer.html', '?testType=nc');
+  assert.equal(other.storage.size, 0);
+  assert.equal(other.query.toString(), 'testType=nc');
+});
+
 test('route selection excludes routes from other sites and test types', () => {
   for (const search of ['?siteId=chandler&testType=commercial', '?siteId=unknown&testType=nc']) {
     const window = { location: { search } };

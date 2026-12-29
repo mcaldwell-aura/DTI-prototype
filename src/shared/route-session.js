@@ -1,5 +1,25 @@
 (() => {
   const params = new URLSearchParams(window.location.search);
+  // Testers open motorcycle screens directly, so supply whatever the earlier steps would have.
+  const screenName = (window.location.pathname || '').split('/').pop();
+  const directMotorcycle = /^0\d-motorcycle-[\w-]+\.html$/.test(screenName) || (params.get('testType') === 'mc' &&
+    ['04-verify-customer.html', '04-customer-acknowledgement.html', '04-session-information.html'].includes(screenName));
+  if (directMotorcycle) {
+    const original = params.toString();
+    params.set('testType', 'mc');
+    if (!params.get('testId')) {
+      params.set('testId', 'DEMO-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8));
+    }
+    if (!params.get('firstName') && !params.get('lastName')) {
+      const customer = {
+        firstName: 'Jordan', middleName: 'Avery', lastName: 'Reyes', dlId: 'D12345678',
+        permitNumber: 'LP-7021846', permitStatus: 'Valid'
+      };
+      for (const [key, value] of Object.entries(customer)) params.set(key, value);
+    }
+    if (!params.get('dob')) params.set('dob', '03/14/2007');
+    if (params.toString() !== original) window.history.replaceState(null, '', '?' + params);
+  }
   const siteIds = new Map([
     ['Chandler', 'chandler'], ['Glendale', 'glendale'], ['Mesa', 'mesa'],
     ['Phoenix', 'west-phoenix'], ['West Phoenix MVD', 'west-phoenix'],
@@ -99,7 +119,7 @@
           window.sessionStorage.setItem(fieldsKey('Customer Information'), JSON.stringify({ customerInformationVerified: true, photoCaptured: true }));
         }
         if (context.testType === 'mc' && ['checks', 'skill'].includes(demoStart)) {
-          window.sessionStorage.setItem(fieldsKey('Acknowledge'), JSON.stringify({ helmetDecision: 'wear' }));
+          window.sessionStorage.setItem(fieldsKey('Acknowledge'), JSON.stringify({ statementVersion: 2, helmetDecision: 'wear' }));
         }
         if (demoStart === 'paused') {
           const now = Date.now();
@@ -125,6 +145,26 @@
         message.textContent = 'Unable to prepare demo data. Check browser storage and reopen the screen from the index.';
         document.body.appendChild(message);
       });
+    }
+  }
+  if (directMotorcycle) {
+    try {
+      const { instanceKey } = window.DTIRouteSession;
+      if (window.sessionStorage.getItem(instanceKey) === null) {
+        window.sessionStorage.setItem(instanceKey, JSON.stringify({
+          testId: params.get('testId'), testType: 'mc', customerId: params.get('customerId'),
+          status: 'New', createdAt: Date.now(), verificationQuery: params.toString()
+        }));
+      }
+      if (screenName === '05-motorcycle-pre-test-checks.html') {
+        const saved = JSON.parse(window.sessionStorage.getItem(fieldsKey('Acknowledge')) || 'null');
+        if (!['wear', 'not-wear'].includes(saved?.helmetDecision)) {
+          window.sessionStorage.setItem(fieldsKey('Acknowledge'),
+            JSON.stringify({ ...(saved || { statementVersion: 2 }), helmetDecision: 'wear' }));
+        }
+      }
+    } catch (error) {
+      // Each screen reports its own storage and saved-data errors.
     }
   }
 })();

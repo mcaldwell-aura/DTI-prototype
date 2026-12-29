@@ -6,20 +6,24 @@
   try {
     instance = model.readInstance(window.DTIRouteSession);
     const params = new URLSearchParams(window.location.search);
-    const sampleDemo = ['motorcycle-review', 'motorcycle-result'].includes(params.get('demoStart')) && params.get('testId')?.startsWith('DEMO-');
-    if (sampleDemo && !instance.motorcycleSkillTest) {
-      const sample = model.create();
+    // Opened without finishing the earlier steps: fill the gaps so testers can still view this screen.
+    let sampled = false;
+    if (instance.motorcycleSkillTest?.status !== 'review') {
+      let sample = instance.motorcycleSkillTest;
+      if (!sample) {
+        sample = model.create();
+        sample.exercises[2].errors.time = '1.23';
+        sample.exercises[2].errors.stoppingDistance = '15';
+        sample.exercises[3].errors.time = '1.45';
+        sampled = true;
+      }
       sample.active = 3;
       sample.status = 'review';
       sample.exercises.forEach((exercise) => { exercise.completed = true; });
-      sample.exercises[2].errors.time = '1.23';
-      sample.exercises[2].errors.stoppingDistance = '15';
-      sample.exercises[3].errors.time = '1.45';
       model.save(window.DTIRouteSession, sample, model.formatTimestamp(new Date()));
       instance = model.readInstance(window.DTIRouteSession);
     }
-    if (params.get('demoStart') === 'motorcycle-result' && sampleDemo &&
-        params.get('result') === '1' && !instance.examinerSignature) {
+    if (params.get('result') === '1' && !instance.examinerSignature) {
       const sampleCanvas = document.createElement('canvas');
       sampleCanvas.width = 400;
       sampleCanvas.height = 140;
@@ -34,13 +38,14 @@
         timestamp: model.formatTimestamp(new Date())
       };
       window.sessionStorage.setItem(window.DTIRouteSession.instanceKey, JSON.stringify(instance));
+      sampled = true;
     }
     if (params.get('result') === '1') {
       document.title = 'DTI Examiner - Motorcycle result';
       byId('review-title').textContent = 'Test result';
       byId('review-note').textContent = 'Read-only result preview. No outcome is calculated or submitted.';
     }
-    if (sampleDemo) {
+    if (sampled) {
       byId('review-note').textContent += ' Sample data shown.';
     }
     state = model.validate(instance.motorcycleSkillTest);
