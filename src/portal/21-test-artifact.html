@@ -42,10 +42,17 @@
     }
     @media print {
       @page { size: letter; margin: 0.5in; }
-      body { background: #fff; }
+      body { background: #fff; font-size: 12px; line-height: 1.25; }
       .controls { display: none; }
       .document { max-width: none; margin: 0; padding: 0; }
-      h2 { break-after: avoid; }
+      .letterhead { padding-bottom: 4px; }
+      .brand { width: 210px; }
+      h1 { margin: 12px 0 4px; font-size: 19px; }
+      h2 { margin: 4px 0 4px; font-size: 14px; break-after: avoid; }
+      .subtitle, .sample { margin: 2px 0; }
+      .summary { gap: 2px 24px; }
+      th, td { padding: 1px 6px; }
+      .table-scroll { overflow: visible; }
       thead { display: table-header-group; }
       tr { break-inside: avoid; }
     }
@@ -72,7 +79,7 @@
     <h1>Driving Test Score Sheet</h1>
     <p class="subtitle"><strong>Customer:</strong> Jordan Example &nbsp; | &nbsp; <strong>Customer number:</strong> DEMO-C-1042</p>
     <p class="subtitle"><strong>Non-commercial</strong> &nbsp; | &nbsp; October 20, 2026</p>
-    <p class="sample">Sample document. All customer information and locations are fictional.</p>
+    <p class="sample" id="sample-description">Sample document. All customer information and locations are fictional.</p>
 
     <section aria-labelledby="summary-heading">
       <h2 id="summary-heading">Summary</h2>
@@ -82,8 +89,8 @@
         <div><dt>Location</dt><dd>West Phoenix MVD</dd></div>
         <div><dt>Start / end</dt><dd>7:31 AM - 7:56 AM</dd></div>
         <div><dt>Duration</dt><dd>24:52</dd></div>
-        <div><dt>Result</dt><dd>Pass</dd></div>
-        <div><dt>Errors</dt><dd>4</dd></div>
+        <div><dt>Result</dt><dd id="sample-result">Pass</dd></div>
+        <div><dt>Errors</dt><dd id="error-count">0</dd></div>
         <div><dt>Auto failure</dt><dd>No</dd></div>
       </dl>
     </section>
@@ -139,21 +146,51 @@
 
     <section aria-labelledby="errors-heading">
       <h2 id="errors-heading">Recorded errors</h2>
+      <p class="sample">Point values are not provided for these sample errors.</p>
       <div class="table-scroll">
         <table class="errors">
-          <thead><tr><th scope="col">Time</th><th scope="col">Error</th><th scope="col">Points</th><th scope="col">Location (GPS)</th><th scope="col">Examiner notes</th></tr></thead>
-          <tbody>
-            <tr><td class="time">7:35 AM</td><td>Improper turn</td><td class="points">2</td><td>33.4500, -112.0700</td><td>Wide right turn</td></tr>
-            <tr><td class="time">7:39 AM</td><td>Signaling</td><td class="points">4</td><td>33.4510, -112.0710</td><td>Signal was late</td></tr>
-            <tr><td class="time">7:43 AM</td><td>Too slow</td><td class="points">2</td><td>33.4520, -112.0720</td><td>None</td></tr>
-            <tr><td class="time">7:50 AM</td><td>Vehicle not parallel with curb</td><td class="points">2</td><td>33.4530, -112.0730</td><td>Not parallel with curb</td></tr>
-          </tbody>
+          <thead><tr><th scope="col">Time</th><th scope="col">Error</th><th scope="col">Points</th><th scope="col">Location (GPS)</th></tr></thead>
+          <tbody id="recorded-errors"></tbody>
         </table>
       </div>
     </section>
   </main>
   <script>
     document.getElementById('print-artifact').addEventListener('click', () => window.print());
+  </script>
+  <script>
+    (() => {
+      const shortErrors = [
+        { time: '7:35 AM', error: 'Improper turn', location: '33.4500, -112.0700' },
+        { time: '7:39 AM', error: 'Signaling', location: '33.4510, -112.0710' },
+        { time: '7:43 AM', error: 'Too slow', location: '33.4520, -112.0720' },
+        { time: '7:50 AM', error: 'Vehicle not parallel with curb', location: '33.4530, -112.0730' }
+      ];
+      const isLong = new URLSearchParams(window.location.search).get('sample') === 'long';
+      const errors = isLong ? Array.from({ length: 48 }, (_, index) => {
+        const template = shortErrors[index % shortErrors.length];
+        const minute = 31 + Math.floor(index * 25 / 48);
+        return { ...template, time: '7:' + String(minute).padStart(2, '0') + ' AM' };
+      }) : shortErrors;
+
+      const rows = document.createDocumentFragment();
+      errors.forEach((entry) => {
+        const row = document.createElement('tr');
+        [entry.time, entry.error, 'Not specified', entry.location].forEach((value, index) => {
+          const cell = document.createElement('td');
+          if (index === 0) cell.className = 'time';
+          if (index === 2) cell.className = 'points';
+          cell.textContent = value;
+          row.appendChild(cell);
+        });
+        rows.appendChild(row);
+      });
+      document.getElementById('recorded-errors').replaceChildren(rows);
+      document.getElementById('error-count').textContent = String(errors.length);
+      document.getElementById('sample-description').textContent =
+        (isLong ? 'Long' : 'Short') + ' sample document. All customer information, errors, and locations are fictional.';
+      if (isLong) document.getElementById('sample-result').textContent = 'Not specified';
+    })();
   </script>
 </body>
 </html>

@@ -140,7 +140,36 @@ test('standalone test artifact includes the checklists and opens print', () => {
   handler();
   assert.equal(printed, true);
   assert.match(html, /<th scope="col">Points<\/th>/);
-  assert.equal((html.match(/<tr><td class="time">/g) || []).length, 4);
+  assert.doesNotMatch(html, /examiner notes/i);
+});
+
+test('test artifact renders every short and long sample error', () => {
+  const html = read(join(root, 'portal', '21-test-artifact.html'));
+  const script = Array.from(html.matchAll(/<script>([\s\S]*?)<\/script>/g))[1][1];
+  for (const [search, expected] of [['', 4], ['?sample=long', 48]]) {
+    const makeElement = () => ({
+      children: [], textContent: '', className: '',
+      appendChild(child) { this.children.push(child); },
+      replaceChildren(fragment) { this.children = fragment.children; }
+    });
+    const elements = Object.fromEntries(['recorded-errors', 'error-count', 'sample-description', 'sample-result']
+      .map((id) => [id, makeElement()]));
+    const document = {
+      getElementById: (id) => elements[id],
+      createElement: makeElement,
+      createDocumentFragment: makeElement
+    };
+    vm.runInNewContext(script, { document, window: { location: { search } }, URLSearchParams });
+    const rows = elements['recorded-errors'].children;
+    assert.equal(rows.length, expected);
+    assert.equal(elements['error-count'].textContent, String(expected));
+    assert.match(elements['sample-description'].textContent, /fictional/);
+    for (const row of rows) {
+      assert.equal(row.children.length, 4);
+      assert.ok(row.children.every((cell) => cell.textContent));
+      assert.equal(row.children[2].textContent, 'Not specified');
+    }
+  }
 });
 
 test('portal header follows the requested navigation and marks the active section', () => {
