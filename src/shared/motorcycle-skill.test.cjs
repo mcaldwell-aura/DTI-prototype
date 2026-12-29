@@ -123,17 +123,17 @@ test('timing field labels keep required markers beside their text', () => {
   const h = harness();
   proceed(h);
   proceed(h);
-  const assertLabels = () => {
+  const assertLabels = (timeLabel) => {
     const markup = h.element('errors').innerHTML;
-    assert.match(markup, /<span>Time <span class="required">\*<\/span><\/span><input data-field="time"/);
+    assert.ok(markup.includes('<span>' + timeLabel + ' <span class="required">*</span></span><input data-field="time"'));
     assert.match(markup, /<span>Re-ride Time<\/span><input data-field="rerideTime"/);
   };
-  assertLabels();
+  assertLabels('Time');
   assert.match(h.element('errors').innerHTML, /<span>Stopping Distance <span class="required">\*<\/span><\/span><input data-field="stoppingDistance"/);
   field(h, 'time', '123');
   field(h, 'stoppingDistance', '15');
   proceed(h);
-  assertLabels();
+  assertLabels('Exercise Time');
 });
 
 test('allowed stopping distance matches every inclusive time boundary', () => {
@@ -171,7 +171,7 @@ test('quick stop uses re-ride time when entered and rejects times below the tabl
   field(h, 'rerideTime', '072');
   proceed(h);
   assert.equal(saved(h).motorcycleSkillTest.active, 3);
-  assert.doesNotMatch(h.element('errors').innerHTML, /data-points|distance-allowed/);
+  assert.doesNotMatch(h.element('errors').innerHTML, /data-points|id="distance-allowed"/);
 });
 
 test('quick stop points are optional, single-select, and survive restoring a test', () => {
@@ -193,6 +193,29 @@ test('quick stop points are optional, single-select, and survive restoring a tes
   field(reloaded, 'stoppingDistance', '15');
   proceed(reloaded);
   assert.equal(saved(reloaded).motorcycleSkillTest.active, 3);
+});
+
+test('obstacle swerve shows the standard and saves the selectable path', () => {
+  const h = harness();
+  proceed(h);
+  proceed(h);
+  field(h, 'time', '100');
+  field(h, 'stoppingDistance', '15');
+  proceed(h);
+  assert.match(h.element('errors').innerHTML, /aria-describedby="swerve-standard"/);
+  assert.match(h.element('errors').innerHTML, /Swerve speed standard \.72 - 1\.15 sec/);
+  assert.match(h.element('errors').innerHTML, /data-toggle="swervePath" aria-pressed="false">Path/);
+  const button = { dataset: { toggle: 'swervePath' }, setAttribute(name, value) { this[name] = value; } };
+  h.element('errors').fire('click', { target: { closest: () => button } });
+  assert.equal(button['aria-pressed'], 'true');
+  assert.equal(saved(h).motorcycleSkillTest.exercises[3].errors.swervePath, true);
+  const reloaded = harness(saved(h));
+  assert.match(reloaded.element('errors').innerHTML, /data-toggle="swervePath" aria-pressed="true">Path/);
+  reloaded.element('errors').fire('click', { target: { closest: () => button } });
+  assert.equal(saved(reloaded).motorcycleSkillTest.exercises[3].errors.swervePath, false);
+  const legacy = saved(reloaded);
+  delete legacy.motorcycleSkillTest.exercises[3].errors.swervePath;
+  assert.match(harness(legacy).element('errors').innerHTML, /data-toggle="swervePath" aria-pressed="false">Path/);
 });
 
 test('engine stalling is bounded and saving failure prevents advancing', () => {

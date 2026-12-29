@@ -57,11 +57,14 @@
     return '<section class="error-section"><div class="error-heading"><h3>' + title + ' Errors</h3><span class="maximum">Maximum Points: ' + max + '</span></div><h4>Mark Errors</h4>' + content + '</section>';
   }
   function timingField(key, label, value, required, isDistance) {
+    const isSwerveTime = state.active === 3 && key === 'time';
+    const description = isDistance ? 'distance-allowed' : isSwerveTime ? 'swerve-standard' : '';
     return '<label class="field"><span>' + label + (required ? ' <span class="required">*</span>' : '') +
       '</span><input data-field="' + key + '" type="text" inputmode="' + (isDistance ? 'numeric' : 'decimal') +
       '" maxlength="' + (isDistance ? '10' : '4') + '" placeholder="' + (isDistance ? '' : '0.00') + '"' +
-      (required ? ' required' : '') + (isDistance ? ' aria-describedby="distance-allowed"' : '') + '>' +
-      (isDistance ? '<span id="distance-allowed" class="distance-allowed"></span>' : '') + '</label>';
+      (required ? ' required' : '') + (description ? ' aria-describedby="' + description + '"' : '') + '>' +
+      (isDistance ? '<span id="distance-allowed" class="distance-allowed"></span>' :
+        isSwerveTime ? '<span id="swerve-standard" class="distance-allowed">Swerve speed standard .72 - 1.15 sec</span>' : '') + '</label>';
   }
   function updateDistance() {
     const values = exercise().errors;
@@ -90,14 +93,16 @@
         option('uTurnFootDown', 'Foot Down', values.uTurnFootDown) + '</div>');
       updatePoints();
     } else {
-      const fields = timingField('time', 'Time', values.time, true, false) +
+      const fields = timingField('time', state.active === 3 ? 'Exercise Time' : 'Time', values.time, true, false) +
         timingField('rerideTime', 'Re-ride Time', values.rerideTime, false, false) +
         (state.active === 2 ? timingField('stoppingDistance', 'Stopping Distance', values.stoppingDistance, true, true) : '');
       const points = state.active === 2 ? '<div class="points-select"><span>Points</span><div class="error-options" role="group" aria-label="Points">' +
         [1, 2, 3, 4, 5].map((point) => '<button type="button" class="error-option" data-points="' + point +
           '" aria-label="' + point + (point === 1 ? ' point' : ' points') + '" aria-pressed="' + (values.points === point) + '">' + point + '</button>').join('') +
         '</div></div>' : '';
-      errorsElement.innerHTML = section(state.active === 2 ? 'Quick Stop' : 'Obstacle Swerve', 5, fields + points);
+      const path = state.active === 3 ? '<div class="error-options swerve-options">' +
+        option('swervePath', 'Path', values.swervePath === true) + '</div>' : '';
+      errorsElement.innerHTML = section(state.active === 2 ? 'Quick Stop' : 'Obstacle Swerve', 5, fields + points + path);
       errorsElement.querySelectorAll('[data-field]').forEach((input) => { input.value = values[input.dataset.field]; });
       if (state.active === 2) updateDistance();
     }

@@ -71,7 +71,8 @@
       'Time: ' + entry.time,
       'Re-ride Time: ' + (entry.rerideTime || 'Not recorded'),
       ...(index === 2 ? ['Stopping Distance: ' + entry.stoppingDistance,
-        'Points: ' + (entry.points ?? 'Not recorded')] : [])
+        'Points: ' + (entry.points ?? 'Not recorded')] :
+        ['Path: ' + (entry.swervePath === undefined ? 'Not recorded' : yesNo(entry.swervePath))])
     ];
     const details = document.createElement('details');
     details.open = index === 0;

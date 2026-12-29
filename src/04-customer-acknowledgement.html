@@ -126,11 +126,16 @@
                 <li>Inclement weather, including temperatures 105° and above</li>
                 <li>Mechanical failure</li>
                 <li>Fall or drop the motorcycle while on the test track</li>
-                <li>Motorcycle stalls more than four times</li>
               </ul>
-              <h2>Helmet Instructions</h2>
-              <p class="speaker-label">State to your applicant</p>
-              <p>[helmet requirements instructions/information/liability?]</p>
+              <h2>Engine Stalling</h2>
+              <ul>
+                <li>Points are assessed if you stall your engine at any time during any exercise.</li>
+                <li>Stalling the engine four times during this test is an automatic failure.</li>
+                <li>Do you understand the instructions on Engine Stalling?</li>
+              </ul>
+              <h2>Helmet Requirements and Liability</h2>
+              <p><strong>Under 18:</strong> You are required by law to wear an approved protective motorcycle helmet while taking the test and whenever you operate a motorcycle.</p>
+              <p><strong>18 and Over:</strong> It is strongly recommended that you wear an approved protective motorcycle helmet while taking this test. Your decision to not wear a protective helmet while taking the tests indicates that you have assumed full responsibility and liability for your actions on the track.</p>
             </div>
           </div>
           <div class="checkboxes">
@@ -210,6 +215,7 @@
   const toast = document.getElementById('save-toast');
   const actions = window.DTITestActions;
   const screen = 'Acknowledge';
+  const motorcycleStatementVersion = 2;
   let hasSignature = false;
   let isDrawing = false;
   let signatureTimestamp = '';
@@ -361,6 +367,7 @@
   const saveFields = () => ({
       acknowledgementProvided: instructionsCheckbox.checked,
       ...(isMotorcycle ? {
+        statementVersion: motorcycleStatementVersion,
         statementRead,
         helmetInstructions: helmetCheckbox.checked,
         helmetDecision: helmetDecision.value
@@ -405,7 +412,10 @@
   };
   try {
     const saved = actions.readFields(screen);
-    if (saved) {
+    if (saved && isMotorcycle && saved.statementVersion !== motorcycleStatementVersion) {
+      toast.textContent = 'The motorcycle acknowledgement has changed. Please read, check, and sign again.';
+      toast.hidden = false;
+    } else if (saved) {
       instructionsCheckbox.checked = saved.acknowledgementProvided === true;
       if (isMotorcycle) {
         statementRead = saved.statementRead === true;

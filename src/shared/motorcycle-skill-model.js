@@ -9,7 +9,7 @@
     { tireSkips: [0, 0, 0, 0, 0], footDown: [0, 0, 0, 0, 0], skid: false, stoppingPosition: false },
     { pathCount: 0, turnFootDown: false, uTurnPath: false, uTurnFootDown: false },
     { time: '', rerideTime: '', stoppingDistance: '', points: null },
-    { time: '', rerideTime: '' }
+    { time: '', rerideTime: '', swervePath: false }
   ];
   const copy = (value) => JSON.parse(JSON.stringify(value));
   const create = () => ({
@@ -52,7 +52,8 @@
         ![two.turnFootDown, two.uTurnPath, two.uTurnFootDown].every(bool) ||
         !three || !partialTime(three.time) || !partialTime(three.rerideTime) || !digits(three.stoppingDistance) ||
         (three.points != null && (!Number.isInteger(three.points) || three.points < 1 || three.points > 5)) ||
-        !four || !partialTime(four.time) || !partialTime(four.rerideTime)) throw new Error('Invalid exercise errors.');
+        !four || !partialTime(four.time) || !partialTime(four.rerideTime) ||
+        (four.swervePath !== undefined && !bool(four.swervePath))) throw new Error('Invalid exercise errors.');
     return state;
   }
   function incompleteReason(state) {

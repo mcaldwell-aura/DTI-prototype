@@ -61,6 +61,20 @@ function complete(h, decision) {
   el('signature-canvas').fire('pointerup');
 }
 
+test('motorcycle statement contains the revised stalling and helmet instructions', () => {
+  const html = readFileSync(join(__dirname, '..', '04-customer-acknowledgement.html'), 'utf8');
+  const statement = html.match(/<div id="motorcycle-statement" hidden>([\s\S]*?)<\/div>/)[1];
+  for (const text of [
+    'Points are assessed if you stall your engine at any time during any exercise.',
+    'Stalling the engine four times during this test is an automatic failure.',
+    'Do you understand the instructions on Engine Stalling?',
+    'You are required by law to wear an approved protective motorcycle helmet while taking the test and whenever you operate a motorcycle.',
+    'It is strongly recommended that you wear an approved protective motorcycle helmet while taking this test.',
+    'Your decision to not wear a protective helmet while taking the tests indicates that you have assumed full responsibility and liability for your actions on the track.'
+  ]) assert.ok(statement.includes(text), text);
+  assert.doesNotMatch(statement, /Motorcycle stalls more than four times|helmet requirements instructions\/information\/liability/);
+});
+
 test('motorcycle controls require reading, a decision, both checks, and a signature', () => {
   const h = harness('?testType=mc&dob=2010-03-15&appointmentDate=2028-03-14');
   const el = h.element;
@@ -97,6 +111,7 @@ test('minor without a helmet is blocked, but an applicant turning 18 on test day
       assert.equal(h.saved().acknowledgementProvided, true);
       assert.equal(h.saved().helmetInstructions, true);
       assert.equal(h.saved().helmetDecision, 'not-wear');
+      assert.equal(h.saved().statementVersion, 2);
       assert.equal(h.saved().signedBy, 'Alex Example');
       assert.match(h.saved().signature, /^data:image\/png/);
       assert.ok(h.saved().timestamp);
@@ -120,12 +135,30 @@ test('motorcycle save failures and invalid dates prevent navigation; saved field
   assert.match(invalid.element('required-message').textContent, /Unable to verify applicant age/);
 
   const restored = harness('?testType=mc&dob=2010-03-15', {
-    acknowledgementProvided: true, statementRead: true, helmetInstructions: true, helmetDecision: 'wear',
+    statementVersion: 2, acknowledgementProvided: true, statementRead: true, helmetInstructions: true, helmetDecision: 'wear',
     signature: 'data:image/png;base64,test', signedBy: 'Alex Example', timestamp: '03/14/2028'
   });
   assert.equal(restored.element('helmet-instructions').checked, true);
   assert.equal(restored.element('helmet-decision').value, 'wear');
   assert.equal(restored.element('continue-button').disabled, false);
+});
+
+test('an acknowledgement saved under the old statement must be read and signed again', () => {
+  const h = harness('?testType=mc&dob=2010-03-15', {
+    acknowledgementProvided: true, statementRead: true, helmetInstructions: true, helmetDecision: 'wear',
+    signature: 'data:image/png;base64,test', signedBy: 'Alex Example', timestamp: '03/14/2028'
+  });
+  assert.equal(h.element('instructions-provided').disabled, true);
+  assert.equal(h.element('instructions-provided').checked, false);
+  assert.equal(h.element('helmet-instructions').disabled, true);
+  assert.equal(h.element('helmet-instructions').checked, false);
+  assert.equal(h.element('helmet-decision').value, '');
+  assert.equal(h.element('continue-button').disabled, true);
+  assert.match(h.element('save-toast').textContent, /changed.*read, check, and sign again/);
+  complete(h, 'wear');
+  h.element('continue-button').fire('click');
+  assert.equal(h.saved().statementVersion, 2);
+  assert.match(h.navigations[0], /^04-session-information\.html/);
 });
 
 test('non-commercial acknowledgement keeps its existing behavior', () => {
