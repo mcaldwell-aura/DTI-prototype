@@ -8,10 +8,11 @@
 <script src="shared/test-header.js?v=connection-20261222"></script>
 <script src="shared/motorcycle-skill-model.js"></script>
 <link rel="stylesheet" href="shared/styles.css?v=connection-20261222">
+<link rel="stylesheet" href="shared/motorcycle-exercise.css">
 <style>
   html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; background: #e5e7eb; }
   #screen-root { position: absolute; width: 1280px; height: 800px; transform-origin: top left; }
-  .screen { display: flex; width: 1280px; height: 800px; flex-direction: column; background: var(--color-background); color: var(--color-charcoal); font-family: var(--font-sans); }
+  .screen { position: relative; display: flex; width: 1280px; height: 800px; flex-direction: column; background: var(--color-background); color: var(--color-charcoal); font-family: var(--font-sans); }
   main { min-height: 0; flex: 1; overflow-y: auto; padding: var(--space-24); }
   .card { padding: var(--space-24); border: 1px solid var(--color-line); border-radius: 14px; background: var(--color-white); }
   h1 { margin: 0 0 var(--space-8); font-size: 26px; }
@@ -21,7 +22,6 @@
   .overview { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-24); margin: var(--space-20) 0; }
   .summary, .signature { min-width: 0; padding: var(--space-16); border: 1px solid var(--color-line); border-radius: 12px; }
   .summary h2, .signature h2 { margin: 0 0 var(--space-12); }
-  .signature-label { margin: 0 0 var(--space-8); font-size: 15px; font-weight: 600; }
   .signature-required { margin-left: var(--space-8); color: var(--color-slate); font-size: 12px; font-weight: 400; }
   .signature-pad { position: relative; height: 220px; overflow: hidden; border: 1px solid var(--color-line); border-radius: 8px; background: var(--color-white); box-shadow: 0 3px 12px rgba(20,24,29,0.18); }
   #examiner-signature-canvas { position: absolute; inset: 0 0 50px; width: 100%; height: calc(100% - 50px); touch-action: none; cursor: crosshair; }
@@ -39,13 +39,8 @@
   #view-result { min-width: 180px; min-height: 52px; padding: 0 var(--space-20); border: 1px solid var(--color-indigo); border-radius: 10px; background: var(--color-indigo); color: var(--color-white); font: 700 15px var(--font-sans); cursor: pointer; }
   #view-result:disabled { border-color: var(--color-line); background: var(--color-line); color: var(--color-slate); cursor: not-allowed; }
   button:focus-visible { outline: 3px solid var(--color-indigo-light); outline-offset: 2px; }
-  details { margin-top: var(--space-12); border: 1px solid var(--color-line); border-radius: 10px; }
-  summary { min-height: 52px; box-sizing: border-box; padding: var(--space-16); font-weight: 700; cursor: pointer; }
-  .exercise { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: var(--space-24); padding: var(--space-16); border-top: 1px solid var(--color-line); }
-  .diagram { position: relative; width: 200px; aspect-ratio: 553 / 1340; border: 1px solid var(--color-line-dark); }
-  .diagram img, .diagram canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-  .review-data { margin: 0; font-size: 15px; line-height: 1.6; white-space: pre-line; }
-  .instruction { font-size: 14px; line-height: 1.5; }
+  .review-meta { display: flex; align-items: center; justify-content: space-between; gap: var(--space-24); margin-bottom: var(--space-12); }
+  .exercise-shell { height: 660px; flex: none; }
   #load-error { color: var(--color-red); }
   [hidden] { display: none !important; }
 </style>
@@ -66,8 +61,7 @@
               <p class="note">Result summary will be available when requirements are confirmed.</p>
             </section>
             <section class="signature" aria-labelledby="signature-title">
-              <h2 id="signature-title">Examiner Signature</h2>
-              <div class="signature-label">Examiner signature <span class="signature-required">* Required</span></div>
+              <h2 id="signature-title">Examiner Signature <span class="signature-required">* Required</span></h2>
               <div class="signature-pad" id="examiner-signature-pad">
                 <canvas id="examiner-signature-canvas" aria-label="Examiner signature field. Draw signature here." role="img"></canvas>
                 <div class="signature-line" aria-hidden="true"></div>
@@ -84,20 +78,53 @@
               <button type="button" id="retry-signature-save" hidden>Retry save</button>
             </section>
           </div>
-          <p>Review timestamp: <strong id="review-timestamp"></strong></p>
-          <p>Engine Stalling: <strong id="stall-count"></strong></p>
-          <p class="warning" id="stall-warning" hidden>An automatic failure will be recorded for this test.</p>
-          <div id="exercises"></div>
+          <div class="review-meta">
+            <p>Review timestamp: <strong id="review-timestamp"></strong></p>
+            <div class="stalling">
+              <span>Engine Stalling</span>
+              <div class="stalling-details">
+                <div class="stepper"><button type="button" id="stall-minus" aria-label="Decrease engine stalling">−</button><input id="stall-count" aria-label="Engine stalling count" value="0" readonly><button type="button" id="stall-plus" aria-label="Increase engine stalling">+</button></div>
+                <span id="stall-warning" class="stall-warning" role="status" hidden>An automatic failure will be recorded for this test.</span>
+              </div>
+            </div>
+          </div>
+          <section class="exercise-shell" aria-labelledby="rst-title">
+            <div class="shell-heading">
+              <h2 id="rst-title">RST Exercises</h2>
+              <div class="tabs" role="tablist" aria-label="RST Exercises">
+                <button type="button" id="exercise-tab-0" class="tab" role="tab" aria-controls="exercise-panel">Exercise 1</button>
+                <button type="button" id="exercise-tab-1" class="tab" role="tab" aria-controls="exercise-panel">Exercise 2</button>
+                <button type="button" id="exercise-tab-2" class="tab" role="tab" aria-controls="exercise-panel">Exercise 3</button>
+                <button type="button" id="exercise-tab-3" class="tab" role="tab" aria-controls="exercise-panel">Exercise 4</button>
+              </div>
+            </div>
+            <div class="exercise-body" id="exercise-panel" role="tabpanel" aria-labelledby="exercise-tab-0">
+              <div class="diagram-column">
+                <span class="diagram-label">Exercise diagram - analyst placeholder</span>
+                <div class="diagram"><img src="shared/images/motorcycle-exercise-placeholder.png" alt="Placeholder motorcycle exercise course diagram"><canvas id="diagram-canvas" width="553" height="1340" aria-label="Exercise diagram markings"></canvas></div>
+                <div class="draw-actions" id="draw-actions"><button type="button" class="secondary" id="undo">Undo</button><button type="button" class="secondary" id="redo">Redo</button><button type="button" class="secondary" id="clear">Clear</button></div>
+              </div>
+              <div class="exercise-detail">
+                <h2>Exercise Instruction</h2>
+                <p class="instruction" id="instruction"></p>
+                <h2>Errors</h2>
+                <div id="errors" data-mode="review"></div>
+              </div>
+            </div>
+          </section>
           <div class="review-actions" id="review-actions">
+            <span id="validation" class="validation" role="alert" hidden></span>
             <span id="signature-required-message">Examiner signature is required to view the result.</span>
             <button type="button" id="view-result" disabled>View result</button>
           </div>
         </div>
       </section>
     </main>
+    <div id="save-error" class="save-error" role="alert" hidden></div>
   </div>
 </div>
 <script src="shared/motorcycle-review.js"></script>
+<script src="shared/motorcycle-skill-test.js"></script>
 <script src="shared/motorcycle-review-signature.js"></script>
 <script>
 (() => {

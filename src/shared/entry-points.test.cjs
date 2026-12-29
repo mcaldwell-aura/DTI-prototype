@@ -280,6 +280,7 @@ test('dashboard preserves sample statuses, usernames, and completed test links',
   assert.notEqual(view.activeTests[1].tagClass, view.activeTests[2].tagClass);
   assert.deepEqual(Array.from(view.completedTests, (test) => test.id), ['DTI-1031', 'DTI-1036', 'DTI-1034', 'DTI-1030', 'DTI-1027']);
   for (const test of view.completedTests) assert.equal(test.detailUrl, '11-test-detail.html?testId=' + test.id);
+  assert.deepEqual(Array.from(view.completedTests.filter((test) => test.canResend), (test) => test.id), ['DTI-1030']);
   assert.deepEqual([...new Set([...view.activeTests, ...view.completedTests].map((test) => test.examiner))], ['malvarez', 'klee2', 'rdiaz']);
   assert.doesNotMatch(html, /Auto failure|Live GPS fleet view/);
   assert.doesNotMatch(html, /Statuses: New, In Progress|Created date for in progress/);

@@ -46,6 +46,9 @@
               point && Number.isFinite(point.x) && point.x >= 0 && point.x <= 1 &&
               Number.isFinite(point.y) && point.y >= 0 && point.y <= 1)))) throw new Error('Invalid exercise.');
     });
+    const validNotes = (notes) => notes === undefined || (!!notes && typeof notes === 'object' &&
+      Object.values(notes).every((list) => Array.isArray(list) && list.every((note) => typeof note === 'string' && note.length <= 256)));
+    if (!state.exercises.every((exercise) => validNotes(exercise.notes))) throw new Error('Invalid exercise notes.');
     const [one, two, three, four] = state.exercises.map((exercise) => exercise.errors);
     if (!one || ![one.tireSkips, one.footDown].every((row) => Array.isArray(row) && row.length === 5 && row.every(count)) ||
         !bool(one.skid) || !bool(one.stoppingPosition) || !two || !count(two.pathCount) ||

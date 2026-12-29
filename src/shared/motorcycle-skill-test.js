@@ -8,6 +8,12 @@
   const overlay = byId('confirm-overlay');
   const validation = byId('validation');
   const saveError = byId('save-error');
+  // The review screen reuses this script with every tab open and no way to proceed.
+  const reviewing = errorsElement.dataset.mode === 'review';
+  if (reviewing && byId('review-content').hidden) return;
+  const readOnly = reviewing && new URLSearchParams(window.location.search).get('result') === '1';
+  const drafts = [{}, {}, {}, {}];
+  let viewing = 0;
   let state;
   let drawing = null;
 
@@ -18,7 +24,9 @@
   try {
     const instance = model.readInstance(session);
     state = instance.motorcycleSkillTest ? model.validate(instance.motorcycleSkillTest) : model.create();
-    if (state.status === 'review') {
+    if (reviewing) {
+      if (state.status !== 'review') return;
+    } else if (state.status === 'review') {
       window.location.replace(session.url('07-motorcycle-review.html'));
       return;
     }
@@ -28,7 +36,8 @@
     canvas.style.pointerEvents = 'none';
     return;
   }
-  const exercise = () => state.exercises[state.active];
+  const shown = () => reviewing ? viewing : state.active;
+  const exercise = () => state.exercises[shown()];
   const currentDrawing = () => exercise().history[exercise().historyIndex];
   function persist(candidate = state, timestamp) {
     try {
@@ -53,11 +62,25 @@
   function option(key, label, selected) {
     return '<button type="button" class="error-option" data-toggle="' + key + '" aria-pressed="' + selected + '">' + label + '</button>';
   }
-  function section(title, max, content) {
-    return '<section class="error-section"><div class="error-heading"><h3>' + title + ' Errors</h3><span class="maximum">Maximum Points: ' + max + '</span></div><h4>Mark Errors</h4>' + content + '</section>';
+  function notes(key, title) {
+    const list = (exercise().notes?.[key] || []).map((note, index) => '<div class="note-row"><p>Examiner Note: ' +
+      note.replace(/[&<>]/g, (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[character]) + '</p>' +
+      (readOnly ? '' : '<button type="button" class="note-delete" data-note-remove="' + key + '" data-index="' + index +
+        '" aria-label="Remove ' + title + ' note ' + (index + 1) + '"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-12M9 7V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v3"></path></svg></button>') +
+      '</div>').join('');
+    const entry = readOnly ? '' : '<div class="note-entry"><input type="text" class="note-input" data-note-draft="' + key +
+      '" maxlength="256" placeholder="Type a note" aria-label="' + title + ' note"><button type="button" class="primary" data-note-add="' +
+      key + '" disabled>Add Note</button></div>';
+    return '<div class="notes">' + list + entry + '</div>';
+  }
+  function updateAddNote(key) {
+    errorsElement.querySelector('[data-note-add="' + key + '"]').disabled = !(drafts[shown()][key] || '').trim();
+  }
+  function section(key, title, max, content) {
+    return '<section class="error-section"><div class="error-heading"><h3>' + title + ' Errors</h3><span class="maximum">Maximum Points: ' + max + '</span></div><h4>Mark Errors</h4>' + content + notes(key, title) + '</section>';
   }
   function timingField(key, label, value, required, isDistance) {
-    const isSwerveTime = state.active === 3 && key === 'time';
+    const isSwerveTime = shown() === 3 && key === 'time';
     const description = isDistance ? 'distance-allowed' : isSwerveTime ? 'swerve-standard' : '';
     return '<label class="field"><span>' + label + (required ? ' <span class="required">*</span>' : '') +
       '</span><input data-field="' + key + '" type="text" inputmode="' + (isDistance ? 'numeric' : 'decimal') +
@@ -75,48 +98,53 @@
   }
   function renderErrors() {
     const values = exercise().errors;
-    if (state.active === 0) {
+    if (shown() === 0) {
       const headings = [1, 2, 3, 4, 5].map((number) => '<th scope="col">Cone ' + number + '</th>').join('');
       const row = (key, label) => '<tr><th scope="row">' + label + '</th>' + values[key].map((value, index) =>
         '<td>' + stepper(key, label + ' at cone ' + (index + 1), value, index) + '</td>').join('') + '</tr>';
-      errorsElement.innerHTML = section('Cone Weave', 10, '<table class="cone-grid"><thead><tr><th scope="col"></th>' + headings +
+      errorsElement.innerHTML = section('coneWeave', 'Cone Weave', 10, '<table class="cone-grid"><thead><tr><th scope="col"></th>' + headings +
         '</tr></thead><tbody>' + row('tireSkips', 'Tire Skips') + row('footDown', 'Foot Down') + '</tbody></table>' +
         '<p class="points" id="cone-points"></p>') +
-        section('Normal Stop', 8, '<div class="error-options">' + option('skid', 'Skid', values.skid) +
+        section('normalStop', 'Normal Stop', 8, '<div class="error-options">' + option('skid', 'Skid', values.skid) +
           option('stoppingPosition', 'Stopping Position', values.stoppingPosition) + '</div>');
       updatePoints();
-    } else if (state.active === 1) {
-      errorsElement.innerHTML = section('Turn From a Stop', 6, '<div class="error-options"><span>Path</span>' +
+    } else if (shown() === 1) {
+      errorsElement.innerHTML = section('turnFromStop', 'Turn From a Stop', 6, '<div class="error-options"><span>Path</span>' +
         stepper('pathCount', 'Turn From a Stop Path', values.pathCount) +
         option('turnFootDown', 'Foot Down', values.turnFootDown) + '</div><p class="points" id="path-points"></p>') +
-        section('U-Turn', 10, '<div class="error-options">' + option('uTurnPath', 'Path', values.uTurnPath) +
+        section('uTurn', 'U-Turn', 10, '<div class="error-options">' + option('uTurnPath', 'Path', values.uTurnPath) +
         option('uTurnFootDown', 'Foot Down', values.uTurnFootDown) + '</div>');
       updatePoints();
     } else {
-      const fields = timingField('time', state.active === 3 ? 'Exercise Time' : 'Time', values.time, true, false) +
+      const fields = timingField('time', shown() === 3 ? 'Exercise Time' : 'Time', values.time, true, false) +
         timingField('rerideTime', 'Re-ride Time', values.rerideTime, false, false) +
-        (state.active === 2 ? timingField('stoppingDistance', 'Stopping Distance', values.stoppingDistance, true, true) : '');
-      const points = state.active === 2 ? '<div class="points-select"><span>Points</span><div class="error-options" role="group" aria-label="Points">' +
+        (shown() === 2 ? timingField('stoppingDistance', 'Stopping Distance', values.stoppingDistance, true, true) : '');
+      const points = shown() === 2 ? '<div class="points-select"><span>Points</span><div class="error-options" role="group" aria-label="Points">' +
         [1, 2, 3, 4, 5].map((point) => '<button type="button" class="error-option" data-points="' + point +
           '" aria-label="' + point + (point === 1 ? ' point' : ' points') + '" aria-pressed="' + (values.points === point) + '">' + point + '</button>').join('') +
         '</div></div>' : '';
-      const path = state.active === 3 ? '<div class="error-options swerve-options">' +
+      const path = shown() === 3 ? '<div class="error-options swerve-options">' +
         option('swervePath', 'Path', values.swervePath === true) + '</div>' : '';
-      errorsElement.innerHTML = section(state.active === 2 ? 'Quick Stop' : 'Obstacle Swerve', 5, fields + points + path);
+      errorsElement.innerHTML = section(shown() === 2 ? 'quickStop' : 'obstacleSwerve', shown() === 2 ? 'Quick Stop' : 'Obstacle Swerve', 5, fields + points + path);
       errorsElement.querySelectorAll('[data-field]').forEach((input) => { input.value = values[input.dataset.field]; });
-      if (state.active === 2) updateDistance();
+      if (shown() === 2) updateDistance();
     }
+    errorsElement.querySelectorAll('[data-note-draft]').forEach((input) => {
+      input.value = drafts[shown()][input.dataset.noteDraft] || '';
+      updateAddNote(input.dataset.noteDraft);
+    });
+    if (readOnly) errorsElement.querySelectorAll('button, input').forEach((item) => { item.disabled = true; });
   }
   function updatePoints() {
     const values = exercise().errors;
-    if (state.active === 0) byId('cone-points').textContent = 'Tire Skips: ' + model.rowPoints(values.tireSkips) +
+    if (shown() === 0) byId('cone-points').textContent = 'Tire Skips: ' + model.rowPoints(values.tireSkips) +
       ' points · Foot Down: ' + model.rowPoints(values.footDown) + ' points';
-    if (state.active === 1) byId('path-points').textContent = 'Path: ' + model.rowPoints([values.pathCount]) + ' points';
+    if (shown() === 1) byId('path-points').textContent = 'Path: ' + model.rowPoints([values.pathCount]) + ' points';
   }
   function renderControls() {
     byId('stall-count').value = state.engineStalling;
-    byId('stall-minus').disabled = state.engineStalling === 0;
-    byId('stall-plus').disabled = state.engineStalling === 4;
+    byId('stall-minus').disabled = readOnly || state.engineStalling === 0;
+    byId('stall-plus').disabled = readOnly || state.engineStalling === 4;
     byId('stall-warning').hidden = state.engineStalling !== 4;
     byId('undo').disabled = exercise().historyIndex === 0;
     byId('redo').disabled = exercise().historyIndex === exercise().history.length - 1;
@@ -125,13 +153,13 @@
   function render() {
     for (let index = 0; index < 4; index++) {
       const tab = byId('exercise-tab-' + index);
-      tab.disabled = index !== state.active;
-      tab.setAttribute('aria-selected', String(index === state.active));
-      tab.tabIndex = index === state.active ? 0 : -1;
+      tab.disabled = !reviewing && index !== state.active;
+      tab.setAttribute('aria-selected', String(index === shown()));
+      tab.tabIndex = index === shown() ? 0 : -1;
     }
-    byId('exercise-panel').setAttribute('aria-labelledby', 'exercise-tab-' + state.active);
-    byId('instruction').textContent = model.instructions[state.active];
-    nextButton.textContent = state.active === 3 ? 'Review test' : 'Next exercise';
+    byId('exercise-panel').setAttribute('aria-labelledby', 'exercise-tab-' + shown());
+    byId('instruction').textContent = model.instructions[shown()];
+    if (!reviewing) nextButton.textContent = state.active === 3 ? 'Review test' : 'Next exercise';
     byId('exercise-panel').querySelector('.exercise-detail').scrollTop = 0;
     renderErrors();
     renderControls();
@@ -142,7 +170,17 @@
     const button = event.target.closest('button');
     if (!button) return;
     const values = exercise().errors;
-    if (button.dataset.step) {
+    if (button.dataset.noteAdd) {
+      const key = button.dataset.noteAdd;
+      const note = (drafts[shown()][key] || '').trim().slice(0, 256);
+      if (!note) return;
+      exercise().notes = { ...exercise().notes, [key]: [...(exercise().notes?.[key] || []), note] };
+      delete drafts[shown()][key];
+      renderErrors();
+    } else if (button.dataset.noteRemove) {
+      exercise().notes[button.dataset.noteRemove].splice(Number(button.dataset.index), 1);
+      renderErrors();
+    } else if (button.dataset.step) {
       const key = button.dataset.key;
       const index = button.dataset.index;
       const oldValue = index === undefined ? values[key] : values[key][Number(index)];
@@ -155,7 +193,7 @@
       wrapper.querySelector('[data-step="-1"]').disabled = next === 0;
       wrapper.querySelector('[data-step="1"]').disabled = next === Number.MAX_SAFE_INTEGER;
       updatePoints();
-    } else if (button.dataset.points && state.active === 2) {
+    } else if (button.dataset.points && shown() === 2) {
       const points = Number(button.dataset.points);
       if (!Number.isInteger(points) || points < 1 || points > 5) return;
       values.points = values.points === points ? null : points;
@@ -172,12 +210,17 @@
   });
   errorsElement.addEventListener('input', (event) => {
     const input = event.target;
+    if (input.dataset.noteDraft) {
+      drafts[shown()][input.dataset.noteDraft] = input.value;
+      updateAddNote(input.dataset.noteDraft);
+      return;
+    }
     const key = input.dataset.field;
     if (!key) return;
     const digits = input.value.replace(/\D/g, '').slice(0, key === 'stoppingDistance' ? 10 : 3);
     input.value = key === 'stoppingDistance' ? digits : digits.length > 1 ? digits[0] + '.' + digits.slice(1) : digits;
     exercise().errors[key] = input.value;
-    if (state.active === 2 && (key === 'time' || key === 'rerideTime')) updateDistance();
+    if (shown() === 2 && (key === 'time' || key === 'rerideTime')) updateDistance();
     hideValidation();
     persist();
   });
@@ -231,6 +274,43 @@
     });
   });
   byId('clear').addEventListener('click', () => addDrawing([]));
+  if (reviewing) {
+    const show = (index) => {
+      viewing = index;
+      render();
+    };
+    for (let index = 0; index < 4; index++) {
+      const tab = byId('exercise-tab-' + index);
+      tab.addEventListener('click', () => show(index));
+      tab.addEventListener('keydown', (event) => {
+        const step = { ArrowLeft: 3, ArrowRight: 1 }[event.key];
+        if (!step) return;
+        event.preventDefault();
+        show((index + step) % 4);
+        byId('exercise-tab-' + viewing).focus();
+      });
+    }
+    if (readOnly) {
+      byId('draw-actions').hidden = true;
+      canvas.style.pointerEvents = 'none';
+    }
+    // Edits made during review must still satisfy the required fields before the result is shown.
+    window.DTIMotorcycleReview = {
+      ready() {
+        for (const index of [2, 3]) {
+          const reason = model.incompleteReason({ ...state, active: index });
+          if (!reason) continue;
+          show(index);
+          validation.textContent = 'Exercise ' + (index + 1) + ': ' + reason;
+          validation.hidden = false;
+          return false;
+        }
+        return persist();
+      }
+    };
+    render();
+    return;
+  }
   function closeDialog() {
     overlay.hidden = true;
     nextButton.focus();

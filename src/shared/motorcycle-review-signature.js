@@ -181,7 +181,7 @@
     });
     retry.addEventListener('click', persist);
     button.addEventListener('click', () => {
-      if (button.disabled) return;
+      if (button.disabled || window.DTIMotorcycleReview?.ready() === false) return;
       const query = new URLSearchParams(window.location.search);
       query.set('result', '1');
       window.location.assign('07-motorcycle-review.html?' + query.toString());

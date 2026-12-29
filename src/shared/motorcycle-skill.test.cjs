@@ -6,7 +6,7 @@ const vm = require('node:vm');
 
 const load = (file) => readFileSync(join(__dirname, file), 'utf8');
 
-function harness(initialInstance = { testId: 'test-1', testType: 'mc' }) {
+function harness(initialInstance = { testId: 'test-1', testType: 'mc' }, review = false) {
   const elements = {};
   const navigations = [];
   const storage = new Map([['instance', JSON.stringify(initialInstance)]]);
@@ -41,7 +41,11 @@ function harness(initialInstance = { testId: 'test-1', testType: 'mc' }) {
     location: { assign: (url) => navigations.push(url), replace: (url) => navigations.push(url) }
   };
   const document = { getElementById: element, querySelectorAll: () => [], activeElement: null };
-  const context = vm.createContext({ window, document, Date });
+  if (review) {
+    element('errors').dataset.mode = 'review';
+    window.location.search = '';
+  }
+  const context = vm.createContext({ window, document, Date, URLSearchParams });
   vm.runInContext(load('motorcycle-skill-model.js'), context);
   vm.runInContext(load('motorcycle-skill-test.js'), context);
   return { element, window, storage, navigations, failWrites: (value) => { failing = value; } };
@@ -249,4 +253,63 @@ test('cleared markings remain undoable until the exercise is finalized', () => {
   const exercise = saved(h).motorcycleSkillTest.exercises[0];
   assert.deepEqual(exercise.history, [[]]);
   assert.equal(exercise.historyIndex, 0);
+});
+
+function clickButton(h, dataset) {
+  h.element('errors').fire('click', { target: { closest: () => ({ dataset }) } });
+}
+function addNote(h, key, value) {
+  h.element('errors').fire('input', { target: { value, dataset: { noteDraft: key } } });
+  clickButton(h, { noteAdd: key });
+}
+
+test('notes are saved per sub-section and exercise, shown as text, and removable', () => {
+  const h = harness();
+  assert.match(h.element('errors').innerHTML, /data-note-draft="coneWeave" maxlength="256"/);
+  assert.match(h.element('errors').innerHTML, /data-note-add="normalStop" disabled>Add Note/);
+  addNote(h, 'coneWeave', '   ');
+  addNote(h, 'coneWeave', '<b>wide turn</b>');
+  addNote(h, 'normalStop', 'x'.repeat(300));
+  assert.match(h.element('errors').innerHTML, /Examiner Note: &lt;b&gt;wide turn&lt;\/b&gt;<\/p>/);
+  proceed(h);
+  const notes = () => saved(h).motorcycleSkillTest.exercises[0].notes;
+  assert.deepEqual(notes().coneWeave, ['<b>wide turn</b>']);
+  assert.equal(notes().normalStop[0].length, 256);
+  assert.equal(saved(h).motorcycleSkillTest.exercises[1].notes, undefined);
+  addNote(h, 'uTurn', 'late');
+  clickButton(h, { noteRemove: 'uTurn', index: '0' });
+  assert.deepEqual(saved(h).motorcycleSkillTest.exercises[1].notes.uTurn, []);
+  assert.doesNotMatch(h.element('errors').innerHTML, /Examiner Note/);
+});
+
+test('review opens every exercise tab, keeps edits across tabs, and rechecks required times', () => {
+  const skill = harness();
+  addNote(skill, 'coneWeave', 'first');
+  proceed(skill);
+  proceed(skill);
+  field(skill, 'time', '123');
+  field(skill, 'stoppingDistance', '15');
+  proceed(skill);
+  field(skill, 'time', '145');
+  skill.element('stall-plus').fire('click');
+  skill.element('next-exercise').fire('click');
+
+  const h = harness(saved(skill), true);
+  assert.equal(h.element('stall-count').value, 1);
+  assert.match(h.element('errors').innerHTML, /Examiner Note: first/);
+  for (const index of [0, 1, 2, 3]) assert.equal(h.element('exercise-tab-' + index).disabled, false);
+  h.element('exercise-tab-2').fire('click');
+  field(h, 'time', '1');
+  addNote(h, 'quickStop', 'braked late');
+  h.element('exercise-tab-0').fire('click');
+  h.element('exercise-tab-2').fire('click');
+  assert.match(h.element('errors').innerHTML, /Examiner Note: braked late/);
+  assert.equal(saved(h).motorcycleSkillTest.exercises[2].errors.time, '1');
+  h.element('exercise-tab-0').fire('click');
+  assert.equal(h.window.DTIMotorcycleReview.ready(), false);
+  assert.equal(h.element('exercise-tab-2').attributes['aria-selected'], 'true');
+  assert.match(h.element('validation').textContent, /Exercise 3: Enter a time/);
+  field(h, 'time', '123');
+  assert.equal(h.window.DTIMotorcycleReview.ready(), true);
+  assert.equal(h.element('next-exercise').handlers.click, undefined);
 });

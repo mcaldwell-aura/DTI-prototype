@@ -9,14 +9,13 @@
     // Opened without finishing the earlier steps: fill the gaps so testers can still view this screen.
     let sampled = false;
     if (instance.motorcycleSkillTest?.status !== 'review') {
-      let sample = instance.motorcycleSkillTest;
-      if (!sample) {
-        sample = model.create();
-        sample.exercises[2].errors.time = '1.23';
-        sample.exercises[2].errors.stoppingDistance = '15';
-        sample.exercises[3].errors.time = '1.45';
+      const sample = instance.motorcycleSkillTest || model.create();
+      [[2, 'time', '1.23'], [2, 'stoppingDistance', '15'], [3, 'time', '1.45']].forEach(([index, key, value]) => {
+        const entry = sample.exercises[index].errors;
+        if (entry[key]) return;
+        entry[key] = value;
         sampled = true;
-      }
+      });
       sample.active = 3;
       sample.status = 'review';
       sample.exercises.forEach((exercise) => { exercise.completed = true; });
@@ -55,57 +54,5 @@
     return;
   }
   byId('review-timestamp').textContent = instance.reviewTimestamp;
-  byId('stall-count').textContent = state.engineStalling;
-  byId('stall-warning').hidden = state.engineStalling !== 4;
   byId('review-content').hidden = false;
-  const yesNo = (value) => value ? 'Yes' : 'No';
-  const formatRow = (values) => values.map((value, index) => 'Cone ' + (index + 1) + ': ' + value).join(', ');
-  state.exercises.forEach((exercise, index) => {
-    const entry = exercise.errors;
-    const lines = index === 0 ? [
-      'Cone Weave - Tire Skips: ' + formatRow(entry.tireSkips),
-      'Cone Weave - Foot Down: ' + formatRow(entry.footDown),
-      'Normal Stop - Skid: ' + yesNo(entry.skid),
-      'Normal Stop - Stopping Position: ' + yesNo(entry.stoppingPosition)
-    ] : index === 1 ? [
-      'Turn From a Stop - Path: ' + entry.pathCount,
-      'Turn From a Stop - Foot Down: ' + yesNo(entry.turnFootDown),
-      'U-Turn - Path: ' + yesNo(entry.uTurnPath),
-      'U-Turn - Foot Down: ' + yesNo(entry.uTurnFootDown)
-    ] : [
-      'Time: ' + entry.time,
-      'Re-ride Time: ' + (entry.rerideTime || 'Not recorded'),
-      ...(index === 2 ? ['Stopping Distance: ' + entry.stoppingDistance,
-        'Points: ' + (entry.points ?? 'Not recorded')] :
-        ['Path: ' + (entry.swervePath === undefined ? 'Not recorded' : yesNo(entry.swervePath))])
-    ];
-    const details = document.createElement('details');
-    details.open = index === 0;
-    const summary = document.createElement('summary');
-    summary.textContent = 'Exercise ' + (index + 1);
-    const content = document.createElement('div');
-    content.className = 'exercise';
-    const diagram = document.createElement('div');
-    diagram.className = 'diagram';
-    const image = document.createElement('img');
-    image.src = 'shared/images/motorcycle-exercise-placeholder.png';
-    image.alt = 'Exercise ' + (index + 1) + ' placeholder diagram';
-    const canvas = document.createElement('canvas');
-    canvas.width = 553;
-    canvas.height = 1340;
-    canvas.setAttribute('aria-label', 'Saved diagram markings for exercise ' + (index + 1));
-    diagram.append(image, canvas);
-    const data = document.createElement('div');
-    const instruction = document.createElement('p');
-    instruction.className = 'instruction';
-    instruction.textContent = model.instructions[index];
-    const errors = document.createElement('p');
-    errors.className = 'review-data';
-    errors.textContent = lines.join('\n');
-    data.append(instruction, errors);
-    content.append(diagram, data);
-    details.append(summary, content);
-    byId('exercises').appendChild(details);
-    model.paint(canvas, exercise.history[exercise.historyIndex]);
-  });
 })();
