@@ -141,6 +141,8 @@ test('standalone test artifact includes the checklists and opens print', () => {
   assert.equal(printed, true);
   assert.match(html, /<th scope="col">Points<\/th>/);
   assert.doesNotMatch(html, /examiner notes/i);
+  assert.match(html, /<dt>Auto failure<\/dt><dd>0<\/dd>/);
+  assert.match(html, /<dt>Result<\/dt><dd id="sample-result">Pass<\/dd>/);
 });
 
 test('test artifact renders every short and long sample error', () => {
@@ -164,12 +166,20 @@ test('test artifact renders every short and long sample error', () => {
     assert.equal(rows.length, expected);
     assert.equal(elements['error-count'].textContent, String(expected));
     assert.match(elements['sample-description'].textContent, /fictional/);
-    for (const row of rows) {
+    for (const [index, row] of rows.entries()) {
       assert.equal(row.children.length, 4);
       assert.ok(row.children.every((cell) => cell.textContent));
-      assert.equal(row.children[2].textContent, 'Not specified');
+      assert.equal(row.children[2].textContent, ['2', '4', '2', '2'][index % 4]);
     }
+    if (search) assert.equal(elements['sample-result'].textContent, 'Quit');
   }
+});
+
+test('test detail summary shows the result and numeric auto failures', () => {
+  const html = read(join(root, 'portal', '11-test-detail.html'));
+  assert.match(html, />Result<\/dt><dd[^>]*>Pass<\/dd>/);
+  assert.match(html, />Auto failure<\/dt><dd[^>]*>0<\/dd>/);
+  assert.doesNotMatch(html, />Score<\/dt>/);
 });
 
 test('portal header follows the requested navigation and marks the active section', () => {

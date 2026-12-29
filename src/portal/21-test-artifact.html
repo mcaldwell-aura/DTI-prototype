@@ -91,7 +91,7 @@
         <div><dt>Duration</dt><dd>24:52</dd></div>
         <div><dt>Result</dt><dd id="sample-result">Pass</dd></div>
         <div><dt>Errors</dt><dd id="error-count">0</dd></div>
-        <div><dt>Auto failure</dt><dd>No</dd></div>
+        <div><dt>Auto failure</dt><dd>0</dd></div>
       </dl>
     </section>
 
@@ -146,7 +146,7 @@
 
     <section aria-labelledby="errors-heading">
       <h2 id="errors-heading">Recorded errors</h2>
-      <p class="sample">Point values are not provided for these sample errors.</p>
+      <p class="sample">Sample point values are provisional.</p>
       <div class="table-scroll">
         <table class="errors">
           <thead><tr><th scope="col">Time</th><th scope="col">Error</th><th scope="col">Points</th><th scope="col">Location (GPS)</th></tr></thead>
@@ -161,10 +161,10 @@
   <script>
     (() => {
       const shortErrors = [
-        { time: '7:35 AM', error: 'Improper turn', location: '33.4500, -112.0700' },
-        { time: '7:39 AM', error: 'Signaling', location: '33.4510, -112.0710' },
-        { time: '7:43 AM', error: 'Too slow', location: '33.4520, -112.0720' },
-        { time: '7:50 AM', error: 'Vehicle not parallel with curb', location: '33.4530, -112.0730' }
+        { time: '7:35 AM', error: 'Improper turn', points: 2, location: '33.4500, -112.0700' },
+        { time: '7:39 AM', error: 'Signaling', points: 4, location: '33.4510, -112.0710' },
+        { time: '7:43 AM', error: 'Too slow', points: 2, location: '33.4520, -112.0720' },
+        { time: '7:50 AM', error: 'Vehicle not parallel with curb', points: 2, location: '33.4530, -112.0730' }
       ];
       const isLong = new URLSearchParams(window.location.search).get('sample') === 'long';
       const errors = isLong ? Array.from({ length: 48 }, (_, index) => {
@@ -176,7 +176,7 @@
       const rows = document.createDocumentFragment();
       errors.forEach((entry) => {
         const row = document.createElement('tr');
-        [entry.time, entry.error, 'Not specified', entry.location].forEach((value, index) => {
+        [entry.time, entry.error, String(entry.points), entry.location].forEach((value, index) => {
           const cell = document.createElement('td');
           if (index === 0) cell.className = 'time';
           if (index === 2) cell.className = 'points';
@@ -189,7 +189,7 @@
       document.getElementById('error-count').textContent = String(errors.length);
       document.getElementById('sample-description').textContent =
         (isLong ? 'Long' : 'Short') + ' sample document. All customer information, errors, and locations are fictional.';
-      if (isLong) document.getElementById('sample-result').textContent = 'Not specified';
+      if (isLong) document.getElementById('sample-result').textContent = 'Quit';
     })();
   </script>
 </body>
