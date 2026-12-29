@@ -15,7 +15,7 @@ test('entry points list their own screens and their targets exist', () => {
   const portal = entries(read(join(root, 'portal', 'index.html')));
   assert.ok(tablet.length > 0 && portal.length > 0);
   assert.ok(tablet.every(({ label }) => /^(DTI Examiner|Microsoft Entra)/.test(label)));
-  assert.ok(portal.every(({ label }) => /^(DTI Portal|DTI Admin)/.test(label)));
+  assert.ok(portal.every(({ label }) => /^(DTI Portal|DTI Admin)/.test(label) || label === 'Test Artifact'));
   assert.equal(tablet.filter(({ label }) => label === 'DTI Examiner – Review timeline').length, 1);
   assert.ok(tablet.some(({ label }) => label === 'DTI Examiner – Route map'));
   for (const [base, list] of [[root, tablet], [join(root, 'portal'), portal]]) {
@@ -90,7 +90,7 @@ test('portal pages resolve local assets and do not link to tablet screens', () =
 
 test('portal screens use the shared header instead of sidebar navigation', () => {
   const directory = join(root, 'portal');
-  for (const name of readdirSync(directory).filter((file) => file.endsWith('.html') && file !== 'index.html')) {
+  for (const name of readdirSync(directory).filter((file) => file.endsWith('.html') && !['index.html', '21-test-artifact.html'].includes(file))) {
     const html = read(join(directory, name));
     assert.match(html, /<portal-header><\/portal-header>/, name);
     assert.match(html, /src="\.\.\/shared\/portal-header\.js"/, name);
@@ -101,7 +101,7 @@ test('portal screens use the shared header instead of sidebar navigation', () =>
 
 test('portal pages center their original fitted width directly below the header', () => {
   const directory = join(root, 'portal');
-  for (const name of readdirSync(directory).filter((file) => file.endsWith('.html') && file !== 'index.html')) {
+  for (const name of readdirSync(directory).filter((file) => file.endsWith('.html') && !['index.html', '21-test-artifact.html'].includes(file))) {
     const html = read(join(directory, name));
     const script = html.match(/<script id="screen-fit-script">([\s\S]*?)<\/script>/)[1];
     const rootElement = { style: {} };
@@ -122,6 +122,25 @@ test('portal pages center their original fitted width directly below the header'
     assert.equal(rootElement.style.top, '88px', name);
     assert.equal(parseFloat(rootElement.style.left), (1280 - 1440 * scale) / 2, name);
   }
+});
+
+test('standalone test artifact includes the checklists and opens print', () => {
+  const html = read(join(root, 'portal', '21-test-artifact.html'));
+  const context = { window: {} };
+  vm.runInNewContext(read(join(root, 'shared', 'pre-test-checks.js')), context);
+  const checks = context.window.DTIPreTestChecks;
+  for (const [, label] of [...checks.documents, ...checks.checklists.flatMap((section) => section.items)]) {
+    assert.ok(html.includes('>' + label + '</td>'), label);
+  }
+  assert.doesNotMatch(html, /<a\b|<portal-header\b/);
+  assert.match(html, /@media print/);
+  let handler, printed = false;
+  const document = { getElementById: () => ({ addEventListener: (event, fn) => { assert.equal(event, 'click'); handler = fn; } }) };
+  vm.runInNewContext(html.match(/<script>([\s\S]*?)<\/script>/)[1], { document, window: { print: () => { printed = true; } } });
+  handler();
+  assert.equal(printed, true);
+  assert.match(html, /<th scope="col">Points<\/th>/);
+  assert.equal((html.match(/<tr><td class="time">/g) || []).length, 4);
 });
 
 test('portal header follows the requested navigation and marks the active section', () => {
@@ -148,11 +167,14 @@ test('portal header follows the requested navigation and marks the active sectio
   header.connectedCallback();
   assert.equal(selector, '.portal-navigation a[href="13-routes.html"]');
   assert.deepEqual(current, ['aria-current', 'page']);
-  context.location = { pathname: '/portal/10-dashboard.html', search: '?view=paused' };
+  context.location = { pathname: '/portal/10-dashboard.html', search: '?view=tabs&type=Motorcycle' };
   header.connectedCallback();
-  assert.equal(selector, '.portal-navigation a[href="10-dashboard.html?view=paused"]');
-  assert.match(header.innerHTML, /href="10-dashboard\.html\?view=paused"><svg[^>]*aria-hidden="true">[\s\S]*?<\/svg>Dashboard<\/a>/);
-  assert.ok(header.innerHTML.indexOf('>Dashboard</a>') < header.innerHTML.indexOf('>Users</a>'));
+  assert.equal(selector, '.portal-navigation a[href="10-dashboard.html?view=tabs"]');
+  context.location.search = '?view=tiles&type=Motorcycle';
+  header.connectedCallback();
+  assert.equal(selector, '.portal-navigation a[href="10-dashboard.html?view=tiles"]');
+  assert.ok(header.innerHTML.indexOf('>Dashboard V1</a>') < header.innerHTML.indexOf('>Dashboard V2</a>'));
+  assert.ok(header.innerHTML.indexOf('>Dashboard V2</a>') < header.innerHTML.indexOf('>Users</a>'));
   for (const target of ['10-dashboard.html', '12-users.html', '13-routes.html']) {
     assert.match(header.innerHTML, new RegExp(`href="${target}"`));
     assert.ok(existsSync(join(root, 'portal', target)));
@@ -177,7 +199,9 @@ function dashboardHarness(search = '') {
 test('dashboard preserves sample statuses, usernames, and completed test links', () => {
   const { page, html } = dashboardHarness();
   const view = page.renderVals();
-  assert.deepEqual(Array.from(view.activeTests, (test) => test.status), ['New', 'In Progress Pre-Road Test', 'In Progress Road Test', 'Paused']);
+  assert.deepEqual(Array.from(view.activeTests, (test) => test.status), ['New', 'In Progress Pre-Road Test', 'In Progress Road Test', 'In Progress Road Test']);
+  assert.equal(view.showPausedTable, true);
+  assert.equal(view.pausedCount, 3);
   assert.notEqual(view.activeTests[1].tagClass, view.activeTests[2].tagClass);
   assert.deepEqual(Array.from(view.completedTests, (test) => test.id), ['DTI-1031', 'DTI-1036', 'DTI-1034', 'DTI-1030', 'DTI-1027']);
   for (const test of view.completedTests) assert.equal(test.detailUrl, '11-test-detail.html?testId=' + test.id);
@@ -195,11 +219,11 @@ test('dashboard filters both tables by location, type, creation date and search'
   assert.equal(view.completedCount, 5);
   view.updateLocation({ target: { value: 'Mesa' } });
   view = page.renderVals();
-  assert.deepEqual(Array.from(view.activeTests, (test) => test.id), ['DTI-1040']);
+  assert.deepEqual(Array.from(view.activeTests, (test) => test.id), ['DTI-1040', 'DTI-1043']);
   assert.deepEqual(Array.from(view.completedTests, (test) => test.id), ['DTI-1034', 'DTI-1030']);
   view.updateType({ target: { value: 'Motorcycle' } });
   view = page.renderVals();
-  assert.equal(view.noActive, true);
+  assert.deepEqual(Array.from(view.activeTests, (test) => test.id), ['DTI-1043']);
   assert.equal(view.noCompleted, true);
   view.updateType({ target: { value: 'Commercial' } });
   assert.equal(page.renderVals().noCompleted, true);
@@ -221,12 +245,39 @@ test('dashboard filters both tables by location, type, creation date and search'
   assert.equal(view.completedCount, 5);
 });
 
-test('dashboard v2 separates paused tests and filters every table', () => {
-  const { page } = dashboardHarness('?view=paused');
+test('tabbed dashboard filters each table by the selected test type', () => {
+  const { page } = dashboardHarness('?view=tabs&type=Three-wheel%20Motorcycle');
   let view = page.renderVals();
+  assert.equal(view.showTabs, true);
+  assert.equal(view.showTypeFilter, false);
+  assert.equal(view.noActive, true);
+  assert.deepEqual(Array.from(view.pausedTests, (test) => test.id), ['DTI-1037']);
+  assert.equal(view.noCompleted, true);
+  assert.equal(view.tabs.find((tab) => tab.current === 'page').label, 'Three-wheel Motorcycle (1)');
+  view.updateLocation({ target: { value: 'Mesa' } });
+  assert.equal(page.renderVals().noPaused, true);
+  page.renderVals().clearFilters();
+  assert.equal(page.renderVals().pausedCount, 1);
+});
+
+test('tile dashboard opens a test type and filters every table', () => {
+  const { page: landingPage, html } = dashboardHarness('?view=tiles');
+  const landing = landingPage.renderVals();
+  assert.equal(landing.showTiles, true);
+  assert.equal(landing.showTables, false);
+  assert.doesNotMatch(html, /dashboard-tile-stats/);
+  assert.deepEqual(Array.from(landing.typeOptions, (option) => option.name), ['Non-commercial', 'Motorcycle', 'Three-wheel Motorcycle', 'Commercial']);
+  for (const option of landing.typeOptions) {
+    const expectedIcon = { 'Non-commercial': 'isCar', Motorcycle: 'isMotorcycle', 'Three-wheel Motorcycle': 'isThreeWheel', Commercial: 'isTruck' }[option.name];
+    assert.deepEqual(['isCar', 'isMotorcycle', 'isThreeWheel', 'isTruck'].filter((key) => option[key]), [expectedIcon]);
+  }
+  const { page } = dashboardHarness('?view=tiles&type=Non-commercial');
+  let view = page.renderVals();
+  assert.equal(view.showTypeDashboard, true);
+  assert.equal(view.title, 'Non-commercial tests');
   assert.equal(view.showPausedTable, true);
   assert.deepEqual(Array.from(view.activeTests, (test) => test.status), ['New', 'In Progress Pre-Road Test', 'In Progress Road Test']);
-  assert.equal(view.pausedCount, 3);
+  assert.equal(view.pausedCount, 2);
   assert.ok(view.pausedTests.every((test) => test.status === 'Paused'));
   view.updateLocation({ target: { value: 'Mesa' } });
   view = page.renderVals();
@@ -269,6 +320,9 @@ test('portal test detail switches between the pre-test check sections', () => {
   const context = vm.createContext({ window: { location: { search: '' } }, URLSearchParams, DCLogic: Logic, document: { getElementById: (id) => ({ focus: () => { focused = id; } }) } });
   vm.runInContext(read(join(root, 'shared', 'pre-test-checks.js')), context);
   const html = read(join(root, 'portal', '11-test-detail.html'));
+  const errorsTable = html.match(/<sc-raw-table id="portal-errors-table"[\s\S]*?<\/sc-raw-table>/)[0];
+  assert.match(errorsTable, />Error<\/sc-raw-th>[\s\S]*?>Points<\/sc-raw-th>[\s\S]*?>Severity<\/sc-raw-th>/);
+  assert.match(errorsTable, /\{\{error\.label\}\}<\/sc-raw-td><sc-raw-td>\{\{error\.points\}\}<\/sc-raw-td>/);
   const script = html.match(/<script type="text\/x-dc"[^>]*>([\s\S]*?)<\/script>/)[1];
   const Component = vm.runInContext('(function () {' + script + '; return Component; })()', context);
   const page = new Component();
@@ -283,10 +337,14 @@ test('portal test detail switches between the pre-test check sections', () => {
   assert.equal(view.errorCount, 12);
   assert.equal(view.errorsPage.show, true);
   assert.equal(view.errorsPage.rows.length, 10);
+  assert.ok(view.errorsPage.rows.every((error) => Number.isInteger(error.points) && error.points > 0));
+  assert.equal(view.errorsPage.rows[0].points, 2);
+  assert.equal(view.errorsPage.rows[1].points, 4);
   view.errorsPage.next();
   view = page.renderVals();
   assert.equal(view.errorsPage.label, 'Page 2 of 2');
   assert.equal(view.errorsPage.rows.length, 2);
+  assert.ok(view.errorsPage.rows.every((error) => Number.isInteger(error.points) && error.points > 0));
   view.errorsPage.previous();
   view = page.renderVals();
   assert.equal(view.selectedChecksTabId, 'portal-checks-tab-vehicle');

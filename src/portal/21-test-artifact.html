@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Test Artifact - Sample driving test score sheet</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #eee; color: #000; font: 14px/1.4 Arial, sans-serif; }
+    .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; max-width: 850px; margin: 20px auto 0; padding: 0 24px; }
+    .controls button { min-height: 44px; margin-left: auto; padding: 8px 18px; border: 1px solid #000; border-radius: 4px; background: #fff; color: #000; font: inherit; font-weight: 700; cursor: pointer; }
+    .controls button:focus-visible { outline: 3px solid #000; outline-offset: 3px; }
+    .controls p { flex: 1 1 320px; margin: 8px 0; }
+    .document { max-width: 850px; margin: 20px auto; padding: 42px 48px; background: #fff; }
+    .letterhead { display: flex; justify-content: space-between; align-items: flex-start; gap: 24px; padding-bottom: 16px; border-bottom: 2px solid #000; }
+    .brand { width: 240px; max-width: 100%; }
+    /* Offset the whitespace built into the supplied logo. */
+    .brand img { display: block; width: 100%; height: auto; transform: translateX(-11.57%); }
+    .location { text-align: right; }
+    .location p { margin: 0; }
+    h1 { margin: 20px 0 4px; font-size: 22px; }
+    h2 { margin: 20px 0 8px; padding-bottom: 4px; border-bottom: 1px solid #000; font-size: 16px; }
+    .subtitle, .sample { margin: 4px 0; }
+    .sample { font-size: 12px; }
+    .summary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 24px; margin: 0; }
+    .summary div { display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 8px; }
+    dt { font-weight: 700; }
+    dd { margin: 0; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: 5px 8px; border: 1px solid #000; text-align: left; vertical-align: top; }
+    th { font-weight: 700; }
+    .check-result { width: 80px; white-space: nowrap; }
+    .errors th, .errors td { font-size: 12px; }
+    .errors .time, .errors .points { white-space: nowrap; }
+    .errors tr { break-inside: avoid; }
+    @media (max-width: 600px) {
+      .document { margin: 12px; padding: 24px; }
+      .letterhead { flex-direction: column; }
+      .location { text-align: left; }
+      .summary { grid-template-columns: 1fr; }
+      .table-scroll { overflow-x: auto; }
+    }
+    @media print {
+      @page { size: letter; margin: 0.5in; }
+      body { background: #fff; }
+      .controls { display: none; }
+      .document { max-width: none; margin: 0; padding: 0; }
+      h2 { break-after: avoid; }
+      thead { display: table-header-group; }
+      tr { break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <div class="controls">
+    <p>Use your browser's print dialog to print or save this sample as a PDF.</p>
+    <button type="button" id="print-artifact">Print / Save as PDF</button>
+  </div>
+  <main class="document">
+    <header class="letterhead">
+      <div class="brand">
+        <img src="../shared/images/adot-mvd-score-sheet-logo.png" alt="Arizona Department of Transportation, Motor Vehicle Division">
+      </div>
+      <div class="location">
+        <p><strong>West Phoenix MVD</strong></p>
+        <p>123 Example Street</p>
+        <p>Sample City, AZ 00000</p>
+        <p>Fictional address</p>
+      </div>
+    </header>
+
+    <h1>Driving Test Score Sheet</h1>
+    <p class="subtitle"><strong>Customer:</strong> Jordan Example &nbsp; | &nbsp; <strong>Customer number:</strong> DEMO-C-1042</p>
+    <p class="subtitle"><strong>Non-commercial</strong> &nbsp; | &nbsp; October 20, 2026</p>
+    <p class="sample">Sample document. All customer information and locations are fictional.</p>
+
+    <section aria-labelledby="summary-heading">
+      <h2 id="summary-heading">Summary</h2>
+      <dl class="summary">
+        <div><dt>Test type</dt><dd>Non-commercial</dd></div>
+        <div><dt>Route</dt><dd>Primary West Phoenix</dd></div>
+        <div><dt>Location</dt><dd>West Phoenix MVD</dd></div>
+        <div><dt>Start / end</dt><dd>7:31 AM - 7:56 AM</dd></div>
+        <div><dt>Duration</dt><dd>24:52</dd></div>
+        <div><dt>Result</dt><dd>Pass</dd></div>
+        <div><dt>Errors</dt><dd>4</dd></div>
+        <div><dt>Auto failure</dt><dd>No</dd></div>
+      </dl>
+    </section>
+
+    <section aria-labelledby="vehicle-heading">
+      <h2 id="vehicle-heading">Vehicle information</h2>
+      <table>
+        <thead><tr><th scope="col">Item</th><th scope="col" class="check-result">Result</th></tr></thead>
+        <tbody>
+          <tr><td>Applicant provided a valid registration proof for the present vehicle.</td><td>Yes</td></tr>
+          <tr><td>Applicant provided a valid insurance proof for the present vehicle.</td><td>Yes</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section aria-labelledby="understanding-heading">
+      <h2 id="understanding-heading">Basic understanding</h2>
+      <table>
+        <thead><tr><th scope="col">Item</th><th scope="col" class="check-result">Result</th></tr></thead>
+        <tbody>
+          <tr><td>Stop</td><td>Pass</td></tr>
+          <tr><td>Slow down</td><td>Pass</td></tr>
+          <tr><td>Drive straight ahead</td><td>Pass</td></tr>
+          <tr><td>Change lanes left / right</td><td>Pass</td></tr>
+          <tr><td>Turn left / right at the next street</td><td>Pass</td></tr>
+          <tr><td>Corner stop sign or traffic light</td><td>Pass</td></tr>
+          <tr><td>Does your speedometer work?</td><td>Pass</td></tr>
+          <tr><td>Does your seat belt work?</td><td>Pass</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section aria-labelledby="inspection-heading">
+      <h2 id="inspection-heading">Vehicle inspection</h2>
+      <table>
+        <thead><tr><th scope="col">Item</th><th scope="col" class="check-result">Result</th></tr></thead>
+        <tbody>
+          <tr><td>Tire condition check</td><td>Pass</td></tr>
+          <tr><td>Speedometer</td><td>Pass</td></tr>
+          <tr><td>Two operational mirrors</td><td>Pass</td></tr>
+          <tr><td>Working horn</td><td>Pass</td></tr>
+          <tr><td>All brake lights working</td><td>Pass</td></tr>
+          <tr><td>Vehicle interior clear</td><td>Pass</td></tr>
+          <tr><td>Driver/passenger windows operational</td><td>Pass</td></tr>
+          <tr><td>Front/back turn signals</td><td>Pass</td></tr>
+          <tr><td>No obstruction on windshield</td><td>Pass</td></tr>
+          <tr><td>Seat belts work</td><td>Pass</td></tr>
+          <tr><td>Driver/passenger door operational</td><td>Pass</td></tr>
+          <tr><td>Low fuel / battery</td><td>Pass</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section aria-labelledby="errors-heading">
+      <h2 id="errors-heading">Recorded errors</h2>
+      <div class="table-scroll">
+        <table class="errors">
+          <thead><tr><th scope="col">Time</th><th scope="col">Error</th><th scope="col">Points</th><th scope="col">Location (GPS)</th><th scope="col">Examiner notes</th></tr></thead>
+          <tbody>
+            <tr><td class="time">7:35 AM</td><td>Improper turn</td><td class="points">2</td><td>33.4500, -112.0700</td><td>Wide right turn</td></tr>
+            <tr><td class="time">7:39 AM</td><td>Signaling</td><td class="points">4</td><td>33.4510, -112.0710</td><td>Signal was late</td></tr>
+            <tr><td class="time">7:43 AM</td><td>Too slow</td><td class="points">2</td><td>33.4520, -112.0720</td><td>None</td></tr>
+            <tr><td class="time">7:50 AM</td><td>Vehicle not parallel with curb</td><td class="points">2</td><td>33.4530, -112.0730</td><td>Not parallel with curb</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+  <script>
+    document.getElementById('print-artifact').addEventListener('click', () => window.print());
+  </script>
+</body>
+</html>
