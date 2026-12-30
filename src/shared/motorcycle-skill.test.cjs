@@ -132,7 +132,7 @@ test('timing field labels keep required markers beside their text', () => {
     assert.ok(markup.includes('<span>' + timeLabel + ' <span class="required">*</span></span><input data-field="time"'));
     assert.match(markup, /<span>Re-ride Time<\/span><input data-field="rerideTime"/);
   };
-  assertLabels('Time');
+  assertLabels('Exercise Time');
   assert.match(h.element('errors').innerHTML, /<span>Stopping Distance <span class="required">\*<\/span><\/span><input data-field="stoppingDistance"/);
   field(h, 'time', '123');
   field(h, 'stoppingDistance', '15');
@@ -206,7 +206,7 @@ test('obstacle swerve shows the standard and saves the selectable path', () => {
   field(h, 'time', '100');
   field(h, 'stoppingDistance', '15');
   proceed(h);
-  assert.match(h.element('errors').innerHTML, /aria-describedby="swerve-standard"/);
+  assert.match(h.element('errors').innerHTML, /aria-describedby="speed-standard time-warning"/);
   assert.match(h.element('errors').innerHTML, /Swerve speed standard \.72 - 1\.15 sec/);
   assert.match(h.element('errors').innerHTML, /data-toggle="swervePath" aria-pressed="false">Path/);
   const button = { dataset: { toggle: 'swervePath' }, setAttribute(name, value) { this[name] = value; } };
@@ -220,6 +220,50 @@ test('obstacle swerve shows the standard and saves the selectable path', () => {
   const legacy = saved(reloaded);
   delete legacy.motorcycleSkillTest.exercises[3].errors.swervePath;
   assert.match(harness(legacy).element('errors').innerHTML, /data-toggle="swervePath" aria-pressed="false">Path/);
+});
+
+test('quick stop shows its speed standard and warns only above the limit without a re-ride', () => {
+  const h = harness();
+  proceed(h);
+  proceed(h);
+  assert.match(h.element('errors').innerHTML, /Speed standard \.72 - 1\.15 sec/);
+  assert.equal(h.element('time-warning').hidden, true);
+  for (const time of ['071', '072', '115']) {
+    field(h, 'time', time);
+    assert.equal(h.element('time-warning').hidden, true, time);
+  }
+  field(h, 'time', '116');
+  assert.equal(h.element('time-warning').hidden, false);
+  assert.equal(h.element('time-warning').textContent, 'Exercise Time outside of speed range. Allow second attempt.');
+  field(h, 'rerideTime', '1');
+  assert.equal(h.element('time-warning').hidden, true);
+  field(h, 'rerideTime', '');
+  assert.equal(h.element('time-warning').hidden, false);
+  assert.equal(harness(saved(h)).element('time-warning').hidden, false);
+});
+
+test('swerve warns for each complete out-of-range time and keeps Exercise Failed selected', () => {
+  const h = harness();
+  proceed(h);
+  proceed(h);
+  field(h, 'time', '100');
+  field(h, 'stoppingDistance', '15');
+  proceed(h);
+  assert.match(h.element('errors').innerHTML, /data-toggle="swervePath"[^>]*>Path<\/button><button type="button" class="error-option" aria-pressed="true" aria-disabled="true">Exercise Failed<\/button>/);
+  for (const [time, warning] of [['', false], ['1', false], ['071', true], ['072', false], ['115', false], ['116', true]]) {
+    field(h, 'time', time);
+    assert.equal(h.element('time-warning').hidden, !warning, time);
+  }
+  assert.equal(h.element('time-warning').textContent, 'Exercise Time outside of speed range. Allow second attempt.');
+  for (const [time, warning] of [['', false], ['1', false], ['071', true], ['072', false], ['115', false], ['116', true]]) {
+    field(h, 'rerideTime', time);
+    assert.equal(h.element('reride-warning').hidden, !warning, time);
+    assert.equal(h.element('time-warning').hidden, time !== '');
+  }
+  assert.equal(h.element('reride-warning').textContent, 'Second attempt outside of speed range. No re-attempts allowed.');
+  const reloaded = harness(saved(h));
+  assert.equal(reloaded.element('reride-warning').hidden, false);
+  assert.match(reloaded.element('errors').innerHTML, /aria-pressed="true" aria-disabled="true">Exercise Failed/);
 });
 
 test('engine stalling is bounded and saving failure prevents advancing', () => {

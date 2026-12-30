@@ -4,7 +4,9 @@
   const customerImage = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><rect width="120" height="120" fill="#e5e7eb"/><circle cx="60" cy="43" r="20" fill="#475569"/><path d="M25 105a35 35 0 0 1 70 0" fill="#475569"/></svg>');
   const customers = [
     { customerId: 'DTI-C-20481', firstName: 'Jordan', middleName: 'Avery', lastName: 'Reyes', suffix: '', dob: '03/14/2007', dlId: 'D12345678', permitNumber: 'LP-7021846', permitStatus: 'Valid', demoSsn: '900001234' },
-    { customerId: 'DTI-C-20482', firstName: 'Jordan', middleName: 'Morgan', lastName: 'Reyes', suffix: 'Jr.', dob: '03/14/2007', dlId: 'D87654321', permitNumber: 'LP-7029130', permitStatus: 'Valid', demoSsn: '900005678' }
+    { customerId: 'DTI-C-20482', firstName: 'Jordan', middleName: 'Morgan', lastName: 'Reyes', suffix: 'Jr.', dob: '03/14/2007', dlId: 'D87654321', permitNumber: 'LP-7029130',     permitStatus: 'Valid', demoSsn: '900005678' },
+        // Under 18, to demonstrate the motorcycle helmet requirement.
+        { customerId: 'DTI-C-20483', firstName: 'Taylor', middleName: 'Quinn', lastName: 'Sample', suffix: '', dob: '05/20/2010', dlId: 'D00000016', permitNumber: 'LP-0000016', permitStatus: 'Valid', demoSsn: '900000016' }
   ];
   const dateKey = (date) => [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-');
   function validDob(value, today = new Date()) {
@@ -107,7 +109,7 @@
     const status = { new: 'New', 'in-progress': 'In Progress', paused: 'Paused', 'failed-today': 'Fail', 'passed-today': 'Pass', 'failed-earlier': 'Fail' }[scenario];
     const yesterday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1);
     const tests = status ? [{
-      testId: 'DTI-' + (status === 'Paused' ? '0987' : '0986') + (found === customers[0] ? '' : '-B'), customerId: customer.customerId, testType, status, siteId: 'other-demo-site',
+      testId: 'DTI-' + (status === 'Paused' ? '0987' : '0986') + ['', '-B', '-C'][customers.indexOf(found)], customerId: customer.customerId, testType, status, siteId: 'other-demo-site',
       startedAt: status === 'Paused' ? new Date(today.getFullYear(), today.getMonth(), today.getDate(), 9, 12, 30).getTime() : null,
       completedDate: ['Fail', 'Pass'].includes(status) ? dateKey(scenario === 'failed-earlier' ? yesterday : today) : null
     }] : [];

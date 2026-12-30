@@ -80,14 +80,33 @@
     return '<section class="error-section"><div class="error-heading"><h3>' + title + ' Errors</h3><span class="maximum">Maximum Points: ' + max + '</span></div><h4>Mark Errors</h4>' + content + notes(key, title) + '</section>';
   }
   function timingField(key, label, value, required, isDistance) {
-    const isSwerveTime = shown() === 3 && key === 'time';
-    const description = isDistance ? 'distance-allowed' : isSwerveTime ? 'swerve-standard' : '';
+    const isTime = key === 'time';
+    const isSwerve = shown() === 3;
+    const description = isDistance ? 'distance-allowed' :
+      isTime ? 'speed-standard time-warning' : isSwerve ? 'reride-warning' : '';
     return '<label class="field"><span>' + label + (required ? ' <span class="required">*</span>' : '') +
       '</span><input data-field="' + key + '" type="text" inputmode="' + (isDistance ? 'numeric' : 'decimal') +
       '" maxlength="' + (isDistance ? '10' : '4') + '" placeholder="' + (isDistance ? '' : '0.00') + '"' +
       (required ? ' required' : '') + (description ? ' aria-describedby="' + description + '"' : '') + '>' +
       (isDistance ? '<span id="distance-allowed" class="distance-allowed"></span>' :
-        isSwerveTime ? '<span id="swerve-standard" class="distance-allowed">Swerve speed standard .72 - 1.15 sec</span>' : '') + '</label>';
+        isTime ? '<span id="speed-standard" class="distance-allowed">' + (isSwerve ? 'Swerve speed' : 'Speed') +
+          ' standard .72 - 1.15 sec</span><span id="time-warning" class="timing-warning" role="status" hidden></span>' :
+        isSwerve ? '<span id="reride-warning" class="timing-warning" role="status" hidden></span>' : '') + '</label>';
+  }
+  function updateTimingWarnings() {
+    const values = exercise().errors;
+    const valid = (time) => /^\d\.\d{2}$/.test(time);
+    const time = Number(values.time);
+    const outside = shown() === 2 ? time > 1.15 : time < 0.72 || time > 1.15;
+    const firstWarning = byId('time-warning');
+    firstWarning.hidden = !valid(values.time) || !outside || !!values.rerideTime;
+    firstWarning.textContent = 'Exercise Time outside of speed range. Allow second attempt.';
+    if (shown() === 3) {
+      const rerideWarning = byId('reride-warning');
+      const rerideTime = Number(values.rerideTime);
+      rerideWarning.hidden = !valid(values.rerideTime) || (rerideTime >= 0.72 && rerideTime <= 1.15);
+      rerideWarning.textContent = 'Second attempt outside of speed range. No re-attempts allowed.';
+    }
   }
   function updateDistance() {
     const values = exercise().errors;
@@ -116,7 +135,7 @@
         option('uTurnFootDown', 'Foot Down', values.uTurnFootDown) + '</div>');
       updatePoints();
     } else {
-      const fields = timingField('time', shown() === 3 ? 'Exercise Time' : 'Time', values.time, true, false) +
+      const fields = timingField('time', 'Exercise Time', values.time, true, false) +
         timingField('rerideTime', 'Re-ride Time', values.rerideTime, false, false) +
         (shown() === 2 ? timingField('stoppingDistance', 'Stopping Distance', values.stoppingDistance, true, true) : '');
       const points = shown() === 2 ? '<div class="points-select"><span>Points</span><div class="error-options" role="group" aria-label="Points">' +
@@ -124,9 +143,11 @@
           '" aria-label="' + point + (point === 1 ? ' point' : ' points') + '" aria-pressed="' + (values.points === point) + '">' + point + '</button>').join('') +
         '</div></div>' : '';
       const path = shown() === 3 ? '<div class="error-options swerve-options">' +
-        option('swervePath', 'Path', values.swervePath === true) + '</div>' : '';
+        option('swervePath', 'Path', values.swervePath === true) +
+        '<button type="button" class="error-option" aria-pressed="true" aria-disabled="true">Exercise Failed</button></div>' : '';
       errorsElement.innerHTML = section(shown() === 2 ? 'quickStop' : 'obstacleSwerve', shown() === 2 ? 'Quick Stop' : 'Obstacle Swerve', 5, fields + points + path);
       errorsElement.querySelectorAll('[data-field]').forEach((input) => { input.value = values[input.dataset.field]; });
+      updateTimingWarnings();
       if (shown() === 2) updateDistance();
     }
     errorsElement.querySelectorAll('[data-note-draft]').forEach((input) => {
@@ -220,6 +241,7 @@
     const digits = input.value.replace(/\D/g, '').slice(0, key === 'stoppingDistance' ? 10 : 3);
     input.value = key === 'stoppingDistance' ? digits : digits.length > 1 ? digits[0] + '.' + digits.slice(1) : digits;
     exercise().errors[key] = input.value;
+    if (shown() >= 2 && (key === 'time' || key === 'rerideTime')) updateTimingWarnings();
     if (shown() === 2 && (key === 'time' || key === 'rerideTime')) updateDistance();
     hideValidation();
     persist();

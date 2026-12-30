@@ -34,6 +34,7 @@
       <li><a href="05-pre-test-checks.html" data-demo="checks">DTI Examiner – Pre-test checks</a></li>
       <li><a href="04-verify-customer.html" data-demo="verification" data-test-type="mc">DTI Examiner – Motorcycle verify customer</a></li>
       <li><a href="04-customer-acknowledgement.html" data-demo="acknowledgement" data-test-type="mc">DTI Examiner – Motorcycle acknowledgement</a></li>
+      <li><a href="04-customer-acknowledgement.html" data-demo="acknowledgement" data-test-type="mc" data-demo-minor>DTI Examiner – Motorcycle acknowledgement (under 18)</a></li>
       <li><a href="04-session-information.html" data-demo="session" data-test-type="mc">DTI Examiner – Motorcycle session information</a></li>
       <li><a href="05-motorcycle-pre-test-checks.html" data-demo="checks" data-test-type="mc">DTI Examiner – Motorcycle pre-test checks</a></li>
       <li><a href="06-motorcycle-skill-test.html" data-demo="skill" data-test-type="mc">DTI Examiner – Motorcycle skill test</a></li>
@@ -66,6 +67,10 @@
           dob: '03/14/2007', dlId: 'D12345678', permitNumber: 'LP-7021846',
           permitStatus: 'Valid', testType: link.dataset.testType || 'nc'
         });
+        if ('demoMinor' in link.dataset) {
+          const minor = { firstName: 'Taylor', middleName: 'Quinn', lastName: 'Sample', dob: '05/20/2010', dlId: 'D00000016', permitNumber: 'LP-0000016' };
+          for (const [key, value] of Object.entries(minor)) query.set(key, value);
+        }
         if (link.dataset.demoSubmission) query.set('demoSubmission', link.dataset.demoSubmission);
         if (link.dataset.demoResult) query.set('result', link.dataset.demoResult);
         link.search = query.toString();
