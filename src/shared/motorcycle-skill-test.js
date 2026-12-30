@@ -106,6 +106,7 @@
       const rerideTime = Number(values.rerideTime);
       rerideWarning.hidden = !valid(values.rerideTime) || (rerideTime >= 0.72 && rerideTime <= 1.15);
       rerideWarning.textContent = 'Second attempt outside of speed range. No re-attempts allowed.';
+      byId('exercise-failed').hidden = rerideWarning.hidden;
     }
   }
   function updateDistance() {
@@ -144,7 +145,7 @@
         '</div></div>' : '';
       const path = shown() === 3 ? '<div class="error-options swerve-options">' +
         option('swervePath', 'Path', values.swervePath === true) +
-        '<button type="button" class="error-option" aria-pressed="true" aria-disabled="true">Exercise Failed</button></div>' : '';
+        '<button type="button" id="exercise-failed" class="error-option" aria-pressed="true" aria-disabled="true" hidden>Exercise Failed</button></div>' : '';
       errorsElement.innerHTML = section(shown() === 2 ? 'quickStop' : 'obstacleSwerve', shown() === 2 ? 'Quick Stop' : 'Obstacle Swerve', 5, fields + points + path);
       errorsElement.querySelectorAll('[data-field]').forEach((input) => { input.value = values[input.dataset.field]; });
       updateTimingWarnings();

@@ -242,14 +242,14 @@ test('quick stop shows its speed standard and warns only above the limit without
   assert.equal(harness(saved(h)).element('time-warning').hidden, false);
 });
 
-test('swerve warns for each complete out-of-range time and keeps Exercise Failed selected', () => {
+test('swerve warns for each complete out-of-range time and shows Exercise Failed only for a failed re-ride', () => {
   const h = harness();
   proceed(h);
   proceed(h);
   field(h, 'time', '100');
   field(h, 'stoppingDistance', '15');
   proceed(h);
-  assert.match(h.element('errors').innerHTML, /data-toggle="swervePath"[^>]*>Path<\/button><button type="button" class="error-option" aria-pressed="true" aria-disabled="true">Exercise Failed<\/button>/);
+  assert.match(h.element('errors').innerHTML, /data-toggle="swervePath"[^>]*>Path<\/button><button type="button" id="exercise-failed" class="error-option" aria-pressed="true" aria-disabled="true" hidden>Exercise Failed<\/button>/);
   for (const [time, warning] of [['', false], ['1', false], ['071', true], ['072', false], ['115', false], ['116', true]]) {
     field(h, 'time', time);
     assert.equal(h.element('time-warning').hidden, !warning, time);
@@ -259,11 +259,12 @@ test('swerve warns for each complete out-of-range time and keeps Exercise Failed
     field(h, 'rerideTime', time);
     assert.equal(h.element('reride-warning').hidden, !warning, time);
     assert.equal(h.element('time-warning').hidden, time !== '');
+    assert.equal(h.element('exercise-failed').hidden, !warning, time);
   }
   assert.equal(h.element('reride-warning').textContent, 'Second attempt outside of speed range. No re-attempts allowed.');
   const reloaded = harness(saved(h));
   assert.equal(reloaded.element('reride-warning').hidden, false);
-  assert.match(reloaded.element('errors').innerHTML, /aria-pressed="true" aria-disabled="true">Exercise Failed/);
+  assert.equal(reloaded.element('exercise-failed').hidden, false);
 });
 
 test('engine stalling is bounded and saving failure prevents advancing', () => {
